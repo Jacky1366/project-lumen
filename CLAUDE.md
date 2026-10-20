@@ -97,6 +97,7 @@ L:\LumenData\
 9. **每張圖可追溯**：寫入 manifest，欄位見第 6 節
 10. **資料來源**：資料集只使用由 Luna 參考圖生成的圖片，不混入任何真實人物照片
 11. **成年人呈現**：年齡檢查不得低於參考臉的估計年齡，未通過者淘汰
+12. **儲存位置**：所有圖片與生成結果只能存在 `L:\LumenData`，不得寫入 C 槽
 
 ## 5. 流水線階段（0～7）
 
@@ -147,3 +148,4 @@ est_age, blur, face_size, scene_score, status, reject_reason, created_at`
 - 主模型、單／多參考、相似度門檻、年齡下限：M1
 - 訓練在原生 Windows 或 WSL2：M0
 - 本機訓練或租雲端：M5～M6
+- 授權：品質關卡使用 ArcFace 與 Kommunity License 的相容性、跨模型訓練限制，M1 前決定（原文摘錄見 `docs/license-notes.md`）
