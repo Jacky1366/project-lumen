@@ -66,6 +66,7 @@ L:\LumenData\
 ├─ cache\          HF_HOME、pip 等下載快取；certs\ca-bundle.pem
 ├─ comfy\          ComfyUI 的 output\、input\、temp\（由 start_comfy.ps1 指定）
 ├─ logs\           安裝與執行 log
+├─ experiments\    驗證實驗（如 m1\<YYYYMMDD>_run001\：plan、candidates、eval、logs）
 └─ characters\luna\
    ├─ reference\   ref1.png、ref2.png、canonical.png（唯讀）
    ├─ luna.yaml    角色設定檔
@@ -213,3 +214,6 @@ M3～M8 開工前由 Jacky 補充細節。
 - InsightFace 改用 GPU：目前用 CPU；大量篩選時若成為瓶頸再改 GPU
 - 本機訓練或租雲端：M5～M6
 - 授權：品質關卡使用 ArcFace 與 Kommunity License 的相容性、跨模型訓練限制，M1 前決定（原文摘錄見 `docs/license-notes.md`）
+- 參考圖服裝可能被帶入生成圖（例如 M1 試點 A_18 帶入 Ref1 的短版上衣），M4 品質關卡需加入服裝符合指令的檢查
+- 複製偵測改進（M4）：用對齊後臉部裁切圖的畫面相似度（光線、表情、細節）判斷是否複製，
+  並結合頭身比例檢查，取代目前只看相似度與 Δyaw 的方式

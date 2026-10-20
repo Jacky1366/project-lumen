@@ -2,7 +2,8 @@
 # 圖片輸出／輸入／暫存都在 L:\LumenData\comfy，模型路徑見 configs\comfy\extra_model_paths.yaml
 param(
     [int]$Port = 8188,
-    [switch]$OpenBrowser   # 等 ComfyUI 就緒後開啟瀏覽器
+    [switch]$OpenBrowser,  # 等 ComfyUI 就緒後開啟瀏覽器
+    [switch]$SmartMemory   # 不加 --disable-smart-memory（讓權重留在系統 RAM；預設仍停用 smart memory）
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,6 +31,9 @@ if ($OpenBrowser) {
     }
 }
 
+$MemoryArgs = @()
+if (-not $SmartMemory) { $MemoryArgs += '--disable-smart-memory' }
+
 Set-Location $ComfyDir
 & $Python main.py `
     --listen 127.0.0.1 --port $Port `
@@ -37,4 +41,4 @@ Set-Location $ComfyDir
     --input-directory  "$DataRoot\input" `
     --temp-directory   "$DataRoot\temp" `
     --extra-model-paths-config "$ModelPaths" `
-    --disable-smart-memory
+    @MemoryArgs

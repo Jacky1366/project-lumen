@@ -1,0 +1,169 @@
+# M1 驗證實驗設定（規劃見 docs/m1-plan.md）
+# 腳本：m1_upsample.py → m1_generate.py → m1_score.py → m1_blind_page.py
+
+comfy_url: http://127.0.0.1:8188
+experiment_root: L:\LumenData\experiments\m1
+
+references:
+  dir: L:\LumenData\characters\luna\reference
+  ref1: ref1.png
+  ref2: ref2.png
+  # 透過 /upload/image 上傳到 ComfyUI input（L:\LumenData\comfy\input）時使用的檔名
+  upload_names: {ref1: lumen_m1_ref1.png, ref2: lumen_m1_ref2.png}
+
+# 開跑前檢查（ComfyUI 以 start_comfy.ps1 -SmartMemory 啟動後）：可用 VRAM、可用系統 RAM 下限（MiB）
+# smart memory 會把模型權重留在系統 RAM（FLUX.2 實測約 +16GB），RAM 不足時停下來提醒關閉程式
+min_free_vram_mib: 9500
+min_free_ram_mib: 18432
+poll_interval: 0.5
+timeouts:            # 秒；upsampler 單次超過即中斷並停止回報（M0 決定）
+  upsample: 300
+  generate: 600
+
+width: 832
+height: 1216
+
+models:
+  flux3:
+    unet: flux3-image-klein-int8-convrot.safetensors
+    text_encoder: qwen3vl_4b_int8_convrot.safetensors
+    clip_type: flux3
+    vae: flux2-vae.safetensors
+    steps: 16
+    cfg: 1.0
+    sampler: euler
+    scheduler: simple
+  flux2:
+    unet: flux-2-klein-4b.safetensors
+    text_encoder: qwen_3_4b.safetensors
+    clip_type: flux2
+    vae: flux2-vae.safetensors
+    steps: 4
+    cfg: 1.0
+    sampler: euler
+
+# 官方編輯範本（image_flux3_klein_distilled_image_edit）的 upsampler 設定
+upsampler:
+  model: qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors
+  clip_type: flux3
+  system_prompt_file: configs/m1/upsampler_edit_system_prompt.txt
+  max_length: 3584
+  temperature: 1.0
+  top_k: 1
+  top_p: 0.95
+  min_p: 0.0
+  repetition_penalty: 1.05
+  presence_penalty: 0.0
+  seed: 0
+  thinking: false
+  mtp: "off"
+
+# prompt: upsampled = 用對應參考圖組合的擴寫結果；raw = 原始短指令
+conditions:
+  A: {model: flux3, refs: [ref1], prompt: upsampled, blind: true}
+  B: {model: flux3, refs: [ref1, ref2], prompt: upsampled, blind: true}
+  C: {model: flux2, refs: [ref1], prompt: upsampled, blind: true}
+  D: {model: flux2, refs: [ref1, ref2], prompt: upsampled, blind: true}
+  E: {model: flux2, refs: [ref1], prompt: raw, blind: false}
+
+# 生成順序：同一模型連續生成，切換前 /free
+model_order: [flux3, flux2]
+
+# 規模（規則 1）：選用的指令與 seed 索引
+scales:
+  smoke: {instructions: ["01"], seed_index: [0], conditions: [A, B, C, D, E]}
+  pilot: {instructions: ["02", "08", "12", "18", "19"], seed_index: [0], conditions: [A, B, C, D, E]}
+  # 試點 2：驗證臉部裁切盲測頁（3/4 朝左、低頭、回眸）
+  pilot2: {instructions: ["05", "14", "16"], seed_index: [0], conditions: [A, B, C, D, E]}
+  # FLUX.2 速度測試（smart memory 開啟）：E 組、同一指令 2 個 seed，不需擴寫
+  speedtest: {instructions: ["01"], seed_index: [0, 1], conditions: [E]}
+  full:  {instructions: all, seed_index: [0, 1], conditions: [A, B, C, D, E]}
+
+# 每道指令 2 個 seed，所有條件共用
+instructions:
+  - {id: "01", group: front, scene: cafe, seeds: [101001, 202001],
+     text: "Show the woman in the image, wearing a cream cable-knit sweater, sitting at a window table in a cozy café, facing the camera with a soft smile, warm afternoon light."}
+  - {id: "02", group: front, scene: home, seeds: [101002, 202002],
+     text: "The woman in the image, wearing a light blue button-up shirt and jeans, stands in her bright living room, looking straight at the camera with a neutral expression, soft overcast daylight from a window."}
+  - {id: "03", group: front, scene: street, seeds: [101003, 202003],
+     text: "Waist-up photo of the woman in the image, wearing a camel trench coat over a white T-shirt, on a busy city sidewalk, facing the camera and laughing, midday sun."}
+  - {id: "04", group: front, scene: bookstore, seeds: [101004, 202004],
+     text: "The woman in the image, wearing a forest-green cardigan over a striped top, holds an open book between the shelves of a bookstore, looking up at the camera with a calm expression, warm indoor lighting."}
+  - {id: "05", group: 3q_left, scene: cafe, facing: frame-left, same_pose_as_ref: true, seeds: [101005, 202005],
+     text: "The woman in the image, wearing a navy crew-neck sweater, at a café counter, head turned three-quarters to her right (toward frame-left), slight smile, morning light."}
+  - {id: "06", group: 3q_left, scene: park, facing: frame-left, same_pose_as_ref: true, seeds: [101006, 202006],
+     text: "The woman in the image, wearing a rust-colored corduroy jacket over a beige knit top, sits on a park bench in autumn, face in three-quarter view toward frame-left, thoughtful expression, golden-hour light."}
+  - {id: "07", group: 3q_left, scene: home, facing: frame-left, same_pose_as_ref: true, seeds: [101007, 202007],
+     text: "The woman in the image, wearing a lavender long-sleeve T-shirt, in her kitchen, three-quarter view facing frame-left, pouring tea, soft window light."}
+  - {id: "08", group: 3q_right, scene: bookstore, facing: frame-right, seeds: [101008, 202008],
+     text: "The woman in the image, wearing a mustard-yellow knit cardigan, browses a shelf in a bookstore, head in three-quarter view toward frame-right, focused expression, warm lamp light."}
+  - {id: "09", group: 3q_right, scene: street, facing: frame-right, seeds: [101009, 202009],
+     text: "The woman in the image, wearing a black leather jacket over a white top, waits at a crosswalk, three-quarter view toward frame-right, wind in her hair, cool evening light."}
+  - {id: "10", group: 3q_right, scene: office, facing: frame-right, seeds: [101010, 202010],
+     text: "The woman in the image, wearing a white blouse and a charcoal blazer, at a desk with a laptop, three-quarter view toward frame-right, gentle smile, cool fluorescent office light."}
+  - {id: "11", group: profile, scene: cafe, facing: frame-left, seeds: [101011, 202011],
+     text: "Strict side profile of the woman in the image, wearing an oatmeal-colored V-neck sweater, facing frame-left, sipping coffee at a café table, even daylight."}
+  - {id: "12", group: profile, scene: street, facing: frame-right, seeds: [101012, 202012],
+     text: "Strict side profile of the woman in the image, wearing an olive utility jacket over a gray T-shirt, facing frame-right, walking past shop windows, overcast light."}
+  - {id: "13", group: profile, scene: home, facing: frame-left, seeds: [101013, 202013],
+     text: "Side profile of the woman in the image, wearing a pale pink linen shirt, looking out of a window at home, facing frame-left, soft natural light."}
+  - {id: "14", group: down, scene: bookstore, seeds: [101014, 202014],
+     text: "The woman in the image, wearing a burgundy knit sweater, looks down at a book she is reading in a bookstore armchair, head tilted down, warm reading-lamp light."}
+  - {id: "15", group: down, scene: home, seeds: [101015, 202015],
+     text: "The woman in the image, wearing a heather-gray sweatshirt and lounge pants, looks down at her phone while sitting on a sofa at home, relaxed expression, evening lamp light."}
+  - {id: "16", group: over_shoulder, scene: street, same_pose_as_ref: true, seeds: [101016, 202016],
+     text: "The woman in the image, wearing a denim jacket and black jeans, walks away along a city street and glances back over her shoulder toward the camera, late-afternoon sun."}
+  - {id: "17", group: over_shoulder, scene: park, seeds: [101017, 202017],
+     text: "The woman in the image, wearing a white cotton shirt dress, looks back over her shoulder toward the camera in a park path, smiling, dappled shade."}
+  - {id: "18", group: hard_far, scene: street, seeds: [101018, 202018],
+     text: "Full-body photo of the woman in the image, wearing a red wool coat and dark jeans, standing far away at the end of a long pedestrian street, small in frame, natural daylight."}
+  - {id: "19", group: hard_backlit, scene: park, facing: frame-right, seeds: [101019, 202019],
+     text: "Backlit side profile of the woman in the image, wearing a sleeveless pale-yellow linen sundress, against a bright sunset sky, rim light on her face, facing frame-right."}
+  - {id: "20", group: hard_low_light, scene: cafe, seeds: [101020, 202020],
+     text: "The woman in the image, wearing a dark green velvet top, in a dim café at night, three-quarter view, lit only by a single candle on the table."}
+
+# ---- 評分（m1_score.py，qc 環境）----
+scoring:
+  insightface_root: L:\LumenData\models\insightface
+  insightface_model: buffalo_l
+  det_size: 640
+  min_det_score: 0.5
+  # 第二張臉的面積 ≥ 主臉的此比例才算「多張臉」失敗；更小的視為背景人物
+  secondary_face_min_ratio: 0.25
+  # 「可能複製參考圖」旗標：對 Ref1 相似度 > sim_min 且 |yaw − Ref1 yaw| < yaw_delta_max（度）
+  copy_flag: {sim_min: 0.85, yaw_delta_max: 5}
+  clip_model_dir: L:\LumenData\models\clip\vit_large_patch14_clip_224.openai
+  scene_prompts:
+    cafe: a photo taken in a cafe
+    bookstore: a photo taken in a bookstore
+    street: a photo taken on a city street
+    home: a photo taken at home in a living room
+    park: a photo taken in a park
+    office: a photo taken in an office
+  # 觀察：ref1 的臉轉向畫面左側；用 ref1 實測 yaw 的正負號決定「frame-left」
+  ref1_facing: frame-left
+  # 決策用的角度類別：相似度依類別分開比較（只計 angle_ok）。其他組（低頭、回眸、遠距、低光源）只作參考
+  decision_classes:
+    front: [front]
+    three_quarter: [3q_left, 3q_right]
+    profile: [profile, hard_backlit]
+  # 角度目標（度）：angle_ok 只看 |yaw|、|pitch| 是否在範圍內（決策用）。
+  # 方向另記為 direction_ok（次要指標）：依各指令的 facing（frame-left／frame-right）並以 ref1 校正
+  angle_targets:
+    front:          {yaw_abs: [0, 15]}
+    3q_left:        {yaw_abs: [20, 55]}
+    3q_right:       {yaw_abs: [20, 55]}
+    profile:        {yaw_abs: [60, 100]}
+    down:           {pitch_abs_min: 15}
+    over_shoulder:  {yaw_abs: [15, 100]}
+    hard_far:       {}
+    hard_backlit:   {yaw_abs: [60, 100]}
+    hard_low_light: {}
+
+# ---- 人工盲測頁（m1_blind_page.py）----
+blind:
+  shuffle_seed: 20261020
+  server_port: 8765
+  # 只顯示臉部：主臉框中心、邊長 = 臉框長邊 ×(1 + face_crop_expand) 的正方形，縮放到 crop_size 像素
+  face_crop_expand: 0.30
+  crop_size: 512

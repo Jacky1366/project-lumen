@@ -13,6 +13,23 @@
 
 另外回答一個附帶問題：FLUX.2 klein 是否需要 upsampler（E 組）。
 
+## 0.1 輸出位置（全部在 USB）
+
+M1 的所有產出一律放在 `L:\LumenData\experiments\m1\<YYYYMMDD>_run001\`：
+
+```
+L:\LumenData\experiments\m1\<YYYYMMDD>_run001\
+├─ plan\         指令、seed、擴寫結果（upsampled.json）、實際送出的 API graph
+├─ candidates\   生成圖片（依條件 A～E 分資料夾）
+├─ eval\         評分表（scores.json、manifest.csv）、彙整報告
+│  └─ blind\     盲測 HTML、隨機命名的圖片、key.json、results.json
+└─ logs\         執行 log、VRAM 紀錄
+```
+
+- 參考圖從 `L:\LumenData\characters\luna\reference\` 唯讀讀取，透過 ComfyUI API 上傳到 `L:\LumenData\comfy\input\`
+- 生成腳本透過 ComfyUI 的 `/view` API 取回圖片，存進 `candidates\`；ComfyUI 自己的副本留在 `L:\LumenData\comfy\output\m1\`（也在 USB）
+- 實驗結束後檢查 `C:\Lumen\ComfyUI` 的 `output`、`input`、`temp` 沒有新圖片（沿用 M0 冒煙測試的檢查方式）
+
 ## 1. 實驗條件
 
 | 條件 | 模型 | 參考圖 | 提示詞 | 張數 | 人工盲測 |
@@ -37,30 +54,37 @@
 
 - 指令用英文短句，交給 upsampler 擴寫；E 組直接使用這些原句。主體一律稱為 “the woman in the image”
 - 角度組（`group`）供評分分組；`scene` 供 CLIP 場景比對
-- 服裝一律日常、完整；不涉及任何年齡變化
+- 不涉及任何年齡變化
+
+### 指令設計規則（M1 起適用，之後的正式資料集也適用）
+1. **服裝明寫**：每道指令都寫出符合場景的日常服裝，放在主體之後（“the woman in the image, wearing …,”）。
+   不寫的話，模型可能沿用參考圖的服裝（Ref2 上半身只穿內衣）
+2. **服裝要有變化**：各指令之間的服裝不同；同一道指令在所有條件、所有 seed 中完全相同
+3. **不得遮擋臉部或頭髮**：不使用帽子、兜帽、墨鏡、口罩，以及拉到下巴的高領或圍巾
+4. **主體一律稱為** “the woman in the image”；角度與方向用畫面方向（frame-left／frame-right）描述
 
 | # | group | scene | 指令 |
 |---|---|---|---|
-| 01 | front | cafe | Show the woman in the image sitting at a window table in a cozy café, facing the camera with a soft smile, warm afternoon light. |
-| 02 | front | home | The woman in the image stands in her bright living room, looking straight at the camera with a neutral expression, soft overcast daylight from a window. |
-| 03 | front | street | Waist-up photo of the woman in the image on a busy city sidewalk, facing the camera and laughing, midday sun. |
-| 04 | front | bookstore | The woman in the image holds an open book between the shelves of a bookstore, looking up at the camera with a calm expression, warm indoor lighting. |
-| 05 | 3q_left | cafe | The woman in the image at a café counter, head turned three-quarters to her right (toward frame-left), slight smile, morning light. |
-| 06 | 3q_left | park | The woman in the image sits on a park bench in autumn, face in three-quarter view toward frame-left, thoughtful expression, golden-hour light. |
-| 07 | 3q_left | home | The woman in the image in her kitchen, three-quarter view facing frame-left, pouring tea, soft window light. |
-| 08 | 3q_right | bookstore | The woman in the image browses a shelf in a bookstore, head in three-quarter view toward frame-right, focused expression, warm lamp light. |
-| 09 | 3q_right | street | The woman in the image waits at a crosswalk, three-quarter view toward frame-right, wind in her hair, cool evening light. |
-| 10 | 3q_right | office | The woman in the image at a desk with a laptop, three-quarter view toward frame-right, gentle smile, cool fluorescent office light. |
-| 11 | profile | cafe | Strict side profile of the woman in the image facing frame-left, sipping coffee at a café table, even daylight. |
-| 12 | profile | street | Strict side profile of the woman in the image facing frame-right, walking past shop windows, overcast light. |
-| 13 | profile | home | Side profile of the woman in the image looking out of a window at home, facing frame-left, soft natural light. |
-| 14 | down | bookstore | The woman in the image looks down at a book she is reading in a bookstore armchair, head tilted down, warm reading-lamp light. |
-| 15 | down | home | The woman in the image looks down at her phone while sitting on a sofa at home, relaxed expression, evening lamp light. |
-| 16 | over_shoulder | street | The woman in the image walks away along a city street and glances back over her shoulder toward the camera, late-afternoon sun. |
-| 17 | over_shoulder | park | The woman in the image looks back over her shoulder toward the camera in a park path, smiling, dappled shade. |
-| 18 | hard_far | street | Full-body photo of the woman in the image standing far away at the end of a long pedestrian street, small in frame, natural daylight. |
-| 19 | hard_backlit | park | Backlit side profile of the woman in the image against a bright sunset sky, rim light on her face, facing frame-right. |
-| 20 | hard_low_light | cafe | The woman in the image in a dim café at night, three-quarter view, lit only by a single candle on the table. |
+| 01 | front | cafe | Show the woman in the image, wearing a cream cable-knit sweater, sitting at a window table in a cozy café, facing the camera with a soft smile, warm afternoon light. |
+| 02 | front | home | The woman in the image, wearing a light blue button-up shirt and jeans, stands in her bright living room, looking straight at the camera with a neutral expression, soft overcast daylight from a window. |
+| 03 | front | street | Waist-up photo of the woman in the image, wearing a camel trench coat over a white T-shirt, on a busy city sidewalk, facing the camera and laughing, midday sun. |
+| 04 | front | bookstore | The woman in the image, wearing a forest-green cardigan over a striped top, holds an open book between the shelves of a bookstore, looking up at the camera with a calm expression, warm indoor lighting. |
+| 05 | 3q_left | cafe | The woman in the image, wearing a navy crew-neck sweater, at a café counter, head turned three-quarters to her right (toward frame-left), slight smile, morning light. |
+| 06 | 3q_left | park | The woman in the image, wearing a rust-colored corduroy jacket over a beige knit top, sits on a park bench in autumn, face in three-quarter view toward frame-left, thoughtful expression, golden-hour light. |
+| 07 | 3q_left | home | The woman in the image, wearing a lavender long-sleeve T-shirt, in her kitchen, three-quarter view facing frame-left, pouring tea, soft window light. |
+| 08 | 3q_right | bookstore | The woman in the image, wearing a mustard-yellow knit cardigan, browses a shelf in a bookstore, head in three-quarter view toward frame-right, focused expression, warm lamp light. |
+| 09 | 3q_right | street | The woman in the image, wearing a black leather jacket over a white top, waits at a crosswalk, three-quarter view toward frame-right, wind in her hair, cool evening light. |
+| 10 | 3q_right | office | The woman in the image, wearing a white blouse and a charcoal blazer, at a desk with a laptop, three-quarter view toward frame-right, gentle smile, cool fluorescent office light. |
+| 11 | profile | cafe | Strict side profile of the woman in the image, wearing an oatmeal-colored V-neck sweater, facing frame-left, sipping coffee at a café table, even daylight. |
+| 12 | profile | street | Strict side profile of the woman in the image, wearing an olive utility jacket over a gray T-shirt, facing frame-right, walking past shop windows, overcast light. |
+| 13 | profile | home | Side profile of the woman in the image, wearing a pale pink linen shirt, looking out of a window at home, facing frame-left, soft natural light. |
+| 14 | down | bookstore | The woman in the image, wearing a burgundy knit sweater, looks down at a book she is reading in a bookstore armchair, head tilted down, warm reading-lamp light. |
+| 15 | down | home | The woman in the image, wearing a heather-gray sweatshirt and lounge pants, looks down at her phone while sitting on a sofa at home, relaxed expression, evening lamp light. |
+| 16 | over_shoulder | street | The woman in the image, wearing a denim jacket and black jeans, walks away along a city street and glances back over her shoulder toward the camera, late-afternoon sun. |
+| 17 | over_shoulder | park | The woman in the image, wearing a white cotton shirt dress, looks back over her shoulder toward the camera in a park path, smiling, dappled shade. |
+| 18 | hard_far | street | Full-body photo of the woman in the image, wearing a red wool coat and dark jeans, standing far away at the end of a long pedestrian street, small in frame, natural daylight. |
+| 19 | hard_backlit | park | Backlit side profile of the woman in the image, wearing a sleeveless pale-yellow linen sundress, against a bright sunset sky, rim light on her face, facing frame-right. |
+| 20 | hard_low_light | cafe | The woman in the image, wearing a dark green velvet top, in a dim café at night, three-quarter view, lit only by a single candle on the table. |
 
 - 困難題：18（遠距全身）、19（逆光側臉）、20（低光源）
 - 場景分布：cafe 5、street 5、home 4、bookstore 3、park 3、office 1
@@ -104,23 +128,35 @@
 
 - 正側面（profile、hard_backlit）偵測器可能抓不到臉，這本身也會計入失敗率；這兩組的失敗率會單獨列出，不和其他組混在一起
 - 平均相似度只計算偵測到臉的圖片；偵測失敗另外計入失敗率，兩個數字一起看
+- **多張臉**：第二張臉的面積 ≥ 主臉的 25%（`secondary_face_min_ratio`）才算失敗；更小的視為背景人物
+- **與 Ref1 的角度差**：每張記錄 yaw、pitch 與 Ref1 的差值
+- **「可能複製參考圖」旗標**：對 Ref1 相似度 > 0.85 且 |yaw − Ref1 yaw| < 5° 時標記（`copy_flag`）。
+  用來找出姿勢沒有改變、只是接近複製 Ref1 而使相似度偏高的圖；旗標本身不自動淘汰，於報告中列出
 - 結果寫入 `manifest.csv`（CLAUDE.md 第 6 節的欄位；`model`＝條件代號，`reference`＝ref1 或 ref1+ref2），另外輸出 `eval\scores.json`
 
 ## 5. 人工盲測頁
 
 - 範圍：**A～D 共 160 張**（E 組不放入）
-- 由腳本產生，存放在 `runs\<run>\eval\blind\`：
-  - 160 張圖以隨機 ID 重新命名後複製（原檔保留，約 225MB），頁面看不出條件
-  - `key.json` 存「ID → 條件、指令、seed」與洗牌用的 seed；頁面**不讀取**這個檔案
+- **只顯示臉部裁切圖**（試點 1 發現：看整張圖時，判斷會被服裝與畫面好看程度影響）：
+  - 以 InsightFace 偵測到的主臉框為中心，邊長 = 臉框長邊 × 1.3 的正方形（`face_crop_expand: 0.30`），縮放到 512px；
+    不顯示服裝與場景
+  - Ref1 用同樣方式裁切
+  - 偵測不到臉的圖不裁切，頁面顯示「無法偵測臉部」並**自動標為失敗**，不需人工判斷
+- 由腳本產生（需先執行 `m1_score.py`），存放在 `L:\LumenData\experiments\m1\<YYYYMMDD>_run001\eval\blind\`：
+  - 裁切圖以隨機 ID 命名，頁面看不出條件；原檔保留不動
+  - 對照表 `eval\blind_key.json` 存「ID → 條件、指令、seed、是否偵測到臉」與洗牌用的 seed，放在頁面資料夾之外
 - 頁面內容：
-  - 頂端固定顯示 Ref1、Ref2 供比對
-  - 160 張縮圖依固定的隨機順序排列，點擊放大
-  - 每張三個按鈕：**是 Luna／不確定／不是 Luna**，另有可選的備註欄，並顯示進度（已標 n/160）
+  - 頂端固定顯示 **Ref1 的臉部裁切**（身份唯一的真實來源），不顯示 Ref2
+  - 問題：「**跟 Ref1 是不是同一個人？**」；提示：「**只根據五官與臉型判斷。**」
+  - 裁切圖依固定的隨機順序排列，點擊放大
+  - 每張三個按鈕：**是／不確定／不是**，另有可選的備註欄，並顯示進度
   - 自動暫存在瀏覽器 localStorage，避免中途關閉後遺失
 - 存檔：
-  - 建議：用 qc 環境的小型本機伺服器（Python 標準函式庫）開啟頁面，按「儲存」直接寫入 `eval\blind\results.json`
+  - 建議：用 qc 環境的小型本機伺服器（Python 標準函式庫）開啟頁面；**每次標記自動儲存**到 `eval\blind\results.json`，
+    重新開啟時載入已儲存的標記並從第一張未標記的圖繼續；每次開啟伺服器時備份一次既有結果
   - 備案：直接開啟 HTML 檔，按「匯出 JSON」下載後，手動放進同一個資料夾
-- 盲測做完後才由腳本合併 `key.json` 與 `results.json`，產生各條件的人工通過率
+- 盲測做完後才由腳本合併 `eval\blind_key.json`（放在頁面資料夾之外）與 `results.json`，產生各條件的人工通過率
+  （「是」的比例分母為全部圖片；無法偵測臉部的圖計為失敗）
 - 預估人工時間：160 張約 20～30 分鐘
 
 ## 6. 決策規則
@@ -132,19 +168,36 @@
 
 ### 6.2 「差距很小」的定義（Jacky 指定）
 兩個條件「是 Luna」比例相差 **10 個百分點以內**，**且**平均相似度相差 **0.02 以內**。
+相似度依角度類別分開比較後，三個類別都必須相差 0.02 以內，才算「差距很小」。
 
 ### 6.3 計算方式
-- 「是 Luna」比例：該條件 40 張中被標為「是 Luna」的比例（「不確定」不算是）
-- 平均相似度：該條件所有偵測到臉的圖片，對 Ref1 的 ArcFace 相似度平均
+- 「是 Luna」比例：該條件 40 張中被標為「是」的比例（「不確定」不算是；無法偵測臉部計為失敗）；
+  **被可靠複製旗標標記的圖不計入分子與分母**（剔除前的比例另列為參考）
+- 平均相似度：**依角度類別分開計算**，每類只計 **`angle_ok` 為 True** 的圖片，對 Ref1 的 ArcFace 相似度平均
   （身份錨點本來是 Ref1、Ref2、canonical 的平均，但 canonical 要到階段 0 才產生；而且 B、D 有用到 Ref2，以 Ref1 為準比較公平）
+  - 角度類別（`decision_classes`）：**正面**（front）、**3/4**（3q_left、3q_right）、**側面**（profile、hard_backlit）
+  - 分開比較的原因：側臉的相似度天生比正面低；合併平均時，角度正確的圖都集中在正面的條件會被高估
+  - `angle_ok`（決策用）：只看 |yaw|（低頭組看 |pitch|）是否落在該角度組的範圍，**不看方向**
+  - `direction_ok`（次要指標）：yaw 方向是否符合指令的 frame-left／frame-right，獨立記錄；
+    方向錯誤可由資料集水平翻轉修正，因此不納入決策，只在報告中列出各條件的方向正確率
+  - 角度不符的圖不計入，避免「沒照指令轉頭、因此更像 Ref1」的圖拉高分數
+  - 不在三個類別裡的組（低頭、回眸、遠距、低光源）不計入；所有偵測到臉的平均另列為參考
+- **複製旗標**（相似度 > 0.85 且 |yaw − Ref1 yaw| < 5°）依題目分兩類：
+  - **姿勢與 Ref1 不同的題目**：旗標可靠。被標記的圖**從決策用相似度與「是 Luna」比例中剔除**，並計入複製率
+  - **姿勢與 Ref1 相同的題目**（05、06、07、16；`experiment.yaml` 的 `same_pose_as_ref: true`）：照指令擺出的姿勢本來就與 Ref1 相近，
+    旗標分不出「照指令」與「照抄」，因此**只在報告中標註，不剔除**，也不計入複製率
+- **複製率**（扣分項）：該條件被可靠旗標標記的圖片比例，分母為全部圖片
 - 評分表另外列出「對 Ref2」與「對 Ref1+Ref2 平均」的相似度，**只作參考資訊，不納入決策**
 - 「四組」指 A～D；E 組不參與選擇主模型
 
 ### 6.4 套用順序
 1. A～D 的「是 Luna」比例都 < 50% → **暫停**，回報 Jacky，不做選擇
-2. 選出第一名：「是 Luna」比例最高、平均相似度也最高的條件
-3. 第一名與第二名差距很小（6.2），且兩者是不同模型 → 選 FLUX.2 klein 那一個
-4. 決定主模型後，在該模型的單參考與雙參考之間用同一套比較
+2. 選出第一名：「是 Luna」比例最高，且在正面、3/4、側面三個類別的平均相似度都最高的條件
+   （各類別的排名不一致時 → **回報 Jacky**，不自行加權合併）
+3. **複製率檢查**：第一名的複製率高於其他條件時，即使相似度最高也不直接勝出 → **回報 Jacky 決定**
+   （是否「明顯偏高」不由我自行判斷，一律回報並附上各條件的複製率）
+4. 第一名與第二名差距很小（6.2），且兩者是不同模型 → 選 FLUX.2 klein 那一個
+5. 決定主模型後，在該模型的單參考與雙參考之間用同一套比較
 
 ### 6.5 需要 Jacky 確認的解讀
 - 兩項指標指向不同條件（例如比例 A 最高、相似度 C 最高），而且差距超過 6.2 的範圍 → 我會**回報 Jacky**，不自行決定
@@ -202,13 +255,13 @@
 - **人工盲測**：160 張約 20～30 分鐘
 - **規模順序**（規則 1）：
   1. 冒煙：每條件 1 張，共 5 張
-  2. 試點：每條件 4 張（2 指令 × 2 seed），共 20 張，給 Jacky 看
+  2. 試點：5 道指令（02、08、12、18、19）× 1 seed × 5 條件 = 25 張；A～D 的 20 張進盲測，給 Jacky 看
   3. 正式：200 張
 
 ## 9. 需要 Jacky 決定的事項
 
 1. **upsampler VRAM**：看圖時可能超過 M0 的 10.2 GB。如果超過或單次 >5 分鐘，比照 M0 先停下來回報，是否改用 w4a8 由你決定
-2. **輸出位置**：沿用 `L:\LumenData\characters\luna\runs\<YYYYMMDD>_runNNN\`（plan／candidates／eval），不新增資料夾結構
+2. **CLAUDE.md 資料夾結構**：`L:\LumenData\experiments\` 目前沒有列在 CLAUDE.md 第 3 節，是否補進去
 
 ## 10. M1 要新增的檔案（確認後實作）
 
@@ -227,3 +280,15 @@
 | 2026-10-20 | 規則 13 的解讀（同一模型家族的 Distilled／Base）正確 |
 | 2026-10-20 | 決策規則解讀（6.3～6.5）同意；對 Ref2、對 Ref1+Ref2 平均的相似度列入評分表，只作參考 |
 | 2026-10-20 | project-plan.md 保持原樣，作為歷史文件；與 CLAUDE.md 衝突時以 CLAUDE.md 為準 |
+| 2026-10-20 | M1 所有產出放在 `L:\LumenData\experiments\m1\<YYYYMMDD>_run001\`；結束後檢查 C 槽 ComfyUI 資料夾沒有新圖片 |
+| 2026-10-20 | Ref1 是身份唯一的真實來源；盲測頁只顯示 Ref1，並加上判斷提示 |
+| 2026-10-20 | 背景人臉：第二張臉 ≥ 主臉 25% 才算多張臉；正面角度範圍維持 15° |
+| 2026-10-20 | M1 生成以 `start_comfy.ps1 -SmartMemory` 啟動（FLUX.2 實測每張 100 秒 → 5.5 秒）；開跑前檢查可用 VRAM ≥ 9.5GB、可用 RAM ≥ 18GB |
+| 2026-10-20 | 試點改為 5 題（02、08、12、18、19）共 25 張 |
+| 2026-10-20 | 決策：平均相似度只計 `angle_ok` 為 True；新增複製率扣分項；「是 Luna」比例計全部圖片 |
+| 2026-10-20 | `angle_ok` 只看角度大小（決策用）、`direction_ok` 另記為次要指標；相似度依正面／3/4／側面分開比較 |
+| 2026-10-20 | 試點 1 盲測受服裝與畫面好看程度影響，**不用於校準門檻**；盲測頁改為只顯示臉部裁切圖，問「跟 Ref1 是不是同一個人？」 |
+| 2026-10-20 | 試點 2（05、14、16，15 張）用來驗證新的盲測頁設計 |
+| 2026-10-20 | 複製旗標分兩類：姿勢與 Ref1 不同的題目（可靠，剔除）／相同的題目 05、06、07、16（不可靠，只標註） |
+| 2026-10-20 | 試點 2 的 A_16、B_16 標「不是」（備註 “same right?”）：因為幾乎與 Ref1 一模一樣、沒有提供新的臉部資訊，**不是因為不像**。校準門檻時需區分這類標記 |
+| 2026-10-20 | 盲測頁改為每次標記自動儲存到 results.json，顯示「已標 X／N」，重新開啟時載入已儲存的標記並從第一張未標記的圖繼續 |
