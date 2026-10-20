@@ -1,0 +1,9 @@
+# ComfyUI 模型路徑：一律指向 USB（由 scripts\start_comfy.ps1 以 --extra-model-paths-config 載入）
+lumen:
+  base_path: L:/LumenData/models/
+  is_default: true
+  diffusion_models: diffusion_models/
+  text_encoders: text_encoders/
+  vae: vae/
+  loras: loras/
+  checkpoints: checkpoints/

@@ -44,6 +44,9 @@
 - 訓練若需記憶體卸載（offload），系統 RAM 上限 32GB
 - 開機待機時其他程式約佔用 **2GB VRAM**；每次開跑前必須檢查可用 VRAM，不足時停下來提醒 Jacky 關閉程式
 - 防毒：Norton 360，已排除 `C:\Lumen` 與 `L:\LumenData`
+- Norton Web Shield 會攔截 HTTPS（以自己的根憑證重新簽署）；Python 工具需使用
+  `L:\LumenData\cache\certs\ca-bundle.pem`（certifi + Norton 根憑證），由 `.env` 的
+  `SSL_CERT_FILE`、`REQUESTS_CA_BUNDLE` 指定。重裝 Norton 後根憑證會變，需重新產生此檔
 - 程式與環境：`C:\Lumen`（內建硬碟）
 - 模型與資料：`L:\LumenData`（USB，NTFS，代號固定為 L:）
 - 路徑一律短、不含空格與中文
@@ -54,11 +57,15 @@
 C:\Lumen\
 ├─ app\            本 repo（流水線腳本、CLAUDE.md），Git 管理
 ├─ envs\           comfy / train / qc 三個獨立 Python 環境（不進 Git）
-└─ ComfyUI\        （不進 Git）
+├─ ComfyUI\        （不進 Git）
+├─ ai-toolkit\     AI Toolkit（不進 Git）
+└─ tmp\            pip 等工具的暫存目錄（僅在指令中設定 TMP/TEMP，不改系統設定）
 
 L:\LumenData\
-├─ models\         生成、評分、標註模型
-├─ cache\          HF_HOME、pip 等下載快取
+├─ models\         生成、評分、標註模型（ComfyUI 經 extra_model_paths.yaml 指向此處）
+├─ cache\          HF_HOME、pip 等下載快取；certs\ca-bundle.pem
+├─ comfy\          ComfyUI 的 output\、input\、temp\（由 start_comfy.ps1 指定）
+├─ logs\           安裝與執行 log
 └─ characters\luna\
    ├─ reference\   ref1.png、ref2.png、canonical.png（唯讀）
    ├─ luna.yaml    角色設定檔
@@ -77,6 +84,15 @@ L:\LumenData\
 - `ref1.png`、`ref2.png` 已放入 `reference\` 並設為唯讀
 - HF 權杖已放入 `.env`
 
+### M0 實測紀錄
+- 生成：int8 upsampler 峰值 **10.2GB**（整張 GPU），開跑前 VRAM 檢查必須保留；
+  官方 workflow 預設的 w4a8 upsampler 為備案。int8 圖片模型生成峰值 6.6GB
+- 單張生成 133 秒中，取樣只占 3.6 秒，其餘為從 USB 載入模型。
+  流水線必須批次處理：upsampler 一次擴寫所有 prompt 後卸載，再載入圖片模型連續生成
+- InsightFace 以 CPU 執行（onnxruntime-gpu 缺 CUDA 13 runtime），不占 VRAM
+- AI Toolkit 在原生 Windows 可安裝並匯入；無 triton（torch.compile 與部分 torchao kernel 不可用）
+- 啟動 ComfyUI 一律用 `scripts\start_comfy.ps1`
+
 ## 4. 硬性規則
 
 1. **先小後大**：每個階段依序跑三個規模，不得跳過前兩步
@@ -90,7 +106,8 @@ L:\LumenData\
 4. **參考圖唯讀**：程式不得寫入 `reference\`；任何編輯一律從原圖出發，不拿編輯過的圖再編輯
 5. **12GB VRAM**：一次只載入一個大模型；生成、篩選、訓練依序執行，切換前釋放顯存。
    Prompt upsampler 與圖片模型也必須依序載入，不可同時佔用 VRAM。
-   開跑前先檢查可用 VRAM，不足時停下來提醒 Jacky 關閉其他程式
+   開跑前先檢查可用 VRAM，不足時停下來提醒 Jacky 關閉其他程式。
+   模型載入是主要耗時，生成必須批次處理（upsampler 先擴寫全部 prompt → 卸載 → 圖片模型連續生成）
 6. **可中斷續跑**：每階段結果即時存檔，重跑時跳過已完成項目
 7. **參數寫在設定檔**（`luna.yaml` 或階段設定），不寫死在程式中
 8. **一次只改一個變數**，以分數比較結果
@@ -128,11 +145,11 @@ est_age, blur, face_size, scene_score, status, reject_reason, created_at`
 |---|---|---|
 | **M0** | 環境建置：三個 venv、ComfyUI、快取導向、模型下載、原生／WSL2 訓練可行性測試 | 各環境可匯入核心套件；ComfyUI 以 API 生成 1 張圖並存到 USB；回報 VRAM 與速度 |
 | **M1** | 驗證實驗：4 條件 × 20 道指令 = 80 張；自動評分＋人工盲測頁 | 產出縮圖對照、評分表、依角度相似度分析、門檻建議 |
-| **M2** | 最小規模接通階段 0～7 | 冒煙規模完整跑完一次，manifest 與資料夾正確 |
-| M3～M7 | 逐段擴大規模與提升品質 | 開工前由 Jacky 更新本節細節 |
+| **M2** | 最小規模接通階段 0～7 | 冒煙規模完整跑完一次，manifest 與資料夾正確；各階段輸出 JSON 摘要 |
+| M3～M7 | 逐段擴大規模與提升品質；M7 實作優化迴圈（advise 模式）與 docs/operating.md | 開工前由 Jacky 更新本節細節 |
 | M8 | 自動迭代迴圈（暫定最多 3 輪） | 開工前由 Jacky 更新本節細節 |
 
-**目前進度：M0 進行中**（完成後由 Jacky 更新此行）
+**目前進度：M0 完成，M1 尚未開始**（完成後由 Jacky 更新此行）
 
 ## 8. 回報格式
 
@@ -142,10 +159,47 @@ est_age, blur, face_size, scene_score, status, reject_reason, created_at`
 - 需要 Jacky 決定的事項（若有）
 - 建議的下一步（不得自行開始下一個里程碑）
 
-## 9. 待決定事項
+## 9. Claude Code 代理
+
+### 角色
+- 建置者（M0～M8）：依里程碑實作，遵守本規格書
+- 助理（隨時）：回答 Jacky 對執行結果的問題、比較版本、診斷失敗、檢視圖片
+- 操作員（M7 起）：執行優化迴圈
+
+### 獨立性
+- 核心流水線為純 Python，不得依賴 AI 才能運作
+- luna.yaml 的 ai.mode：off / advise / auto
+- AI 呼叫失敗（額度、網路、逾時）時自動降級為 off 並繼續，不得中斷流水線
+- 從 M2 起，所有階段與評估同時輸出人看的報告與 JSON 摘要
+- 維護 docs/operating.md：說明如何執行、讀報告、各參數意義，供代理與 Jacky 使用
+
+### 優化迴圈（操作員）
+1. 讀 JSON 摘要，檢視抽樣縮圖（每組上限寫在設定檔）
+2. 寫診斷，提出一個調整與預期效果
+3. advise：等 Jacky 批准；auto：直接執行
+4. 從受影響的最早階段重跑，結果存成新版本，不覆蓋前一輪
+5. 比較分數：變好保留，變差還原
+6. 寫入 changelog（改了什麼、理由、預期、實際結果）
+
+停止條件（任一）：達到目標分數、預算用完（ai.max_rounds / ai.max_hours）、連續 2 輪無進步。
+停止後產生總結報告，指出需要設計層級決定的問題。
+
+### 護欄
+- 唯讀：門檻、測試 prompt、身份錨點、評估程式、參考圖
+- 只能調整 luna.yaml 中標記為 ai_tunable 的參數，不得超出上下限
+- 每輪只改一個變數
+- 無人值守（headless）時只允許：修改 luna.yaml、執行流水線指令、讀取檔案。
+  不得修改程式碼、安裝套件或變更評估標準
+- 設計變更（換工具、改門檻、改架構）只能寫成提案，由 Jacky 決定是否更新本規格書
+- 視覺判斷僅供參考；「是不是 Luna」以分數與人工檢查點為準
+- 人工檢查點在任何模式都保留：標準臉確認、最終 LoRA 選擇
+- M8 前預設 advise；切換 auto 由 Jacky 決定
+
+## 10. 待決定事項
 
 - 觸發詞：M2 前決定
 - 主模型、單／多參考、相似度門檻、年齡下限：M1
-- 訓練在原生 Windows 或 WSL2：M0
+- 訓練在原生 Windows 或 WSL2：M0 決定先用原生 Windows（匯入測試通過），M5 實際訓練時再確認
+- InsightFace 改用 GPU：目前用 CPU；大量篩選時若成為瓶頸再改 GPU
 - 本機訓練或租雲端：M5～M6
 - 授權：品質關卡使用 ArcFace 與 Kommunity License 的相容性、跨模型訓練限制，M1 前決定（原文摘錄見 `docs/license-notes.md`）

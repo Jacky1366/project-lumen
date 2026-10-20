@@ -1,0 +1,49 @@
+# M0 冒煙測試：透過 ComfyUI API 以 FLUX 3 Klein（int8）生成 1 張圖
+# 參數來源：官方 workflows/flux3_klein_int8_t2i.json（upsampler 依 Jacky 指示改用 int8）
+
+comfy_url: http://127.0.0.1:8188
+
+# 開跑前可用 VRAM 下限（MiB）；不足時停止並提醒關閉程式
+min_free_vram_mib: 9500
+
+# 輸出（相對於 ComfyUI --output-directory，即 L:\LumenData\comfy\output）
+filename_prefix: m0_smoke/flux3_klein_int8
+summary_dir: L:\LumenData\comfy\output\m0_smoke
+
+prompt: >-
+  A ceramic coffee mug on a wooden kitchen table next to a window, morning light
+
+upsampler:
+  model: qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors
+  clip_type: flux3
+  system_prompt_file: configs/m0/upsampler_system_prompt.txt
+  max_length: 3584
+  temperature: 1.0
+  top_k: 1
+  top_p: 0.95
+  min_p: 0.0
+  repetition_penalty: 1.0
+  presence_penalty: 1.5
+  thinking: false
+  mtp: "off"
+  seed: 758781618552631
+
+diffusion:
+  unet: flux3-image-klein-int8-convrot.safetensors
+  text_encoder: qwen3vl_4b_int8_convrot.safetensors
+  clip_type: flux3
+  vae: flux2-vae.safetensors
+  width: 1024
+  height: 1024
+  steps: 16
+  cfg: 1.0
+  alpha: 16.0          # ModelSamplingFlux shift = log(alpha)
+  sampler: euler
+  scheduler: simple
+  seed: 758781618552631
+
+# 輪詢間隔（秒）與各段逾時（秒）；逾時即中斷 ComfyUI 並停止
+poll_interval: 0.5
+stage_timeout:
+  upsampler: 300
+  diffusion: 1800

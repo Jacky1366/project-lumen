@@ -1,0 +1,28 @@
+﻿# 啟動 ComfyUI（之後一律用本腳本啟動）
+# 圖片輸出／輸入／暫存都在 L:\LumenData\comfy，模型路徑見 configs\comfy\extra_model_paths.yaml
+param(
+    [int]$Port = 8188
+)
+
+$ErrorActionPreference = 'Stop'
+
+$ComfyDir   = 'C:\Lumen\ComfyUI'
+$Python     = 'C:\Lumen\envs\comfy\Scripts\python.exe'
+$ModelPaths = Join-Path $PSScriptRoot '..\configs\comfy\extra_model_paths.yaml' | Resolve-Path
+$DataRoot   = 'L:\LumenData\comfy'
+
+if (-not (Test-Path 'L:\LumenData')) { throw 'L:\LumenData 不存在，請確認 USB 已接上且代號為 L:' }
+foreach ($d in 'output', 'input', 'temp') {
+    New-Item -ItemType Directory -Force (Join-Path $DataRoot $d) | Out-Null
+}
+
+. "$PSScriptRoot\load_env.ps1"
+
+Set-Location $ComfyDir
+& $Python main.py `
+    --listen 127.0.0.1 --port $Port `
+    --output-directory "$DataRoot\output" `
+    --input-directory  "$DataRoot\input" `
+    --temp-directory   "$DataRoot\temp" `
+    --extra-model-paths-config "$ModelPaths" `
+    --disable-smart-memory
