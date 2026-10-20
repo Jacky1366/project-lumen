@@ -25,7 +25,7 @@
 | 主模型 | FLUX 3 Image Klein（Base 訓練用、Distilled 生成用），由 M1 確認 |
 | 主模型 repo | `black-forest-labs/flux-3-image-klein`（Distilled，生成）、`black-forest-labs/flux-3-image-klein-base`（訓練）、`black-forest-labs/flux-3-image-klein-comfy`（ComfyUI 用） |
 | Prompt upsampler | FLUX 3 Klein 官方要求搭配（9B；`black-forest-labs/flux-3-image-klein-comfy` 內有 int8 版本），與圖片模型依序載入 |
-| 備用模型 | FLUX.2 klein 4B：`black-forest-labs/FLUX.2-klein-4B`（生成）、`black-forest-labs/FLUX.2-klein-base-4B`（訓練），Apache 2.0 |
+| M1 比較對象 | FLUX.2 klein 4B：`black-forest-labs/FLUX.2-klein-4B`（生成）、`black-forest-labs/FLUX.2-klein-base-4B`（訓練），Apache 2.0 |
 | 生成引擎 | ComfyUI（原生 Windows），由 Python 腳本透過 API 呼叫 |
 | 訓練工具 | AI Toolkit（Klein Base）；原生 Windows 失敗則改 WSL2（M0 決定） |
 | 篩選工具 | InsightFace（ArcFace）、CLIP、頭部姿態估計、年齡估計 |
@@ -49,7 +49,7 @@
   `SSL_CERT_FILE`、`REQUESTS_CA_BUNDLE` 指定。重裝 Norton 後根憑證會變，需重新產生此檔
 - 程式與環境：`C:\Lumen`（內建硬碟）
 - 模型與資料：`L:\LumenData`（USB，NTFS，代號固定為 L:）
-- 路徑一律短、不含空格與中文
+- 路徑一律短、不含空格與中文（適用於流水線的程式與資料路徑；`launchers\` 裡給人點擊的捷徑檔名不受此限）
 - 指令以 PowerShell 為準
 
 ### 資料夾結構
@@ -115,19 +115,23 @@ L:\LumenData\
 10. **資料來源**：資料集只使用由 Luna 參考圖生成的圖片，不混入任何真實人物照片
 11. **成年人呈現**：年齡檢查不得低於參考臉的估計年齡，未通過者淘汰
 12. **儲存位置**：所有圖片與生成結果只能存在 `L:\LumenData`，不得寫入 C 槽
+13. **模型一致**：生成資料集的模型與訓練 LoRA 的模型必須相同（同一模型家族的 Distilled／Base），不得混搭
 
 ## 5. 流水線階段（0～7）
 
 | 階段 | 名稱 | 說明 |
 |---|---|---|
-| 0 | 角色設定 | 讀取 `luna.yaml`，驗證設定 |
-| 1 | 參考準備 | 由 Ref1 生成正面、淡妝、均勻光線的標準臉 → **人工檢查點 1** |
-| 2 | 生成 | 依拍攝清單以參考圖編輯產生候選圖（可替換工具） |
-| 3 | 品質關卡 | 身份、角度、場景、年齡、畫質、重複檢查；不足的組回到階段 2 補圖 |
-| 4 | 資料集組裝 | 依配額選圖、自然語言標註 |
-| 5 | 訓練 | AI Toolkit 訓練 Identity LoRA（可替換工具） |
-| 6 | 評估 | 固定測試 prompt、不掛參考圖；未達標則針對最弱組補資料再訓練 |
-| 7 | 報告 | 排行榜與縮圖總覽 → **人工檢查點 2** |
+| 0 | 參考臉準備 | 由 Ref1＋Ref2 生成正面、淡妝、均勻光線的標準臉（canonical）→ **人工檢查點 1** |
+| 1 | 拍攝計畫 | 角度 × 場景 × 光線 × 構圖 × 表情，依 A/B/C/D 配額產生拍攝清單 |
+| 2 | 資料集生成 | 依拍攝清單以參考圖編輯產生候選圖，每次從原圖出發（可替換工具） |
+| 3 | 品質關卡 | 相似度、角度、場景、年齡、畫質、重複檢查；配額未滿的組回到階段 2 補圖 |
+| 4 | 標註 | 入選圖的自然語言描述＋觸發詞 |
+| 5 | 訓練 | AI Toolkit 訓練 Identity LoRA（Klein Base；可替換工具） |
+| 6 | 評估與報告 | 固定測試 prompt、不掛參考圖；排行榜、縮圖總覽、死背率 → **人工檢查點 2** |
+| 7 | 自動迭代 | 找出最弱的組別或角度，針對弱點補資料（回到階段 2）再訓練下一版；達標則產出 LoRA |
+
+- 每次執行開始前先讀取並驗證 `luna.yaml`
+- 兩個自動迴圈：3 → 2（補足配額）、7 → 2（針對弱點補資料）
 
 身份錨點：Ref1、Ref2、canonical 的臉部特徵向量平均值。
 相似度門檻依角度分組（正面嚴格、側臉放寬），數值於 M1 後填入。
@@ -144,10 +148,16 @@ est_age, blur, face_size, scene_score, status, reject_reason, created_at`
 | 里程碑 | 內容 | 驗收 |
 |---|---|---|
 | **M0** | 環境建置：三個 venv、ComfyUI、快取導向、模型下載、原生／WSL2 訓練可行性測試 | 各環境可匯入核心套件；ComfyUI 以 API 生成 1 張圖並存到 USB；回報 VRAM 與速度 |
-| **M1** | 驗證實驗：4 條件 × 20 道指令 = 80 張；自動評分＋人工盲測頁 | 產出縮圖對照、評分表、依角度相似度分析、門檻建議 |
-| **M2** | 最小規模接通階段 0～7 | 冒煙規模完整跑完一次，manifest 與資料夾正確；各階段輸出 JSON 摘要 |
-| M3～M7 | 逐段擴大規模與提升品質；M7 實作優化迴圈（advise 模式）與 docs/operating.md | 開工前由 Jacky 更新本節細節 |
-| M8 | 自動迭代迴圈（暫定最多 3 輪） | 開工前由 Jacky 更新本節細節 |
+| **M1** | 驗證實驗：A～D 4 條件 × 20 道指令 × 2 seed = 160 張（進盲測）＋ E 組 40 張（只自動評分）；自動評分＋人工盲測頁，詳見 `docs/m1-plan.md` | 產出縮圖對照、評分表、依角度相似度分析、門檻建議；依決策規則決定主模型與單／多參考 |
+| **M2** | 打通骨架：最小規模接通階段 0～7 | 冒煙規模從生成到報告完整跑完一次，manifest 與資料夾正確；各階段輸出 JSON 摘要 |
+| M3 | 拍攝計畫與批次生成：試點 20 張，再正式批次 | 畫面符合拍攝清單 |
+| M4 | 品質關卡完整版：六項檢查與配額補足 | 淘汰與保留合理 |
+| M5 | 標註完整版：自然語言描述＋觸發詞 | 抽查標註內容 |
+| M6 | 訓練參數調校：2～3 組設定，本機或租雲端 | 訓練能穩定跑完 |
+| M7 | 評估報告完整版：排行榜、縮圖總覽、死背率；實作優化迴圈（advise 模式）與 docs/operating.md | 報告清楚、分數可信 |
+| M8 | 自動迭代、總調度、備份：一鍵執行完整流程（迭代暫定最多 3 輪） | 產出 LunaV1 |
+
+M3～M8 開工前由 Jacky 補充細節。
 
 **目前進度：M0 完成，M1 尚未開始**（完成後由 Jacky 更新此行）
 
@@ -199,7 +209,7 @@ est_age, blur, face_size, scene_score, status, reject_reason, created_at`
 
 - 觸發詞：M2 前決定
 - 主模型、單／多參考、相似度門檻、年齡下限：M1
-- 訓練在原生 Windows 或 WSL2：M0 決定先用原生 Windows（匯入測試通過），M5 實際訓練時再確認
+- 訓練在原生 Windows 或 WSL2：M0 決定先用原生 Windows（匯入測試通過），M6 實際訓練時再確認
 - InsightFace 改用 GPU：目前用 CPU；大量篩選時若成為瓶頸再改 GPU
 - 本機訓練或租雲端：M5～M6
 - 授權：品質關卡使用 ArcFace 與 Kommunity License 的相容性、跨模型訓練限制，M1 前決定（原文摘錄見 `docs/license-notes.md`）
