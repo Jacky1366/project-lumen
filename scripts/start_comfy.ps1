@@ -1,7 +1,8 @@
 ﻿# 啟動 ComfyUI（之後一律用本腳本啟動）
 # 圖片輸出／輸入／暫存都在 L:\LumenData\comfy，模型路徑見 configs\comfy\extra_model_paths.yaml
 param(
-    [int]$Port = 8188
+    [int]$Port = 8188,
+    [switch]$OpenBrowser   # 等 ComfyUI 就緒後開啟瀏覽器
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,6 +18,17 @@ foreach ($d in 'output', 'input', 'temp') {
 }
 
 . "$PSScriptRoot\load_env.ps1"
+
+if ($OpenBrowser) {
+    # 背景等待 API 回應後開啟瀏覽器（最多 5 分鐘）
+    $null = Start-Job -ArgumentList $Port -ScriptBlock {
+        param($Port)
+        $url = "http://127.0.0.1:$Port"
+        for ($i = 0; $i -lt 300; $i++) {
+            try { Invoke-RestMethod "$url/system_stats" -TimeoutSec 2 | Out-Null; Start-Process $url; return } catch { Start-Sleep 1 }
+        }
+    }
+}
 
 Set-Location $ComfyDir
 & $Python main.py `
