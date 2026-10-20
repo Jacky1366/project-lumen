@@ -93,6 +93,8 @@ L:\LumenData\
 - InsightFace 以 CPU 執行（onnxruntime-gpu 缺 CUDA 13 runtime），不占 VRAM
 - AI Toolkit 在原生 Windows 可安裝並匯入；無 triton（torch.compile 與部分 torchao kernel 不可用）
 - 啟動 ComfyUI 一律用 `scripts\start_comfy.ps1`
+- 長時間生成與訓練一律以獨立程序執行（`Start-Process`，log 寫到該 run 的 `logs\`），不用 Claude Code 的背景工作；
+  FLUX.2 生成時系統 RAM 約 28～29GB，會觸發 Claude Code 的記憶體保護而被結束
 
 ## 4. 硬性規則
 
