@@ -80,7 +80,7 @@ def main():
 
     comfy = Comfy(cfg["comfy_url"], cfg["poll_interval"])
     ref_dir = Path(cfg["references"]["dir"])
-    for r in ("ref1", "ref2"):
+    for r in names:  # 設定檔列出的參考圖（M1：ref1、ref2；M1b 另有 canonical）
         comfy.upload_image(ref_dir / cfg["references"][r], names[r])
 
     baseline = comfy.free()

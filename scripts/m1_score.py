@@ -133,8 +133,8 @@ def summarize(rows, gen_summary, decision_classes):
             # 複製率（決策扣分項）：可靠旗標的比例，分母為全部圖片；可靠旗標的圖已從決策用相似度剔除
             "copy_rate": round(sum(r["copy_flag_reliable"] for r in rs) / len(rs), 4),
             "copy_flag_reliable": sum(r["copy_flag_reliable"] for r in rs),
-            # 姿勢與 Ref1 相同的題目被標記者：旗標不可靠，只標註，不剔除
-            "copy_flag_same_pose_info": sum(r["possible_ref_copy"] and r["same_pose_as_ref"] for r in rs),
+            # 姿勢與被標記的參考圖相同的題目：旗標不可靠，只標註，不剔除
+            "copy_flag_same_pose_info": sum(r["possible_ref_copy"] and not r["copy_flag_reliable"] for r in rs),
             # 決策用相似度：依角度類別（正面、3/4、側面）分開，只計 angle_ok 為 True 的圖片
             "decision_by_class": {},
             "angle_ok_count": len(ok),
@@ -143,6 +143,7 @@ def summarize(rows, gen_summary, decision_classes):
             "sim_ref1_mean_all_detected_info": mean([r["sim_ref1"] for r in det]),
             "sim_ref2_mean_info": mean([r["sim_ref2"] for r in det]),
             "sim_refmean_mean_info": mean([r["sim_refmean"] for r in det]),
+            "sim_canonical_mean_info": mean([r.get("sim_canonical") for r in det]),
             "age_mean": mean([r["face"]["age"] for r in det]),
             "age_ok_rate": mean([1.0 if r["age_ok"] else 0.0 for r in det]),
             "scene_top1_rate": mean([1.0 if r["scene"]["scene_ok"] else 0.0 for r in rs]),
@@ -188,8 +189,10 @@ def main():
     app.prepare(ctx_id=-1, det_size=(sc["det_size"], sc["det_size"]))
 
     # 身份基準：Ref1、Ref2 與兩者平均；以 Ref1 與水平翻轉的 Ref1 校正 yaw 方向
+    # canonical（M1b）只作參考相似度與複製旗標，不進身份基準
     ref_dir = Path(cfg["references"]["dir"])
-    ref_img = {r: read_image(ref_dir / cfg["references"][r]) for r in ("ref1", "ref2")}
+    ref_names = [r for r in ("ref1", "ref2", "canonical") if r in cfg["references"]]
+    ref_img = {r: read_image(ref_dir / cfg["references"][r]) for r in ref_names}
     ref_face = {r: main_face(app.get(img)) for r, img in ref_img.items()}
     emb = {r: f.normed_embedding for r, f in ref_face.items()}
     mean_emb = (emb["ref1"] + emb["ref2"]) / np.linalg.norm(emb["ref1"] + emb["ref2"])
@@ -201,11 +204,20 @@ def main():
              "frame_left_yaw_sign": frame_left_sign,
              "reliable": bool(abs(ref1_m["yaw"]) >= 5 and float(np.sign(flip_m["yaw"])) == -sign),
              "sim_ref1_ref2": round(float(emb["ref1"] @ emb["ref2"]), 4)}
+    if "canonical" in emb:
+        calib["canonical"] = face_metrics(ref_face["canonical"], ref_img["canonical"])
+        calib["sim_ref1_canonical"] = round(float(emb["ref1"] @ emb["canonical"]), 4)
+        calib["sim_ref2_canonical"] = round(float(emb["ref2"] @ emb["canonical"]), 4)
+    ref_yaw = {r: calib[r]["yaw"] for r in ref_names}
     print(f"校正：Ref1 yaw {ref1_m['yaw']}、翻轉後 {flip_m['yaw']} → frame-left 的 yaw 符號 {frame_left_sign:+.0f}"
           f"（可靠={calib['reliable']}）；Ref1 年齡 {ref1_m['age']}；Ref1–Ref2 相似度 {calib['sim_ref1_ref2']}")
 
     facing = {i["id"]: i.get("facing") for i in cfg["instructions"]}
-    same_pose = {i["id"]: bool(i.get("same_pose_as_ref")) for i in cfg["instructions"]}
+    # 題目姿勢與哪些參考圖相同（對這些參考圖的複製旗標只標註、不剔除）：
+    # same_pose_as（M1b）優先；M1 的 same_pose_as_ref 表示與 Ref1 相同
+    same_pose = {i["id"]: set(i["same_pose_as"]) if "same_pose_as" in i
+                 else ({"ref1"} if i.get("same_pose_as_ref") else set()) for i in cfg["instructions"]}
+    copy_refs = sc["copy_flag"].get("refs", ["ref1"])
     clip = ClipScorer(sc)
     print(f"CLIP 裝置：{clip.device}")
     for g in gen:
@@ -224,8 +236,9 @@ def main():
                "min_det": sc["min_det_score"], "face": None, "sim_ref1": None, "sim_ref2": None,
                "sim_refmean": None, "angle_ok": None, "direction_ok": None, "age_ok": None,
                "d_yaw_ref1": None, "d_pitch_ref1": None, "possible_ref_copy": False,
-               # 題目姿勢與 Ref1 相同時旗標不可靠：只標註，不剔除
-               "same_pose_as_ref": same_pose.get(g["instruction_id"], False), "copy_flag_reliable": False}
+               # 題目姿勢與參考圖相同時，對該參考圖的旗標不可靠：只標註，不剔除
+               "same_pose_as_ref": "ref1" in same_pose.get(g["instruction_id"], set()),
+               "same_pose_as": sorted(same_pose.get(g["instruction_id"], set())), "copy_flag_reliable": False}
         if f is not None:
             m = face_metrics(f, img)
             e = f.normed_embedding
@@ -238,9 +251,20 @@ def main():
                         "angle_ok": angle_check(g["group"], m, sc["angle_targets"]),
                         "direction_ok": direction_check(facing.get(g["instruction_id"]), m, frame_left_sign),
                         "age_ok": bool(m["age"] >= ref1_m["age"]),
-                        "d_yaw_ref1": d_yaw, "d_pitch_ref1": round(m["pitch"] - ref1_m["pitch"], 1),
-                        "possible_ref_copy": bool(sim1 > cf["sim_min"] and abs(d_yaw) < cf["yaw_delta_max"])})
-            row["copy_flag_reliable"] = row["possible_ref_copy"] and not row["same_pose_as_ref"]
+                        "d_yaw_ref1": d_yaw, "d_pitch_ref1": round(m["pitch"] - ref1_m["pitch"], 1)})
+            if "canonical" in emb:
+                row["sim_canonical"] = round(float(e @ emb["canonical"]), 4)
+            # 複製旗標：對 copy_flag.refs 的每張參考圖分別判斷（M1 只有 ref1）
+            flags = {}
+            for r in copy_refs:
+                s_r = round(float(e @ emb[r]), 4)
+                d_r = round(m["yaw"] - ref_yaw[r], 1)
+                hit = bool(s_r > cf["sim_min"] and abs(d_r) < cf["yaw_delta_max"])
+                flags[r] = {"sim": s_r, "d_yaw": d_r, "flag": hit,
+                            "reliable": hit and r not in same_pose.get(g["instruction_id"], set())}
+            row["copy_flags"] = flags
+            row["possible_ref_copy"] = any(x["flag"] for x in flags.values())
+            row["copy_flag_reliable"] = any(x["reliable"] for x in flags.values())
         row["scene"] = clip(g["file"], g["scene"])
         store[g["image_id"]] = row
         fm = row["face"] or {}
