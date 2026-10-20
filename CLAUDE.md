@@ -22,10 +22,12 @@
 
 | 項目 | 選擇 |
 |---|---|
-| 主模型 | FLUX 3 Image Klein（Base 訓練用、Distilled 生成用），由 M1 確認 |
+| 主模型 | FLUX 3 Image Klein（Base 訓練用、Distilled 生成用），M1 確認（2026-10-20，見 `docs/m1-results.md` 第 8 節） |
+| 生成參考圖 | Ref1＋Ref2（M1 的 B 組設定：`ReferenceMultiLatent`，擴寫用 Ref1＋Ref2 版） |
+| 相似度門檻 | **暫定**（M4 重新校正）：正面 0.60、3/4 0.65、側面 0.50（ArcFace 對 Ref1）；設定在 `configs\m1\experiment.yaml` 的 `scoring.identity_thresholds` |
 | 主模型 repo | `black-forest-labs/flux-3-image-klein`（Distilled，生成）、`black-forest-labs/flux-3-image-klein-base`（訓練）、`black-forest-labs/flux-3-image-klein-comfy`（ComfyUI 用） |
 | Prompt upsampler | FLUX 3 Klein 官方要求搭配（9B；`black-forest-labs/flux-3-image-klein-comfy` 內有 int8 版本），與圖片模型依序載入 |
-| M1 比較對象 | FLUX.2 klein 4B：`black-forest-labs/FLUX.2-klein-4B`（生成）、`black-forest-labs/FLUX.2-klein-base-4B`（訓練），Apache 2.0 |
+| M1 比較對象（已移除） | FLUX.2 klein 4B：M1 比較後移除，不再使用，不下載 Base 版（M1 用過的生成版檔案仍在 `L:\LumenData\models`） |
 | 生成引擎 | ComfyUI（原生 Windows），由 Python 腳本透過 API 呼叫 |
 | 訓練工具 | AI Toolkit（Klein Base）；原生 Windows 失敗則改 WSL2（M0 決定） |
 | 篩選工具 | InsightFace（ArcFace）、CLIP、頭部姿態估計、年齡估計 |
@@ -106,7 +108,8 @@ L:\LumenData\
    | 正式批次 | 數百張 | 自動執行 |
 2. **一次只做一個里程碑**，Jacky 驗收後才進下一個；每個里程碑完成時 commit 並打 tag（`m0`、`m1`…）
 3. **不刪除任何生成結果**：淘汰圖移到 `rejected\` 並在 manifest 記錄原因
-4. **參考圖唯讀**：程式不得寫入 `reference\`；任何編輯一律從原圖出發，不拿編輯過的圖再編輯
+4. **參考圖唯讀**：程式不得寫入 `reference\`；任何編輯一律從原圖出發，不拿編輯過的圖再編輯。
+   唯一例外：經 Jacky 確認的 canonical 標準臉可作為參考圖。其他任何生成圖都不得作為參考圖
 5. **12GB VRAM**：一次只載入一個大模型；生成、篩選、訓練依序執行，切換前釋放顯存。
    Prompt upsampler 與圖片模型也必須依序載入，不可同時佔用 VRAM。
    開跑前先檢查可用 VRAM，不足時停下來提醒 Jacky 關閉其他程式。
@@ -136,8 +139,8 @@ L:\LumenData\
 - 每次執行開始前先讀取並驗證 `luna.yaml`
 - 兩個自動迴圈：3 → 2（補足配額）、7 → 2（針對弱點補資料）
 
-身份錨點：Ref1、Ref2、canonical 的臉部特徵向量平均值。
-相似度門檻依角度分組（正面嚴格、側臉放寬），數值於 M1 後填入。
+身份錨點：Ref1、Ref2、canonical 的臉部特徵向量平均值（canonical 暫不加入，M1b 判斷仍以 Ref1 為準）。
+相似度門檻依角度分組（正面嚴格、側臉放寬），暫定值見第 2 節，M4 重新校正。
 
 ## 6. manifest.csv 欄位
 
@@ -162,7 +165,7 @@ est_age, blur, face_size, scene_score, status, reject_reason, created_at`
 
 M3～M8 開工前由 Jacky 補充細節。
 
-**目前進度：M0 完成，M1 尚未開始**（完成後由 Jacky 更新此行）
+**目前進度：M1 完成，M1b 進行中**（完成後由 Jacky 更新此行）
 
 ## 8. 回報格式
 
@@ -211,7 +214,10 @@ M3～M8 開工前由 Jacky 補充細節。
 ## 10. 待決定事項
 
 - 觸發詞：M2 前決定
-- 主模型、單／多參考、相似度門檻、年齡下限：M1
+- 主模型、單／多參考：M1 已決定（FLUX 3 Klein、Ref1＋Ref2，見第 2 節）
+- 相似度門檻：M1 定出暫定值（第 2 節），M4 用更多樣本重新校正
+- 年齡下限：尚未決定（M1 實測 Ref1 估計 24 歲；B 組年齡通過率 97.5%）
+- 已知弱點（M1）：真正正面（|yaw| < 15°）很少；側臉產出偏低。M1b 測試標準臉作為額外參考圖是否改善
 - 訓練在原生 Windows 或 WSL2：M0 決定先用原生 Windows（匯入測試通過），M6 實際訓練時再確認
 - InsightFace 改用 GPU：目前用 CPU；大量篩選時若成為瓶頸再改 GPU
 - 本機訓練或租雲端：M5～M6

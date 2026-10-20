@@ -132,6 +132,13 @@ scoring:
   secondary_face_min_ratio: 0.25
   # 「可能複製參考圖」旗標：對 Ref1 相似度 > sim_min 且 |yaw − Ref1 yaw| < yaw_delta_max（度）
   copy_flag: {sim_min: 0.85, yaw_delta_max: 5}
+  # 身份相似度門檻（ArcFace 對 Ref1，依 decision_classes）：暫定，M1 後由 Jacky 決定（2026-10-20），M4 重新校正
+  # M1 腳本尚未使用；M2 起移到 luna.yaml
+  identity_thresholds:
+    status: provisional
+    front: 0.60
+    three_quarter: 0.65
+    profile: 0.50
   clip_model_dir: L:\LumenData\models\clip\vit_large_patch14_clip_224.openai
   scene_prompts:
     cafe: a photo taken in a cafe
