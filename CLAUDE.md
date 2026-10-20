@@ -23,7 +23,9 @@
 | 項目 | 選擇 |
 |---|---|
 | 主模型 | FLUX 3 Image Klein（Base 訓練用、Distilled 生成用），由 M1 確認 |
-| 備用模型 | FLUX.2 klein |
+| 主模型 repo | `black-forest-labs/flux-3-image-klein`（Distilled，生成）、`black-forest-labs/flux-3-image-klein-base`（訓練）、`black-forest-labs/flux-3-image-klein-comfy`（ComfyUI 用） |
+| Prompt upsampler | FLUX 3 Klein 官方要求搭配（9B；`black-forest-labs/flux-3-image-klein-comfy` 內有 int8 版本），與圖片模型依序載入 |
+| 備用模型 | FLUX.2 klein 4B：`black-forest-labs/FLUX.2-klein-4B`（生成）、`black-forest-labs/FLUX.2-klein-base-4B`（訓練），Apache 2.0 |
 | 生成引擎 | ComfyUI（原生 Windows），由 Python 腳本透過 API 呼叫 |
 | 訓練工具 | AI Toolkit（Klein Base）；原生 Windows 失敗則改 WSL2（M0 決定） |
 | 篩選工具 | InsightFace（ArcFace）、CLIP、頭部姿態估計、年齡估計 |
@@ -37,7 +39,11 @@
 
 ## 3. 環境
 
-- Windows 11、RTX 4070 Super **12GB VRAM**
+- Windows 11 Home、i7-13700F、32GB RAM、內建 SSD 1TB（MSI M371）
+- RTX 4070 Ti **12GB VRAM**
+- 訓練若需記憶體卸載（offload），系統 RAM 上限 32GB
+- 開機待機時其他程式約佔用 **2GB VRAM**；每次開跑前必須檢查可用 VRAM，不足時停下來提醒 Jacky 關閉程式
+- 防毒：Norton 360，已排除 `C:\Lumen` 與 `L:\LumenData`
 - 程式與環境：`C:\Lumen`（內建硬碟）
 - 模型與資料：`L:\LumenData`（USB，NTFS，代號固定為 L:）
 - 路徑一律短、不含空格與中文
@@ -65,6 +71,12 @@ L:\LumenData\
 - `HF_HOME`、`PIP_CACHE_DIR` 等指向 `L:\LumenData\cache\`
 - Hugging Face 權杖放在 `.env`（不進 Git），程式從環境變數讀取，不得寫死或印出
 
+### 事前準備（已完成）
+- USB 已格式化為 NTFS，代號 L:
+- `HF_HOME`、`PIP_CACHE_DIR` 已導向 USB
+- `ref1.png`、`ref2.png` 已放入 `reference\` 並設為唯讀
+- HF 權杖已放入 `.env`
+
 ## 4. 硬性規則
 
 1. **先小後大**：每個階段依序跑三個規模，不得跳過前兩步
@@ -76,7 +88,9 @@ L:\LumenData\
 2. **一次只做一個里程碑**，Jacky 驗收後才進下一個；每個里程碑完成時 commit 並打 tag（`m0`、`m1`…）
 3. **不刪除任何生成結果**：淘汰圖移到 `rejected\` 並在 manifest 記錄原因
 4. **參考圖唯讀**：程式不得寫入 `reference\`；任何編輯一律從原圖出發，不拿編輯過的圖再編輯
-5. **12GB VRAM**：一次只載入一個大模型；生成、篩選、訓練依序執行，切換前釋放顯存
+5. **12GB VRAM**：一次只載入一個大模型；生成、篩選、訓練依序執行，切換前釋放顯存。
+   Prompt upsampler 與圖片模型也必須依序載入，不可同時佔用 VRAM。
+   開跑前先檢查可用 VRAM，不足時停下來提醒 Jacky 關閉其他程式
 6. **可中斷續跑**：每階段結果即時存檔，重跑時跳過已完成項目
 7. **參數寫在設定檔**（`luna.yaml` 或階段設定），不寫死在程式中
 8. **一次只改一個變數**，以分數比較結果
@@ -117,7 +131,7 @@ est_age, blur, face_size, scene_score, status, reject_reason, created_at`
 | M3～M7 | 逐段擴大規模與提升品質 | 開工前由 Jacky 更新本節細節 |
 | M8 | 自動迭代迴圈（暫定最多 3 輪） | 開工前由 Jacky 更新本節細節 |
 
-**目前進度：M0 尚未開始**（完成後由 Jacky 更新此行）
+**目前進度：M0 進行中**（完成後由 Jacky 更新此行）
 
 ## 8. 回報格式
 
