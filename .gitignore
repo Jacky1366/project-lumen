@@ -1,0 +1,22 @@
+# 模型檔
+*.safetensors
+*.gguf
+*.ckpt
+*.pt
+*.pth
+*.onnx
+*.bin
+
+# 圖片
+*.png
+*.jpg
+*.jpeg
+*.webp
+
+# 密碼與權杖
+.env
+
+# Python 環境
+envs/
+.venv/
+__pycache__/
