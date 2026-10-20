@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from comfy_api import Comfy, StageTimeout, VramSampler, exec_seconds, ram_used_mib  # noqa: E402
-from m1_common import (append_jsonl, images_on_c_drive, jobs, load_config, preflight,  # noqa: E402
+from m1_common import (add_config_arg, append_jsonl, images_on_c_drive, jobs, load_config, preflight,  # noqa: E402
                        read_json, refset_key, run_dir, write_json)
 
 
@@ -100,9 +100,10 @@ def main():
     ap.add_argument("--scale", required=True, help="configs\\m1\\experiment.yaml 的 scales 之一")
     ap.add_argument("--run", help="run 資料夾名稱，預設 <YYYYMMDD>_run001")
     ap.add_argument("--dry-run", action="store_true")
+    add_config_arg(ap)
     args = ap.parse_args()
 
-    cfg = load_config()
+    cfg = load_config(args.config)
     if args.scale not in cfg["scales"]:
         sys.exit(f"未知的 scale：{args.scale}（可用：{', '.join(cfg['scales'])}）")
     rd = run_dir(cfg, args.run)
@@ -118,7 +119,7 @@ def main():
         return
 
     def graph_for(j):
-        prefix = f"m1/{rd.name}/{j['image_id']}"
+        prefix = f"{cfg.get('comfy_prefix', 'm1')}/{rd.name}/{j['image_id']}"
         return GRAPH[j["model"]](cfg, j["prompt"], [names[r] for r in j["refs"]], j["seed"], prefix)
 
     if args.dry_run:

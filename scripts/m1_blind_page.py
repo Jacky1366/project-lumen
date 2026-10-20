@@ -27,7 +27,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from m1_common import load_config, read_json, run_dir, write_json  # noqa: E402
+from m1_common import add_config_arg, load_config, read_json, run_dir, write_json  # noqa: E402
 
 LABELS = {"yes": "是", "unsure": "不確定", "no": "不是"}
 
@@ -291,8 +291,9 @@ def main():
     ap.add_argument("action", choices=["build", "serve", "merge"])
     ap.add_argument("--run", help="run 資料夾名稱，預設 <YYYYMMDD>_run001")
     ap.add_argument("--no-browser", action="store_true", help="serve 時不自動開啟瀏覽器")
+    add_config_arg(ap)
     args = ap.parse_args()
-    cfg = load_config()
+    cfg = load_config(args.config)
     rd = run_dir(cfg, args.run)
     if args.action == "serve":
         serve(cfg, rd, open_browser=not args.no_browser)

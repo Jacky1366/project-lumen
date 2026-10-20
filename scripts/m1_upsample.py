@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from comfy_api import Comfy, StageTimeout, VramSampler, exec_seconds  # noqa: E402
-from m1_common import (APP_DIR, load_config, preflight, read_json, refset_key, run_dir,  # noqa: E402
+from m1_common import (APP_DIR, add_config_arg, load_config, preflight, read_json, refset_key, run_dir,  # noqa: E402
                        upsample_keys, write_json)
 
 
@@ -56,9 +56,10 @@ def main():
     ap.add_argument("--scale", required=True, help="configs\\m1\\experiment.yaml 的 scales 之一")
     ap.add_argument("--run", help="run 資料夾名稱，預設 <YYYYMMDD>_run001")
     ap.add_argument("--dry-run", action="store_true")
+    add_config_arg(ap)
     args = ap.parse_args()
 
-    cfg = load_config()
+    cfg = load_config(args.config)
     if args.scale not in cfg["scales"]:
         sys.exit(f"未知的 scale：{args.scale}（可用：{', '.join(cfg['scales'])}）")
     rd = run_dir(cfg, args.run)

@@ -19,7 +19,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_vram import query_vram  # noqa: E402
-from m1_common import load_config, read_json, read_jsonl, run_dir, write_json  # noqa: E402
+from m1_common import add_config_arg, load_config, read_json, read_jsonl, run_dir, write_json  # noqa: E402
 
 MANIFEST_FIELDS = ["image_id", "shot_item", "group", "model", "reference", "seed", "similarity",
                    "head_yaw", "head_pitch", "est_age", "blur", "face_size", "scene_score", "status",
@@ -170,10 +170,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", help="run 資料夾名稱，預設 <YYYYMMDD>_run001")
     ap.add_argument("--force", action="store_true")
+    add_config_arg(ap)
     args = ap.parse_args()
 
     from insightface.app import FaceAnalysis
-    cfg = load_config()
+    cfg = load_config(args.config)
     sc = cfg["scoring"]
     rd = run_dir(cfg, args.run)
     gen = read_jsonl(rd / "plan" / "generation.jsonl")

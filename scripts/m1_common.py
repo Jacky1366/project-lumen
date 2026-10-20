@@ -12,12 +12,20 @@ C_DRIVE_COMFY = Path(r"C:\Lumen\ComfyUI")
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 
 
-def load_config():
-    return yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+def load_config(path=None):
+    """讀實驗設定；path 未指定時用 configs\\m1\\experiment.yaml（M1b 用 configs\\m1b\\experiment.yaml）。"""
+    p = Path(path) if path else CONFIG
+    if not p.is_absolute():
+        p = APP_DIR / p
+    return yaml.safe_load(p.read_text(encoding="utf-8"))
+
+
+def add_config_arg(ap):
+    ap.add_argument("--config", help="實驗設定檔，預設 configs\\m1\\experiment.yaml")
 
 
 def run_dir(cfg, name):
-    """run 資料夾：L:\\LumenData\\experiments\\m1\\<name>；name 預設 <YYYYMMDD>_run001。"""
+    """run 資料夾：<experiment_root>\\<name>；name 預設 <YYYYMMDD>_run001。"""
     name = name or f"{datetime.now():%Y%m%d}_run001"
     d = Path(cfg["experiment_root"]) / name
     if not str(d).upper().startswith("L:"):

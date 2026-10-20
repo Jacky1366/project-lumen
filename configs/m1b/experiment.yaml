@@ -1,0 +1,121 @@
+# M1b 設定（規劃見 docs/m1b-plan.md）：標準臉候選（第一步）
+# 腳本與 M1 共用，加 --config configs\m1b\experiment.yaml：
+#   m1_upsample.py → m1_generate.py → m1_score.py → m1b_pick_page.py
+# 模型、取樣、upsampler、評分設定與 M1 的 B 組相同（FLUX 3 Klein＋Ref1＋Ref2）
+
+comfy_url: http://127.0.0.1:8188
+experiment_root: L:\LumenData\experiments\m1b
+comfy_prefix: m1b
+
+references:
+  dir: L:\LumenData\characters\luna\reference
+  ref1: ref1.png
+  ref2: ref2.png
+  upload_names: {ref1: lumen_m1_ref1.png, ref2: lumen_m1_ref2.png}
+
+# 只載入 FLUX 3（M1 實測 RAM 峰值約 25GB）；門檻沿用 M1
+min_free_vram_mib: 9500
+min_free_ram_mib: 18432
+poll_interval: 0.5
+timeouts:
+  upsample: 300
+  generate: 600
+
+width: 832
+height: 1216
+
+models:
+  flux3:
+    unet: flux3-image-klein-int8-convrot.safetensors
+    text_encoder: qwen3vl_4b_int8_convrot.safetensors
+    clip_type: flux3
+    vae: flux2-vae.safetensors
+    steps: 16
+    cfg: 1.0
+    sampler: euler
+    scheduler: simple
+
+upsampler:
+  model: qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors
+  clip_type: flux3
+  system_prompt_file: configs/m1/upsampler_edit_system_prompt.txt
+  max_length: 3584
+  temperature: 1.0
+  top_k: 1
+  top_p: 0.95
+  min_p: 0.0
+  repetition_penalty: 1.05
+  presence_penalty: 0.0
+  seed: 0
+  thinking: false
+  mtp: "off"
+
+# CAN：標準臉候選，B 組設定（參考圖順序 Ref1、Ref2）
+conditions:
+  CAN: {model: flux3, refs: [ref1, ref2], prompt: upsampled, blind: false}
+
+model_order: [flux3]
+
+scales:
+  smoke:     {instructions: ["c01"], seed_index: [0], conditions: [CAN]}
+  canonical: {instructions: ["c01"], seed_index: [0, 1, 2, 3, 4, 5, 6, 7], conditions: [CAN]}
+  # 第二批（run002）：c02 改寫指令（年齡、表情、妝容、光線、頭髮），16 個 seed
+  canonical2: {instructions: ["c02"], seed_index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], conditions: [CAN]}
+  # 第三批（run003）：c03 = c01 只改兩處（mid-twenties、保留參考圖的眼線），5 個 seed
+  canonical3: {instructions: ["c03"], seed_index: [0, 1, 2, 3, 4], conditions: [CAN]}
+
+# 每道指令擴寫一次，所有 seed 共用
+# c01：第一批（run001，8 張）。Jacky：五官接近 Ref1 但偏老（法令紋、臉部陰影、濃眼線），s7 暫定備選
+instructions:
+  - {id: "c01", group: front, scene: studio,
+     seeds: [303001, 303002, 303003, 303004, 303005, 303006, 303007, 303008],
+     text: "Front-facing head-and-shoulders portrait of the woman in the image, looking straight into the camera, neutral relaxed expression with closed lips, light natural makeup, wearing a plain white crew-neck T-shirt, her hair kept in the same style as in the image but swept back behind her shoulders so that her face shape and jawline are fully visible, no jewelry and no earrings, plain light-gray studio background, soft even diffused lighting with no harsh shadows."}
+  # c02：第二批（run002，16 張）。柔和閉嘴淺笑、臉頰飽滿、皮膚平滑、不畫眼線、正面漫射光、mid-twenties、頭髮自然垂落不遮臉
+  - {id: "c02", group: front, scene: studio,
+     seeds: [303101, 303102, 303103, 303104, 303105, 303106, 303107, 303108,
+             303109, 303110, 303111, 303112, 303113, 303114, 303115, 303116],
+     text: "Front-facing head-and-shoulders portrait of the woman in the image, in her mid-twenties, looking straight into the camera with a soft, gentle closed-mouth smile, no teeth showing and no wide grin, full soft cheeks and smooth skin with no visible nasolabial folds or under-eye lines, natural light makeup with no eyeliner, wearing a plain white crew-neck T-shirt, her hair falling naturally without covering her eyes, cheeks or jawline, no jewelry and no earrings, plain light-gray studio background, soft frontal diffused lighting with no visible shadows on the face."}
+  # c03：第三批（run003，5 張）。以 c01 為基礎只改兩處：加 in her mid-twenties；妝容加上參考圖的眼線（不移除眼線）
+  - {id: "c03", group: front, scene: studio,
+     seeds: [303201, 303202, 303203, 303204, 303205],
+     text: "Front-facing head-and-shoulders portrait of the woman in the image, in her mid-twenties, looking straight into the camera, neutral relaxed expression with closed lips, light natural makeup with natural winged eyeliner as in the reference images, wearing a plain white crew-neck T-shirt, her hair kept in the same style as in the image but swept back behind her shoulders so that her face shape and jawline are fully visible, no jewelry and no earrings, plain light-gray studio background, soft even diffused lighting with no harsh shadows."}
+
+scoring:
+  insightface_root: L:\LumenData\models\insightface
+  insightface_model: buffalo_l
+  det_size: 640
+  min_det_score: 0.5
+  secondary_face_min_ratio: 0.25
+  copy_flag: {sim_min: 0.85, yaw_delta_max: 5}
+  # Ref2 接近正面（yaw −8.7°），標準臉也檢查是否接近照抄 Ref2（挑選頁顯示，不自動淘汰）
+  ref2_copy_flag: {sim_min: 0.85, yaw_delta_max: 5}
+  identity_thresholds:
+    status: provisional
+    front: 0.60
+    three_quarter: 0.65
+    profile: 0.50
+  clip_model_dir: L:\LumenData\models\clip\vit_large_patch14_clip_224.openai
+  scene_prompts:
+    studio: a studio portrait photo with a plain background
+    cafe: a photo taken in a cafe
+    street: a photo taken on a city street
+    home: a photo taken at home in a living room
+    park: a photo taken in a park
+    office: a photo taken in an office
+  ref1_facing: frame-left
+  decision_classes:
+    front: [front]
+  # 標準臉：|yaw| < 15°（同 M1 正面）；挑選頁另外顯示 |pitch|（目標 < 10°）
+  angle_targets:
+    front: {yaw_abs: [0, 15]}
+  canonical_pitch_abs_max: 10
+
+# 挑選頁（m1b_pick_page.py）：臉部裁切方式同 M1 盲測頁
+pick:
+  server_port: 8766
+  # 從其他 run 一起放進挑選頁比較的圖（只讀取，不搬動）
+  extra:
+    20261020_run002: [{run: 20261020_run001, image_id: CAN_c01_s7}]
+    20261020_run003: [{run: 20261020_run001, image_id: CAN_c01_s7}]
+  face_crop_expand: 0.30
+  crop_size: 512
