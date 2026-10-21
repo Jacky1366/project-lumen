@@ -140,8 +140,14 @@ def report(cfg, rd):
     age_min = min(cal["ref1"]["age"], cal["ref2"]["age"])
     blind = read_json(rd / "eval" / "blind_summary.json", {}).get("images", {})
     labels = {k: v.get("label") for k, v in blind.items()}
+    flip = read_json(cfg["references"]["derived_record"], {}).get(Path(cfg["references"]["paths"]["ref1_flip"]).name)
+    # 解讀 FLIP 相似度底線的參考（判定規則不變）：翻轉本身就會改變 ArcFace 向量與估計年齡
+    flip_note = ({"arcface_sim_ref1_vs_ref1_flip": flip["measured"]["arcface_sim_source_output"],
+                  "age_ref1": flip["measured"]["source"]["age"], "age_ref1_flip": flip["measured"]["output"]["age"],
+                  "yaw_ref1": flip["measured"]["source"]["yaw"], "yaw_ref1_flip": flip["measured"]["output"]["yaw"]}
+                 if flip else None)
     out = {"reported_at": datetime.now().astimezone().isoformat(timespec="seconds"), "age_min": age_min,
-           "rules": d, "blind_merged": bool(blind), "blocks": {}}
+           "rules": d, "blind_merged": bool(blind), "flip_reference_note": flip_note, "blocks": {}}
     for name, b in d["blocks"].items():
         kind = "angle_ok" if b["correct"] == "angle_ok" else "both"
         stats = {}
@@ -213,6 +219,10 @@ def write_html(rd, cfg, out, imgs):
                      f"<h3>判定規則（事先定好）</h3>{rules}<p><b>{verdict}</b></p>"
                      f"<h3>各題（正確張數與實測 yaw）</h3><table><tr><th>題</th><th>{base}</th><th>{cand}</th></tr>"
                      f"{per_q}</table><div class=grid>{''.join(cards)}</div>")
+    fn = out.get("flip_reference_note")
+    flip_html = (f"<p><b>解讀 FLIP 相似度底線的參考（判定規則不變）</b>：原圖 Ref1 與 ref1_flip 的 ArcFace 相似度 "
+                 f"{fn['arcface_sim_ref1_vs_ref1_flip']}（同一張圖翻轉後不是 1）；估計年齡 {fn['age_ref1']} → "
+                 f"{fn['age_ref1_flip']}；yaw {fn['yaw_ref1']} → {fn['yaw_ref1_flip']}。</p>") if fn else ""
     page = f"""<!doctype html><html lang="zh-Hant"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>m3a 報告</title>
 <style>:root{{--bg:#fff;--fg:#1d1d1f;--line:#ddd;--card:#f5f5f6}}
@@ -223,7 +233,7 @@ td,th{{border:1px solid var(--line);padding:4px 8px;text-align:left;font-size:14
 .grid{{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}} .card{{background:var(--card);padding:5px;font-size:12px;
 width:150px;border-radius:6px}} img{{max-width:100%;height:auto;border-radius:4px}}</style>
 <h1>m3a 報告：{e(rd.name)}</h1><p>產生於 {e(out['reported_at'])}；盲測已合併：{out['blind_merged']}。
-報告只套用事先定好的規則，不做選擇（docs/m3a-plan.md 第 5 節）。</p>{''.join(parts)}</html>"""
+報告只套用事先定好的規則，不做選擇（docs/m3a-plan.md 第 5 節）。</p>{flip_html}{''.join(parts)}</html>"""
     (rd / "eval" / "m3a_report.html").write_text(page, encoding="utf-8")
 
 
