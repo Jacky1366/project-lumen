@@ -310,6 +310,8 @@ def main():
         src = Path(gen[iid]["file"])
         dst = rd / "rejected" / r["group"] / src.name
         if r["status"] == "rejected" and src.exists():
+            if dst.exists():  # 不覆蓋 rejected\ 裡既有的圖（規則 3）
+                sys.exit(f"{dst} 已存在，{src} 不移動、不覆蓋；停止回報")
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(src), str(dst))
         r["file"] = str(dst if r["status"] == "rejected" else src)

@@ -119,7 +119,10 @@ def do_generate(char, pipe, rd, args):
         sys.exit(f"缺少擴寫結果：{missing}；請先執行 upsample")
     for s in shots:
         s["file"] = str(rd / "candidates" / s["group"] / f"{s['shot_item']}.png")
-    todo = [s for s in shots if not Path(s["file"]).exists()]
+    # 已完成 = generation.jsonl 有成功紀錄，或圖在 candidates\／rejected\（品質關卡淘汰後移走的圖不重新生成）
+    done = {g["shot_item"] for g in read_jsonl(rd / "plan" / "generation.jsonl") if g["status"] == "ok"}
+    todo = [s for s in shots if s["shot_item"] not in done and not Path(s["file"]).exists()
+            and not (rd / "rejected" / s["group"] / f"{s['shot_item']}.png").exists()]
     print(f"生成：共 {len(shots)} 張，已完成 {len(shots) - len(todo)}，待做 {len(todo)}")
     if not todo:
         return

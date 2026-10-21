@@ -1,0 +1,24 @@
+# M4 訓練加速測試（docs/m3-plan.md C 節；Jacky 2026-10-21 確認 E 節第 7 項）
+# 執行：scripts\run_m4_speed.ps1 -Session <YYYYMMDD>_speed001（獨立程序；ComfyUI 必須關閉）
+# 每組只改一個變數（相對 pipeline.yaml training.smoke 的設定），各 20 步，資料用 smoke003 的 2 張訓練圖
+
+experiment_root: L:\LumenData\experiments\m4_speed
+source_dataset: L:\LumenData\characters\luna\runs\20261021_smoke003\dataset   # 只讀取，複製到各組資料夾
+base_scale: smoke          # pipeline.yaml training.smoke（rank 8、768、batch 1、uint8、gradient checkpointing、low_vram）
+steps: 20
+measure_from_step: 3       # 每步秒數：第 3～20 步的中位數（排除暖機）
+monitor_interval: 2        # 秒；VRAM（nvidia-smi）、RAM（psutil）、共用 GPU 記憶體（typeperf）
+
+tests:
+  T0: {}                                     # 基準：重跑 smoke003 的設定（加共用記憶體量測）
+  T1: {qtype: convrot8}                      # 量化：uint8 → convrot8（int8 權重＋activation，torch._int_mm）
+  T2: {model: {layer_offloading: true, layer_offloading_transformer_percent: 0.5}}   # 分層卸載 50%
+  T3: {resolution: 512}                      # 只在 T1、T2 都未達本機門檻時才跑
+conditional: {T3: [T1, T2]}                  # T3 的前提：列出的組都未達本機門檻
+
+# 判定（事先定好，跑完不得修改；報告只套用、不做選擇）
+decision:
+  local_max_seconds_per_step: 10       # ≤ 10 秒，且下面兩項都成立 → 本機訓練 v0
+  max_shared_increase_mib: 512         # 「不溢出」：訓練步驟期間共用 GPU 記憶體比開訓前基準增加 < 512 MiB
+  max_ram_peak_mib: 28672              # RAM 峰值 ≤ 28 GB
+  cloud_min_seconds_per_step: 20       # > 20 秒 → 雲端；10～20 秒（或速度達標但記憶體條件不成立）→ 由 Jacky 決定

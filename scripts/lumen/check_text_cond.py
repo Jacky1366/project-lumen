@@ -183,9 +183,16 @@ def main():
     ap.add_argument("mode", choices=["prepare", "comfy", "aitk", "compare"])
     add_common_args(ap)
     ap.add_argument("--tag", default="after", help="aitk／compare 的版本標記（例如 before、after）")
+    ap.add_argument("--dir", help="不在 runs\\ 的資料夾（例如 M4 訓練加速測試）：以此資料夾的 dataset\\ 與 eval\\ 取代 run；"
+                                  "--run 只作標記")
     args = ap.parse_args()
     char, pipe = load(args.character)
-    rd = run_dir(pipe, args.character, args.run)
+    if args.dir:
+        rd = Path(args.dir)
+        if not str(rd).upper().startswith("L:") or not (rd / "dataset").is_dir():
+            sys.exit(f"--dir 必須在 L: 且有 dataset\\：{rd}")
+    else:
+        rd = run_dir(pipe, args.character, args.run)
     {"prepare": do_prepare, "comfy": do_comfy, "aitk": do_aitk, "compare": do_compare}[args.mode](char, pipe, rd, args)
 
 
