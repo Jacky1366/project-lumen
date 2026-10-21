@@ -136,13 +136,20 @@ scene_prompts:
   home_living_room: a photo taken at home in a living room
   park: a photo taken in a park
 
+# 2026-10-21 Jacky 更新；生成失敗與品質關卡淘汰依服裝統計（階段 2、3 的 JSON 摘要）
 outfit_by_scene:
-  cafe:             [cream knit sweater, denim jacket over a striped tee, olive linen shirt]
-  bookstore:        [camel cardigan, navy crewneck sweater, plaid button-up shirt]
-  hotel_lobby:      [black blazer with silk blouse, emerald wrap dress, beige trench coat]
-  city_street:      [light wash denim jacket, leather jacket, grey crewneck sweatshirt]
-  home_living_room: [soft grey loungewear set, oversized white button-up, pastel knit top]
-  park:             [light blue sundress, white t-shirt with cardigan, rust corduroy jacket]
+  cafe:             [cream knit sweater, denim jacket over a striped tee, olive linen shirt,
+                     off-the-shoulder black knit top, dusty pink satin camisole with high-waist jeans]
+  bookstore:        [camel cardigan, navy crewneck sweater, plaid button-up shirt,
+                     oversized graphic tee with denim shorts]
+  hotel_lobby:      [black blazer with silk blouse, emerald wrap dress, beige trench coat,
+                     black satin slip dress, red fitted bodycon midi dress]
+  city_street:      [light wash denim jacket, leather jacket, grey crewneck sweatshirt,
+                     fitted black mini dress with a denim jacket, white sneakers with a pleated mini skirt and fitted tee]
+  home_living_room: [soft grey loungewear set, oversized white button-up, pastel knit top,
+                     oversized sweatshirt with bike shorts, silk pajama set]
+  park:             [light blue sundress, white t-shirt with cardigan, rust corduroy jacket,
+                     floral off-the-shoulder sundress, denim shorts with a front-tied shirt]
 
 outfit_rules:
   forbidden: [hat, hood, sunglasses, mask, turtleneck, scarf]
