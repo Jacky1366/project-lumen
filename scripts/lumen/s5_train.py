@@ -1,0 +1,178 @@
+"""階段 5：訓練 Identity LoRA（AI Toolkit，Klein Base，原生 Windows）。
+
+由 scripts\\run_stage5.ps1 以獨立程序執行（先跑 check_text_cond.py 的比對，不通過就不訓練）：
+- prepare（任一環境）：依 pipeline.yaml 的 training 產生 AI Toolkit 設定 → lora\\train_config.yaml，
+  並在 lora\\train_meta.json 記錄 Git commit 與實際使用的訓練設定（smoke002 等舊 run 的快照沒有訓練設定，
+  不改原快照，另存在這裡）
+- train（train 環境）：確認 ComfyUI 已關閉、檢查 VRAM／RAM → 以 aitk_launch.py 啟動 AI Toolkit（log 寫到
+  lora\\train.log）→ 從 log 確認實際載入的 DiT 是 training.model_file（不是就停止）→ 步數、秒數、loss、
+  VRAM／RAM 峰值 → eval\\stage5.json
+- 權重檔路徑全部直接指定（model_kwargs 的 model_path、config_path、ae_path），HF 離線，不會另外下載
+
+用法：
+    C:\\Lumen\\envs\\train\\Scripts\\python.exe -X utf8 scripts\\lumen\\s5_train.py prepare --run 20261020_smoke002
+    C:\\Lumen\\envs\\train\\Scripts\\python.exe -X utf8 scripts\\lumen\\s5_train.py train --run 20261020_smoke002
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import (add_common_args, git_info, load, mark_done, now_iso, preflight,  # noqa: E402
+                    read_json, require_done, run_dir, write_json)
+
+LAUNCHER = Path(__file__).resolve().parent / "aitk_launch.py"
+
+
+def lora_name(tc, character, run):
+    return tc["lora_name_template"].format(character=character, run=run)
+
+
+def build_config(tc, scale, rd, name):
+    s = tc[scale]
+    return {"job": "extension", "config": {"name": name, "process": [{
+        "type": "sd_trainer",
+        "training_folder": str(rd / "lora"),
+        "device": "cuda:0",
+        "network": {"type": "lora", "linear": s["rank"], "linear_alpha": s["alpha"]},
+        "save": {"dtype": s["save_dtype"], "save_every": s["steps"], "max_step_saves_to_keep": 1},
+        "datasets": [{"folder_path": str(rd / "dataset"), "caption_ext": "txt",
+                      "caption_dropout_rate": s["caption_dropout_rate"], "shuffle_tokens": False,
+                      "cache_latents_to_disk": s["cache_latents_to_disk"], "resolution": [s["resolution"]],
+                      "num_workers": 0}],
+        "train": {"batch_size": s["batch_size"], "steps": s["steps"], "gradient_accumulation": 1,
+                  "train_unet": True, "train_text_encoder": False,
+                  "gradient_checkpointing": s["gradient_checkpointing"], "noise_scheduler": "flowmatch",
+                  "optimizer": s["optimizer"], "lr": s["lr"], "dtype": "bf16",
+                  "cache_text_embeddings": s["cache_text_embeddings"], "disable_sampling": True},
+        "model": {"name_or_path": tc["base_repo"], "arch": "flux3", "quantize": True, "qtype": s["qtype"],
+                  "quantize_te": False, "low_vram": s["low_vram"],
+                  "model_kwargs": {"model_path": tc["model_file"], "config_path": tc["config_file"],
+                                   "ae_path": tc["vae_file"]}},
+    }]}, "meta": {"name": "[name]", "version": "1.0"}}
+
+
+def do_prepare(char, pipe, rd, args):
+    require_done(rd, "stage4")
+    tc = pipe["training"]
+    for k in ("model_file", "config_file", "vae_file"):
+        if not Path(tc[k]).exists():
+            sys.exit(f"找不到 {k}：{tc[k]}")
+    if not list((rd / "dataset").glob("*.txt")):
+        sys.exit("dataset\\ 沒有標註檔")
+    name = lora_name(tc, args.character, rd.name)
+    cfg = build_config(tc, args.scale, rd, name)
+    (rd / "lora" / "train_config.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False),
+                                                    encoding="utf-8")
+    info = git_info()
+    write_json(rd / "lora" / "train_meta.json", {
+        "prepared_at": now_iso(), "scale": args.scale, "lora_name": name, "git_commit": info["commit"],
+        "uncommitted_changes": info["dirty_files"], "training_settings": tc,
+        "note": "run 快照（luna.yaml、pipeline.yaml）建立時若沒有訓練設定，以此檔為準"})
+    print(f"訓練設定：{rd / 'lora' / 'train_config.yaml'}（commit {info['commit'][:7]}，"
+          f"未 commit 的修改 {len(info['dirty_files'])}）")
+
+
+def comfy_running(pipe):
+    import requests
+    try:
+        requests.get(pipe["comfy"]["url"] + "/system_stats", timeout=2)
+        return True
+    except requests.RequestException:
+        return False
+
+
+def parse_log(text, tc):
+    opened = sorted(set(re.findall(r"\[lumen\] safetensors: (.+)", text)))
+    losses = [float(x) for x in re.findall(r"loss:\s*([0-9.]+(?:e[-+]?\d+)?)", text)]
+    steps = [int(x) for x in re.findall(r"(\d+)/\d+\s*\[", text)]
+    model = os.path.normcase(os.path.abspath(tc["model_file"]))
+    dit_files = [p for p in opened if "diffusion_models" in p.lower()]
+    return {"opened_weights": opened, "dit_files": dit_files,
+            "base_loaded": any(os.path.normcase(os.path.abspath(p.strip())) == model for p in dit_files),
+            "other_dit_loaded": [p for p in dit_files if os.path.normcase(os.path.abspath(p.strip())) != model],
+            "losses": losses, "last_step_seen": max(steps) if steps else None}
+
+
+def do_train(char, pipe, rd, args):
+    from comfy_api import VramSampler, ram_used_mib
+    tc = pipe["training"]
+    meta = read_json(rd / "lora" / "train_meta.json", None)
+    if not meta:
+        sys.exit("缺少 lora\\train_meta.json；請先執行 prepare")
+    if comfy_running(pipe):
+        sys.exit("ComfyUI 仍在執行；訓練前必須關閉（規則 5）")
+    compare = read_json(rd / "eval" / "text_cond" / "compare_after.json", None)
+    if not compare or not compare.get("passed"):
+        sys.exit("文字條件比對未通過或未執行；不訓練")
+    preflight(pipe)
+    env = {**os.environ, "MODELS_PATH": tc["models_path"], "HF_HUB_OFFLINE": "1", "PYTHONUNBUFFERED": "1",
+           "PYTHONIOENCODING": "utf-8"}
+    log_path = rd / "lora" / "train.log"
+    cmd = [tc["python"], "-X", "utf8", str(LAUNCHER), str(rd / "lora" / "train_config.yaml"),
+           *tc["forbidden_weight_dirs"]]
+    sampler = VramSampler(tc["monitor_interval"])
+    ram_baseline = ram_used_mib()
+    sampler.start()
+    t0 = time.perf_counter()
+    with open(log_path, "w", encoding="utf-8") as fh:
+        proc = subprocess.Popen(cmd, cwd=tc["aitk_dir"], env=env, stdout=fh, stderr=subprocess.STDOUT)
+        try:
+            rc = proc.wait(timeout=tc["timeout"])
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            rc = "timeout"
+    seconds = round(time.perf_counter() - t0, 1)
+    sampler.stop()
+    text = log_path.read_text(encoding="utf-8", errors="replace")
+    parsed = parse_log(text, tc)
+    name = meta["lora_name"]
+    loras = sorted(str(p) for p in (rd / "lora" / name).glob("*.safetensors")) if (rd / "lora" / name).exists() else []
+    s = tc[meta["scale"]]
+    out = {"finished_at": now_iso(), "return_code": rc, "seconds": seconds, "steps_target": s["steps"],
+           "last_step_seen": parsed["last_step_seen"], "loss_first": parsed["losses"][0] if parsed["losses"] else None,
+           "loss_last": parsed["losses"][-1] if parsed["losses"] else None,
+           "loss_min": min(parsed["losses"]) if parsed["losses"] else None, "loss_count": len(parsed["losses"]),
+           "vram_peak_mib": sampler.peak, "ram_peak_mib": sampler.ram_peak, "ram_baseline_mib": ram_baseline,
+           "base_loaded": parsed["base_loaded"], "dit_files_opened": parsed["dit_files"],
+           "weights_opened": parsed["opened_weights"], "lora_files": loras, "log": str(log_path),
+           "git_commit": meta["git_commit"], "train_config": str(rd / "lora" / "train_config.yaml"),
+           "dataset_images": len(list((rd / "dataset").glob("*.png"))),
+           "text_cond_check": str(rd / "eval" / "text_cond" / "compare_after.json")}
+    problems = []
+    if rc != 0:
+        problems.append(f"AI Toolkit 結束代碼 {rc}")
+    if not parsed["base_loaded"] or parsed["other_dit_loaded"]:
+        problems.append(f"載入的 DiT 不是 Base：{parsed['dit_files']}")
+    if not loras:
+        problems.append("沒有產生 LoRA 檔")
+    out["problems"] = problems
+    print(f"訓練 {seconds}s，結束代碼 {rc}，最後步數 {parsed['last_step_seen']}，loss {out['loss_first']} → "
+          f"{out['loss_last']}，VRAM 峰值 {sampler.peak} MiB，RAM 峰值 {sampler.ram_peak} MiB")
+    print(f"DiT：{parsed['dit_files']}\nLoRA：{loras}")
+    if problems:
+        write_json(rd / "eval" / "stage5.json", out)
+        sys.exit("階段 5 有問題，停止：\n  " + "\n  ".join(problems))
+    mark_done(rd, "stage5", out)
+    print("階段 5 完成")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("mode", choices=["prepare", "train"])
+    add_common_args(ap)
+    ap.add_argument("--scale", default="smoke")
+    args = ap.parse_args()
+    char, pipe = load(args.character)
+    rd = run_dir(pipe, args.character, args.run)
+    {"prepare": do_prepare, "train": do_train}[args.mode](char, pipe, rd, args)
+
+
+if __name__ == "__main__":
+    main()

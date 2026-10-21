@@ -86,3 +86,35 @@ text_cond:
   aitk_models_path: L:\LumenData\models\aitk     # 訓練專用 MODELS_PATH（規則 13）
   # 補齊 token 平均相似度不得比真正文字 token 平均低超過此值（int8 與 bf16 量化不同，不要求完全相同）
   max_pad_gap: 0.02    # 暫定，M2 驗證數字出來後由 Jacky 確認
+
+# 階段 5 訓練（AI Toolkit，原生 Windows；scripts\lumen\s5_train.py）
+training:
+  aitk_dir: C:\Lumen\ai-toolkit
+  python: C:\Lumen\envs\train\Scripts\python.exe
+  models_path: L:\LumenData\models\aitk            # 訓練專用 MODELS_PATH（規則 13）
+  base_repo: black-forest-labs/flux-3-image-klein-base
+  # 直接指定本機檔案（model_kwargs 的 *_path）；HF 離線，不會另外下載
+  model_file: L:\LumenData\models\aitk\diffusion_models\model.safetensors     # Klein Base（SHA-256 5c921759…）
+  config_file: L:\LumenData\models\aitk\diffusion_models\config.json
+  vae_file: L:\LumenData\models\vae\flux2-vae.safetensors                     # 與 Base 的 ae.safetensors 相同
+  # 開啟到這些資料夾的權重檔就停止（生成用的 Distilled 等）
+  forbidden_weight_dirs: [L:\LumenData\models\diffusion_models]
+  lora_name_template: "lumen_{character}_{run}"
+  monitor_interval: 2          # 秒；VRAM／RAM 取樣
+  timeout: 7200                # 秒
+  # 訓練前的 VRAM／RAM 門檻：冒煙實測後再訂（Jacky 決定 6）；暫用 preflight 的值
+  smoke:                       # docs/m2-plan.md 第 6 節
+    rank: 8
+    alpha: 8
+    steps: 20
+    resolution: 768
+    batch_size: 1
+    lr: 0.0001
+    optimizer: adamw8bit
+    qtype: uint8               # DiT 量化（純 PyTorch，不需 triton）；文字編碼器維持 bf16（與 check_text_cond 驗證的相同）
+    caption_dropout_rate: 0.05
+    gradient_checkpointing: true
+    cache_text_embeddings: true
+    cache_latents_to_disk: true
+    low_vram: true
+    save_dtype: bf16
