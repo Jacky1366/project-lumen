@@ -73,6 +73,7 @@ L:\LumenData\
 ├─ experiments\    驗證實驗（如 m1\<YYYYMMDD>_run001\：plan、candidates、eval、logs）
 └─ characters\luna\
    ├─ reference\   ref1.png、ref2.png、canonical.png（唯讀）
+   ├─ reference_derived\   由參考圖以程式衍生的檔案（ref1_flip.png；唯讀，derived.json 記錄來源）
    └─ runs\<YYYYMMDD>_runNNN\
       ├─ plan\  candidates\  rejected\  dataset\  lora\  eval\
       ├─ luna.yaml、pipeline.yaml   本次 run 使用的設定檔快照（含實際使用的抽樣種子）
@@ -119,7 +120,12 @@ L:\LumenData\
 2. **一次只做一個里程碑**，Jacky 驗收後才進下一個；每個里程碑完成時 commit 並打 tag（`m0`、`m1`…）
 3. **不刪除任何生成結果**：淘汰圖移到 `rejected\` 並在 manifest 記錄原因
 4. **參考圖唯讀**：程式不得寫入 `reference\`；任何編輯一律從原圖出發，不拿編輯過的圖再編輯。
-   唯一例外：經 Jacky 確認的 canonical 標準臉可作為參考圖。其他任何生成圖都不得作為參考圖
+   例外（只有以下兩種）：
+   - 經 Jacky 確認的 canonical 標準臉可作為參考圖
+   - Ref1 的水平翻轉 `ref1_flip.png`：由 `ref1.png` 以程式無損水平翻轉（不做其他編輯），**只用於朝右的鏡頭**；
+     存放在 `reference_derived\`（唯讀，`derived.json` 記錄來源與 SHA-256），不寫入 `reference\`
+     （2026-10-21 加入，m3a 實驗用，見 `docs/m3a-plan.md`）
+   其他任何生成圖或編輯過的圖都不得作為參考圖
 5. **12GB VRAM**：一次只載入一個大模型；生成、篩選、訓練依序執行，切換前釋放顯存。
    Prompt upsampler 與圖片模型也必須依序載入，不可同時佔用 VRAM。
    開跑前先檢查可用 VRAM，不足時停下來提醒 Jacky 關閉其他程式。
