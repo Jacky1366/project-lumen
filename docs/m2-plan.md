@@ -108,6 +108,7 @@
 ## 9. 中斷續跑
 
 - 每階段完成時在 `state.json` 記錄完成與輸入雜湊；重跑時跳過輸入未變的階段（`--force` 重跑）
+  （2026-10-21 實作：`run_pipeline.py`；各階段的輸入檔見 `docs/operating.md` 第 3 節）
 - 階段內：已存在的圖片跳過；擴寫、生成、評分逐筆追加寫入；manifest 每張寫一次；淘汰圖移到 `rejected\`（不刪除）
 - 訓練：每 N 步存 checkpoint，中斷後從最後一個 checkpoint 繼續
 

@@ -92,9 +92,9 @@ def stage2(rep):
     u, g = s["upsample"], s["generate"]
     return (f"<p>拍攝 {s['shots']} 項｜擴寫 {s['upsampled']}｜生成 {s['generated']}｜失敗 {e(str(s['failed']))}｜"
             f"各組 {e(str(s['by_group']))}</p>"
-            f"<p>擴寫：{u['seconds']} 秒，VRAM 峰值 {u['vram_peak_mib']} MiB，RAM 峰值 {u['ram_peak_mib']} MiB，"
+            f"<p>擴寫：{round(u['seconds'], 1)} 秒，VRAM 峰值 {u['vram_peak_mib']} MiB，RAM 峰值 {u['ram_peak_mib']} MiB，"
             f"改動服裝 {e(str(u['outfit_changed']))}</p>"
-            f"<p>生成：{g['seconds']} 秒（每張 {e(str(g['seconds_per_image']))}），VRAM 峰值 {g['vram_peak_mib']} MiB，"
+            f"<p>生成：{round(g['seconds'], 1)} 秒（每張 {e(str(g['seconds_per_image']))}），VRAM 峰值 {g['vram_peak_mib']} MiB，"
             f"RAM 峰值 {g['ram_peak_mib']} MiB，C 槽新圖片 {e(str(g['c_drive_new_images'] or '無'))}</p>")
 
 
