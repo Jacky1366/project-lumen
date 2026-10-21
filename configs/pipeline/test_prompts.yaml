@@ -1,0 +1,25 @@
+# 固定測試 prompt（階段 6；冒煙 2 個，Jacky 2026-10-21 確認；正式版 M7 再定）
+# 文字由 scripts\lumen\captions.py 依標註模板與 caption_phrases 產生（角度寫法與標註完全相同）
+# 不寫固定特徵；不掛參考圖；每個 prompt 同時產生不掛 LoRA 的對照
+# angle_class：front／three_quarter／profile；scene_text：訓練場景清單以外的場景直接寫文字
+smoke:
+  - id: P1
+    note: 訓練場景
+    angle_class: front
+    facing: null
+    framing: half body
+    outfit: a cream knit sweater
+    expression: soft smile
+    makeup: natural
+    scene: cafe
+    lighting: window light
+  - id: P2
+    note: 訓練場景清單以外的場景
+    angle_class: three_quarter
+    facing: frame-right
+    framing: close-up
+    outfit: a white linen shirt
+    expression: calm
+    makeup: natural
+    scene_text: on a beach
+    lighting: golden hour

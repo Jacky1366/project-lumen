@@ -138,18 +138,19 @@ scene_prompts:
 
 # 2026-10-21 Jacky 更新；生成失敗與品質關卡淘汰依服裝統計（階段 2、3 的 JSON 摘要）
 outfit_by_scene:
-  cafe:             [cream knit sweater, denim jacket over a striped tee, olive linen shirt,
-                     off-the-shoulder black knit top, dusty pink satin camisole with high-waist jeans]
-  bookstore:        [camel cardigan, navy crewneck sweater, plaid button-up shirt,
-                     oversized graphic tee with denim shorts]
-  hotel_lobby:      [black blazer with silk blouse, emerald wrap dress, beige trench coat,
-                     black satin slip dress, red fitted bodycon midi dress]
-  city_street:      [light wash denim jacket, leather jacket, grey crewneck sweatshirt,
-                     fitted black mini dress with a denim jacket, white sneakers with a pleated mini skirt and fitted tee]
-  home_living_room: [soft grey loungewear set, oversized white button-up, pastel knit top,
-                     oversized sweatshirt with bike shorts, silk pajama set]
-  park:             [light blue sundress, white t-shirt with cardigan, rust corduroy jacket,
-                     floral off-the-shoulder sundress, denim shorts with a front-tied shirt]
+  # 2026-10-21 Jacky：每項直接寫冠詞（複數服裝開頭不加 a），生成指令與標註都用這份文字
+  cafe:             [a cream knit sweater, a denim jacket over a striped tee, an olive linen shirt,
+                     an off-the-shoulder black knit top, a dusty pink satin camisole with high-waist jeans]
+  bookstore:        [a camel cardigan, a navy crewneck sweater, a plaid button-up shirt,
+                     an oversized graphic tee with denim shorts]
+  hotel_lobby:      [a black blazer with a silk blouse, an emerald wrap dress, a beige trench coat,
+                     a black satin slip dress, a red fitted bodycon midi dress]
+  city_street:      [a light wash denim jacket, a leather jacket, a grey crewneck sweatshirt,
+                     a fitted black mini dress with a denim jacket, white sneakers with a pleated mini skirt and a fitted tee]
+  home_living_room: [a soft grey loungewear set, an oversized white button-up, a pastel knit top,
+                     an oversized sweatshirt with bike shorts, a silk pajama set]
+  park:             [a light blue sundress, a white t-shirt with a cardigan, a rust corduroy jacket,
+                     a floral off-the-shoulder sundress, denim shorts with a front-tied shirt]
 
 outfit_rules:
   forbidden: [hat, hood, sunglasses, mask, turtleneck, scarf]
@@ -168,6 +169,32 @@ shot_plan:
 quotas: {A: 0.6, B: 0.2, C: 0.15, D: 0.05}
 dataset_size: 50
 max_iterations: 3
+
+# 各組可用的值（docs/m2-plan.md 第 3 節；未列出的層 = 該層全部的值）
+# profile、over shoulder 的方向（frame-left／frame-right）抽樣時平均分配
+groups:
+  A:
+    angle: [front, three-quarter left, three-quarter right]
+    framing: [close-up, half body]
+    expression: [calm, soft smile]
+    makeup: [natural]
+  B:
+    angle: [profile, looking down, over shoulder, three-quarter left, three-quarter right]
+    framing: [close-up, half body]
+    makeup: [natural]
+  C:
+    angle: [front, three-quarter left, three-quarter right]
+    framing: [half body, full body]
+  D:
+    angle: [front, three-quarter left, three-quarter right]
+    framing: [close-up]
+    expression: [laughing, thoughtful, soft smile]
+
+# 規模（規則 1）：每組張數；full 依 quotas × dataset_size（最大餘數法；同餘數時依 rounding_priority）
+scales:
+  smoke: {A: 1, B: 1, C: 1}
+  full: from_quotas
+rounding_priority: [A, B, C, D]   # 50 張：A 30、B 10、C 8、D 2（Jacky 2026-10-21）
 
 ai:
   mode: "off"          # 加引號：YAML 會把未加引號的 off 讀成 false；ai_tunable 等 M7 再加

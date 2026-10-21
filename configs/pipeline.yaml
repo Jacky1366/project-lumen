@@ -54,6 +54,16 @@ scoring:
     three_quarter: [17.5, 57.5]
     profile:       [57.5, null]
 
+# ---- 品質關卡（M2）----
+gate:
+  # 淘汰：相似度（對 Ref1）、角度、年齡、臉的數量、可靠的照抄旗標
+  # 只記錄、不淘汰（M4 再訂門檻）：模糊度、臉部大小、重複、場景
+  record_only: [blur, face_size, duplicate, scene]
+  max_refill_rounds: 1          # 配額未滿時回到階段 2 補圖的輪數上限（冒煙）
+
+# ---- 指令與標註的文字模板 ----
+instruction_templates_file: configs/pipeline/instruction_templates.yaml
+
 # ---- run 快照：每次 run 開始時寫入 runs\<run>\ ----
 run_snapshot:
   copy: [character_config, pipeline_config]   # <character>.yaml、pipeline.yaml

@@ -1,0 +1,71 @@
+# 生成指令與標註的文字模板（docs/m2-plan.md 第 4 節）
+# 生成指令交給 upsampler 擴寫（Ref1＋Ref2 版）；固定特徵只寫進生成指令，不寫進標註
+# 禁止的服裝只靠拍攝清單排除，這裡不寫否定描述
+
+instruction: "{framing} of the woman in the image, {angle}, wearing {outfit}, {expression}, {makeup} makeup, {scene}, {lighting}. Her hair: {fixed_traits}."
+# 標註的 {description}（luna.yaml 的 caption_template）
+caption_description: "{angle}, {framing}, wearing {outfit}, {expression}, {makeup} makeup, {scene}, {lighting}"
+
+# 生成指令用（角度描述沿用 M1 題目的寫法；{facing} = frame-left／frame-right）
+instruction_phrases:
+  framing:
+    close-up: Close-up head-and-shoulders photo
+    half body: Waist-up photo
+    full body: Full-body photo
+  angle:
+    front: facing the camera
+    three-quarter left: head in three-quarter view toward frame-left
+    three-quarter right: head in three-quarter view toward frame-right
+    profile: strict side profile facing {facing}
+    looking down: looking down with her head tilted down
+    over shoulder: glancing back over her shoulder toward the camera, her face turned toward {facing}
+  expression:
+    soft smile: with a soft smile
+    calm: with a calm expression
+    thoughtful: with a thoughtful expression
+    laughing: laughing
+  scene:
+    cafe: in a cozy café
+    bookstore: between the shelves of a bookstore
+    hotel_lobby: in a hotel lobby
+    city_street: on a city street
+    home_living_room: in her living room at home
+    park: in a park
+  lighting:
+    window light: soft window light
+    golden hour: golden-hour light
+    overcast: soft overcast daylight
+    warm indoor: warm indoor lighting
+
+# 標註與測試 prompt 共用（scripts\lumen\captions.py）；角度依實測類別與方向，低頭、回眸另加實測的角度類別
+caption_phrases:
+  framing:
+    close-up: close-up
+    half body: half-body shot
+    full body: full-body shot
+  angle:
+    front: facing the camera
+    three_quarter: in three-quarter view facing {facing}
+    profile: in side profile facing {facing}
+    looking down: looking down
+    over shoulder: looking back over her shoulder
+  expression:
+    soft smile: soft smile
+    calm: calm expression
+    thoughtful: thoughtful expression
+    laughing: laughing
+  scene:
+    cafe: in a cafe
+    bookstore: in a bookstore
+    hotel_lobby: in a hotel lobby
+    city_street: on a city street
+    home_living_room: in a living room at home
+    park: in a park
+  lighting:
+    window light: window light
+    golden hour: golden hour light
+    overcast: overcast light
+    warm indoor: warm indoor light
+  facing:
+    frame-left: left
+    frame-right: right
