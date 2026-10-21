@@ -179,7 +179,7 @@ est_age, blur, face_size, scene_score, status, reject_reason, created_at`
 
 M3～M8 開工前由 Jacky 補充細節。
 
-**目前進度：M1b 完成，下一步 M2（開工前需決定觸發詞、建立 luna.yaml）**（完成後由 Jacky 更新此行）
+**目前進度：M2 完成，下一步 M3（開工前需討論：Ref1 姿勢拉力與照抄例外、方向被拉回 Ref1、估計年齡偏大）**（完成後由 Jacky 更新此行）
 
 ## 8. 回報格式
 
