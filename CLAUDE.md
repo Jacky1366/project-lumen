@@ -23,7 +23,7 @@
 | 項目 | 選擇 |
 |---|---|
 | 主模型 | FLUX 3 Image Klein（Base 訓練用、Distilled 生成用），M1 確認（2026-10-20，見 `docs/m1-results.md` 第 8 節） |
-| 生成參考圖 | Ref1＋Ref2（M1 的 B 組設定：`ReferenceMultiLatent`，擴寫用 Ref1＋Ref2 版） |
+| 生成參考圖 | Ref1＋Ref2（M1 的 B 組設定：`ReferenceMultiLatent`，擴寫用 Ref1＋Ref2 版）；M1b 比較後確認不加 canonical（2026-10-21，見 `docs/m1b-results.md`） |
 | 相似度門檻 | **暫定**（M4 重新校正）：正面 0.60、3/4 0.65、側面 0.50（ArcFace 對 Ref1）；設定在 `configs\m1\experiment.yaml` 的 `scoring.identity_thresholds` |
 | 主模型 repo | `black-forest-labs/flux-3-image-klein`（Distilled，生成）、`black-forest-labs/flux-3-image-klein-base`（訓練）、`black-forest-labs/flux-3-image-klein-comfy`（ComfyUI 用） |
 | Prompt upsampler | FLUX 3 Klein 官方要求搭配（9B；`black-forest-labs/flux-3-image-klein-comfy` 內有 int8 版本），與圖片模型依序載入 |
@@ -139,7 +139,8 @@ L:\LumenData\
 - 每次執行開始前先讀取並驗證 `luna.yaml`
 - 兩個自動迴圈：3 → 2（補足配額）、7 → 2（針對弱點補資料）
 
-身份錨點：Ref1、Ref2、canonical 的臉部特徵向量平均值（canonical 暫不加入，M1b 判斷仍以 Ref1 為準）。
+身份錨點：Ref1、Ref2 的臉部特徵向量平均值（M1b 決定不加入 canonical）。
+canonical 用於階段 0 的人工檢查點 1，以及 M4 正面同角度的輔助比對（只作參考）；M4 校正門檻時再評估是否加入錨點。
 相似度門檻依角度分組（正面嚴格、側臉放寬），暫定值見第 2 節，M4 重新校正。
 
 ## 6. manifest.csv 欄位
@@ -165,7 +166,7 @@ est_age, blur, face_size, scene_score, status, reject_reason, created_at`
 
 M3～M8 開工前由 Jacky 補充細節。
 
-**目前進度：M1 完成，M1b 進行中**（完成後由 Jacky 更新此行）
+**目前進度：M1b 完成，下一步 M2（開工前需決定觸發詞、建立 luna.yaml）**（完成後由 Jacky 更新此行）
 
 ## 8. 回報格式
 
@@ -215,9 +216,11 @@ M3～M8 開工前由 Jacky 補充細節。
 
 - 觸發詞：M2 前決定
 - 主模型、單／多參考：M1 已決定（FLUX 3 Klein、Ref1＋Ref2，見第 2 節）
-- 相似度門檻：M1 定出暫定值（第 2 節），M4 用更多樣本重新校正
+- 相似度門檻：M1 定出暫定值（第 2 節），M4 用更多樣本重新校正；
+  同一批圖兩次人工盲測一致性約 71%（M1b，10/14），校正不能只靠少量盲測
 - 年齡下限：尚未決定（M1 實測 Ref1 估計 24 歲；B 組年齡通過率 97.5%）
-- 已知弱點（M1）：真正正面（|yaw| < 15°）很少；側臉產出偏低。M1b 測試標準臉作為額外參考圖是否改善
+- 已知弱點（M1）：真正正面（|yaw| < 15°）很少；側臉產出偏低。M1b 測試標準臉作為額外參考圖：未改善
+  （「是」比例相同、對 Ref1 相似度較低、每張慢約六成），維持 Ref1＋Ref2；M3／M4 需另找改善方式
 - 訓練在原生 Windows 或 WSL2：M0 決定先用原生 Windows（匯入測試通過），M6 實際訓練時再確認
 - InsightFace 改用 GPU：目前用 CPU；大量篩選時若成為瓶頸再改 GPU
 - 本機訓練或租雲端：M5～M6

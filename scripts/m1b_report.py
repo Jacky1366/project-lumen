@@ -144,7 +144,8 @@ def report(cfg, rd):
     res["m1_labels_for_B"] = {"pairs": pairs, "same": sum(v["m1"] == v["m1b"] for v in pairs.values()),
                               "total": len(pairs)}
 
-    # 判定規則（Jacky 2026-10-20）：不做選擇，只標出規則的結果
+    # 判定規則（Jacky 2026-10-20，2026-10-21 確認解讀）：F 在正面與側面的「是」比例與相似度都高於 B 才採用 F，
+    # 其餘一律維持 B；兩類差距是否都很小只作參考
     diffs, all_better, all_small = {}, True, True
     for cls in classes:
         b, f = res["conditions"]["B"]["classes"][cls], res["conditions"]["F"]["classes"][cls]
@@ -153,10 +154,9 @@ def report(cfg, rd):
         diffs[cls] = {"yes_rate_pp_F_minus_B": dy, "sim_F_minus_B": ds}
         all_better &= dy is not None and ds is not None and dy > 0 and ds > 0
         all_small &= dy is not None and ds is not None and abs(dy) <= gap["yes_rate_pp"] and abs(ds) <= gap["sim"]
-    verdict = ("兩類差距都很小（規則：維持 B）" if all_small
-               else "F 在正面與側面的「是」比例與相似度都高於 B（規則：採用 F）" if all_better
-               else "不符合以上兩種情況（規則：回報 Jacky 判斷）")
-    res["rule"] = {"diffs": diffs, "all_F_higher": all_better, "all_small_gap": all_small, "result": verdict,
+    verdict = ("F 在正面與側面的「是」比例與相似度都高於 B（規則：採用 F）" if all_better
+               else "F 未在兩類都高於 B（規則：維持 B）")
+    res["rule"] = {"diffs": diffs, "all_F_higher": all_better, "all_small_gap_info": all_small, "result": verdict,
                    "note": "每格只有 2 個 seed，差距的不確定性大"}
     if unlabeled:
         res["rule"]["warning"] = f"尚有 {len(unlabeled)} 張未標記"
@@ -187,7 +187,7 @@ def report(cfg, rd):
         print(f"   每張平均：{sp['wall']} 秒（ComfyUI 執行 {sp['exec']} 秒，{sp['images']} 張）")
     m = res["m1_labels_for_B"]
     print(f"B 組與 M1 舊標記相同：{m['same']}/{m['total']}")
-    print(f"判定：{diffs} → {verdict}")
+    print(f"判定：{diffs} → {verdict}（參考：兩類差距都很小 {all_small}）")
 
 
 def main():
