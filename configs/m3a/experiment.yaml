@@ -1,0 +1,149 @@
+# m3a 設定（規劃見 docs/m3a-plan.md，2026-10-21 Jacky 確認）：Ref1 姿勢拉力的小實驗
+# 腳本與 M1／M1b 共用，加 --config configs\m3a\experiment.yaml（由 scripts\run_m3a.ps1 依序執行）：
+#   m1_upsample.py → 重啟 ComfyUI → m1_generate.py → m1_score.py → m3a_report.py check-smoke（冒煙）
+#   → 正式同上 → m1_blind_page.py build → （盲測後）m1_blind_page.py merge → m3a_report.py report
+# 模型、取樣、upsampler 與 M2 相同（luna.yaml 的 models、generation）
+
+comfy_url: http://127.0.0.1:8188
+experiment_root: L:\LumenData\experiments\m3a
+comfy_prefix: m3a
+
+references:
+  dir: L:\LumenData\characters\luna\reference
+  ref1: ref1.png
+  ref2: ref2.png
+  # 規則 4 的例外：ref1.png 水平翻轉（scripts\m3a_flip_ref.py 產生，唯讀；reference_derived\derived.json 記錄 SHA-256）
+  ref1_flip: ref1_flip.png
+  paths:
+    ref1_flip: L:\LumenData\characters\luna\reference_derived\ref1_flip.png
+  derived_record: L:\LumenData\characters\luna\reference_derived\derived.json
+  upload_names: {ref1: lumen_m3a_ref1.png, ref2: lumen_m3a_ref2.png, ref1_flip: lumen_m3a_ref1_flip.png}
+  comfy_input_dir: L:\LumenData\comfy\input    # 冒煙確認上傳後的檔案 SHA-256
+
+min_free_vram_mib: 9500
+min_free_ram_mib: 18432
+poll_interval: 0.5
+timeouts:
+  upsample: 300
+  generate: 600
+
+width: 832
+height: 1216
+
+models:
+  flux3:
+    unet: flux3-image-klein-int8-convrot.safetensors
+    text_encoder: qwen3vl_4b_int8_convrot.safetensors
+    clip_type: flux3
+    vae: flux2-vae.safetensors
+    steps: 16
+    cfg: 1.0
+    sampler: euler
+    scheduler: simple
+
+upsampler:
+  model: qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors
+  clip_type: flux3
+  system_prompt_file: configs/pipeline/upsampler_edit_system_prompt.txt
+  max_length: 3584
+  temperature: 1.0
+  top_k: 1
+  top_p: 0.95
+  min_p: 0.0
+  repetition_penalty: 1.05
+  presence_penalty: 0.0
+  seed: 0
+  thinking: false
+  mtp: "off"
+
+# 每組只改參考圖（擴寫與生成都用該條件的參考圖與順序）
+conditions:
+  B:     {model: flux3, refs: [ref1, ref2], prompt: upsampled, blind: true}
+  ORDER: {model: flux3, refs: [ref2, ref1], prompt: upsampled, blind: true}
+  FLIP:  {model: flux3, refs: [ref1_flip, ref2], prompt: upsampled, blind: true}
+
+model_order: [flux3]
+
+# blocks：每個題組有自己的條件（m1_common.blocks_of）
+scales:
+  # 冒煙 3 張：FLIP R1 s0、FLIP R3 s0、ORDER F1 s0（與正式是同一份工作，正式時跳過）
+  smoke:
+    seed_index: [0]
+    blocks:
+      - {instructions: ["R1", "R3"], conditions: [FLIP]}
+      - {instructions: ["F1"], conditions: [ORDER]}
+  # 正式 48 張：(4 + 4) 題 × 3 seed × 2 條件
+  full:
+    seed_index: [0, 1, 2]
+    blocks:
+      - {instructions: ["F1", "F2", "F3", "F4"], conditions: [B, ORDER]}
+      - {instructions: ["R1", "R2", "R3", "R4"], conditions: [B, FLIP]}
+
+# 題目：M2 的指令模板（configs\pipeline\instruction_templates.yaml）＋ luna.yaml 的值，產生後固定在這裡
+# group = 角度判定類別（angle_targets）；facing = 指令要求的畫面方向
+# same_pose_as：題目姿勢與哪幾張參考圖相同 → 對這些參考圖的照抄旗標只標註、不剔除
+instructions:
+  - {id: "F1", group: front, scene: cafe, same_pose_as: [ref2], seeds: [711001, 722001, 733001],
+     text: "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a cream knit sweater, with a soft smile, natural makeup, in a cozy café, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "F2", group: front, scene: bookstore, same_pose_as: [ref2], seeds: [711002, 722002, 733002],
+     text: "Waist-up photo of the woman in the image, facing the camera, wearing a camel cardigan, with a calm expression, natural makeup, between the shelves of a bookstore, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "F3", group: front, scene: city_street, same_pose_as: [ref2], seeds: [711003, 722003, 733003],
+     text: "Waist-up photo of the woman in the image, facing the camera, wearing a leather jacket, laughing, soft glam makeup, on a city street, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "F4", group: front, scene: home_living_room, same_pose_as: [ref2], seeds: [711004, 722004, 733004],
+     text: "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a pastel knit top, with a thoughtful expression, natural makeup, in her living room at home, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "R1", group: three_quarter, scene: park, facing: frame-right, same_pose_as: [ref1_flip], seeds: [711011, 722011, 733011],
+     text: "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-right, wearing a white t-shirt with a cardigan, with a soft smile, natural makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "R2", group: three_quarter, scene: hotel_lobby, facing: frame-right, same_pose_as: [ref1_flip], seeds: [711012, 722012, 733012],
+     text: "Waist-up photo of the woman in the image, head in three-quarter view toward frame-right, wearing an emerald wrap dress, with a calm expression, soft glam makeup, in a hotel lobby, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "R3", group: profile, scene: cafe, facing: frame-right, seeds: [711013, 722013, 733013],
+     text: "Close-up head-and-shoulders photo of the woman in the image, strict side profile facing frame-right, wearing an olive linen shirt, with a calm expression, natural makeup, in a cozy café, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "R4", group: over_shoulder, scene: city_street, facing: frame-right, same_pose_as: [ref1_flip], seeds: [711014, 722014, 733014],
+     text: "Waist-up photo of the woman in the image, glancing back over her shoulder toward the camera, her face turned toward frame-right, wearing a light wash denim jacket, with a soft smile, natural makeup, on a city street, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+
+scoring:
+  insightface_root: L:\LumenData\models\insightface
+  insightface_model: buffalo_l
+  det_size: 640
+  min_det_score: 0.5
+  secondary_face_min_ratio: 0.25
+  # 所有條件對 Ref1、Ref2 檢查，FLIP 另對 ref1_flip 檢查（only_used_refs：只對該圖實際使用的參考圖判斷）
+  copy_flag: {sim_min: 0.85, yaw_delta_max: 5, refs: [ref1, ref2, ref1_flip], only_used_refs: true}
+  identity_thresholds:
+    status: provisional
+    front: 0.60
+    three_quarter: 0.65
+    profile: 0.50
+  clip_model_dir: L:\LumenData\models\clip\vit_large_patch14_clip_224.openai
+  scene_prompts:      # 同 luna.yaml
+    cafe: a photo taken in a cafe
+    bookstore: a photo taken in a bookstore
+    hotel_lobby: a photo taken in a hotel lobby
+    city_street: a photo taken on a city street
+    home_living_room: a photo taken at home in a living room
+    park: a photo taken in a park
+  ref1_facing: frame-left
+  decision_classes:
+    front: [front]
+    right: [three_quarter, profile, over_shoulder]
+  # 同 pipeline.yaml 的 angle_targets（暫定）
+  angle_targets:
+    front:         {yaw_abs: [0, 15]}
+    three_quarter: {yaw_abs: [20, 55]}
+    profile:       {yaw_abs: [60, 100]}
+    over_shoulder: {yaw_abs: [15, 100]}
+
+blind:
+  shuffle_seed: 20261022
+  server_port: 8765
+  face_crop_expand: 0.30
+  crop_size: 512
+
+# 判定規則（事先定好，跑完不得修改；m3a_report.py 只套用、不做選擇）
+# 一律只與同一題組的 B 比較
+decision:
+  blocks:
+    front: {instructions: ["F1", "F2", "F3", "F4"], baseline: B, candidate: ORDER, correct: angle_ok}
+    right: {instructions: ["R1", "R2", "R3", "R4"], baseline: B, candidate: FLIP, correct: angle_and_direction_ok}
+  min_more_correct: 3          # 12 張中至少多 3 張正確（= 至少 20 個百分點；Jacky 2026-10-21）
+  max_blind_yes_drop_pp: 10    # 盲測「是」比例（排除可靠照抄旗標）不得低於 B 超過 10 個百分點
+  max_sim_drop: 0.03           # 平均相似度（對 Ref1，偵測到臉的圖）不得低於 B 超過 0.03

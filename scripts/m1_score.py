@@ -19,7 +19,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_vram import query_vram  # noqa: E402
-from m1_common import add_config_arg, load_config, read_json, read_jsonl, run_dir, write_json  # noqa: E402
+from m1_common import add_config_arg, load_config, read_json, read_jsonl, ref_items, run_dir, write_json  # noqa: E402
 
 MANIFEST_FIELDS = ["image_id", "shot_item", "group", "model", "reference", "seed", "similarity",
                    "head_yaw", "head_pitch", "est_age", "blur", "face_size", "scene_score", "status",
@@ -189,10 +189,10 @@ def main():
     app.prepare(ctx_id=-1, det_size=(sc["det_size"], sc["det_size"]))
 
     # 身份基準：Ref1、Ref2 與兩者平均；以 Ref1 與水平翻轉的 Ref1 校正 yaw 方向
-    # canonical（M1b）只作參考相似度與複製旗標，不進身份基準
-    ref_dir = Path(cfg["references"]["dir"])
-    ref_names = [r for r in ("ref1", "ref2", "canonical") if r in cfg["references"]]
-    ref_img = {r: read_image(ref_dir / cfg["references"][r]) for r in ref_names}
+    # canonical（M1b）、ref1_flip（m3a）等其他參考圖只作參考相似度與複製旗標，不進身份基準
+    ref_paths = {r: path for r, (path, _) in ref_items(cfg).items()}
+    ref_names = list(ref_paths)
+    ref_img = {r: read_image(ref_paths[r]) for r in ref_names}
     ref_face = {r: main_face(app.get(img)) for r, img in ref_img.items()}
     emb = {r: f.normed_embedding for r, f in ref_face.items()}
     mean_emb = (emb["ref1"] + emb["ref2"]) / np.linalg.norm(emb["ref1"] + emb["ref2"])
@@ -204,10 +204,11 @@ def main():
              "frame_left_yaw_sign": frame_left_sign,
              "reliable": bool(abs(ref1_m["yaw"]) >= 5 and float(np.sign(flip_m["yaw"])) == -sign),
              "sim_ref1_ref2": round(float(emb["ref1"] @ emb["ref2"]), 4)}
-    if "canonical" in emb:
-        calib["canonical"] = face_metrics(ref_face["canonical"], ref_img["canonical"])
-        calib["sim_ref1_canonical"] = round(float(emb["ref1"] @ emb["canonical"]), 4)
-        calib["sim_ref2_canonical"] = round(float(emb["ref2"] @ emb["canonical"]), 4)
+    extra_refs = [r for r in ref_names if r not in ("ref1", "ref2")]
+    for r in extra_refs:
+        calib[r] = face_metrics(ref_face[r], ref_img[r])
+        calib[f"sim_ref1_{r}"] = round(float(emb["ref1"] @ emb[r]), 4)
+        calib[f"sim_ref2_{r}"] = round(float(emb["ref2"] @ emb[r]), 4)
     ref_yaw = {r: calib[r]["yaw"] for r in ref_names}
     print(f"校正：Ref1 yaw {ref1_m['yaw']}、翻轉後 {flip_m['yaw']} → frame-left 的 yaw 符號 {frame_left_sign:+.0f}"
           f"（可靠={calib['reliable']}）；Ref1 年齡 {ref1_m['age']}；Ref1–Ref2 相似度 {calib['sim_ref1_ref2']}")
@@ -218,6 +219,8 @@ def main():
     same_pose = {i["id"]: set(i["same_pose_as"]) if "same_pose_as" in i
                  else ({"ref1"} if i.get("same_pose_as_ref") else set()) for i in cfg["instructions"]}
     copy_refs = sc["copy_flag"].get("refs", ["ref1"])
+    # only_used_refs（m3a）：只對該圖生成時實際使用的參考圖判斷複製旗標；未設定時對 refs 全部判斷（M1、M1b）
+    only_used = sc["copy_flag"].get("only_used_refs", False)
     clip = ClipScorer(sc)
     print(f"CLIP 裝置：{clip.device}")
     for g in gen:
@@ -252,11 +255,13 @@ def main():
                         "direction_ok": direction_check(facing.get(g["instruction_id"]), m, frame_left_sign),
                         "age_ok": bool(m["age"] >= ref1_m["age"]),
                         "d_yaw_ref1": d_yaw, "d_pitch_ref1": round(m["pitch"] - ref1_m["pitch"], 1)})
-            if "canonical" in emb:
-                row["sim_canonical"] = round(float(e @ emb["canonical"]), 4)
+            for r in extra_refs:
+                row[f"sim_{r}"] = round(float(e @ emb[r]), 4)
             # 複製旗標：對 copy_flag.refs 的每張參考圖分別判斷（M1 只有 ref1）
             flags = {}
             for r in copy_refs:
+                if only_used and r not in g["refs"]:
+                    continue
                 s_r = round(float(e @ emb[r]), 4)
                 d_r = round(m["yaw"] - ref_yaw[r], 1)
                 hit = bool(s_r > cf["sim_min"] and abs(d_r) < cf["yaw_delta_max"])

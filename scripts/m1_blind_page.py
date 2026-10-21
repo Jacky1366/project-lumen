@@ -27,7 +27,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from m1_common import add_config_arg, load_config, read_json, run_dir, write_json  # noqa: E402
+from m1_common import add_config_arg, load_config, read_json, ref_items, run_dir, write_json  # noqa: E402
 
 LABELS = {"yes": "是", "unsure": "不確定", "no": "不是"}
 
@@ -215,7 +215,7 @@ def build(cfg, rd):
                     "face_detected": has_face}
         items.append({"id": bid, "face": has_face})
     # 身份唯一的真實來源是 Ref1：頁面只放 Ref1，裁切方式相同
-    face_crop(Path(cfg["references"]["dir"]) / cfg["references"]["ref1"], scores["calibration"]["ref1"]["bbox"],
+    face_crop(ref_items(cfg)["ref1"][0], scores["calibration"]["ref1"]["bbox"],
               bc["face_crop_expand"], bc["crop_size"], out / "ref1.png")
     write_json(key_path, {"shuffle_seed": bc["shuffle_seed"], "order": list(key), "key": key})
     html = PAGE.replace("__ITEMS__", json.dumps(items)).replace("__RUN__", rd.name)

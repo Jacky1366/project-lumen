@@ -17,8 +17,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from comfy_api import Comfy, StageTimeout, VramSampler, exec_seconds  # noqa: E402
-from m1_common import (APP_DIR, add_config_arg, load_config, preflight, read_json, refset_key, run_dir,  # noqa: E402
-                       upsample_keys, write_json)
+from m1_common import (APP_DIR, add_config_arg, load_config, preflight, read_json, ref_items, refset_key,  # noqa: E402
+                       run_dir, upsample_keys, write_json)
 
 
 def upsample_graph(cfg, instruction, ref_names):
@@ -79,9 +79,8 @@ def main():
     preflight(cfg)
 
     comfy = Comfy(cfg["comfy_url"], cfg["poll_interval"])
-    ref_dir = Path(cfg["references"]["dir"])
-    for r in names:  # 設定檔列出的參考圖（M1：ref1、ref2；M1b 另有 canonical）
-        comfy.upload_image(ref_dir / cfg["references"][r], names[r])
+    for r, (path, name) in ref_items(cfg).items():  # 設定檔列出的參考圖（M1：ref1、ref2；M1b 另有 canonical）
+        comfy.upload_image(path, name)
 
     baseline = comfy.free()
     sampler = VramSampler(cfg["poll_interval"])

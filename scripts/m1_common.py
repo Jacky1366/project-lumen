@@ -39,27 +39,50 @@ def refset_key(refs):
     return "+".join(refs)
 
 
-def instructions_for(cfg, scale):
-    sel = cfg["scales"][scale]["instructions"]
+def ref_items(cfg):
+    """設定檔列出的參考圖 {名稱: (檔案路徑, 上傳到 ComfyUI 的檔名)}，依 upload_names 的順序。
+    路徑預設為 references.dir 底下的 references.<名稱>；references.paths.<名稱> 可另外指定完整路徑（m3a 的 ref1_flip）。"""
+    refs = cfg["references"]
+    paths = refs.get("paths", {})
+    return {r: (Path(paths[r]) if r in paths else Path(refs["dir"]) / refs[r], name)
+            for r, name in refs["upload_names"].items()}
+
+
+def ref_upload_name(cfg, r):
+    return cfg["references"]["upload_names"][r]
+
+
+def instructions_for(cfg, scale, sel=None):
+    sel = cfg["scales"][scale]["instructions"] if sel is None else sel
     items = cfg["instructions"]
     return items if sel == "all" else [i for i in items if i["id"] in sel]
 
 
-def jobs(cfg, scale):
-    """展開 (條件 × 指令 × seed) 工作清單。"""
+def blocks_of(cfg, scale):
+    """[(條件清單, 指令清單, seed 索引)]。scale 有 blocks（m3a：每個題組有自己的條件）時逐一展開，
+    否則整個 scale 是一個題組（M1、M1b）。"""
     sc = cfg["scales"][scale]
+    if "blocks" not in sc:
+        return [(sc["conditions"], instructions_for(cfg, scale), sc["seed_index"])]
+    return [(b["conditions"], instructions_for(cfg, scale, b["instructions"]), b.get("seed_index", sc.get("seed_index")))
+            for b in sc["blocks"]]
+
+
+def jobs(cfg, scale):
+    """展開 (條件 × 指令 × seed) 工作清單（有 blocks 時依題組順序展開）。"""
     out = []
-    for cond in sc["conditions"]:
-        c = cfg["conditions"][cond]
-        for ins in instructions_for(cfg, scale):
-            for k in sc["seed_index"]:
-                out.append({
-                    "image_id": f"{cond}_{ins['id']}_s{k}",
-                    "condition": cond, "model": c["model"], "refs": c["refs"],
-                    "prompt_kind": c["prompt"], "blind": c["blind"],
-                    "instruction_id": ins["id"], "group": ins["group"], "scene": ins["scene"],
-                    "instruction": ins["text"], "seed_index": k, "seed": ins["seeds"][k],
-                })
+    for conds, instructions, seed_index in blocks_of(cfg, scale):
+        for cond in conds:
+            c = cfg["conditions"][cond]
+            for ins in instructions:
+                for k in seed_index:
+                    out.append({
+                        "image_id": f"{cond}_{ins['id']}_s{k}",
+                        "condition": cond, "model": c["model"], "refs": c["refs"],
+                        "prompt_kind": c["prompt"], "blind": c["blind"],
+                        "instruction_id": ins["id"], "group": ins["group"], "scene": ins["scene"],
+                        "instruction": ins["text"], "seed_index": k, "seed": ins["seeds"][k],
+                    })
     return out
 
 

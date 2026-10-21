@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from comfy_api import Comfy, StageTimeout, VramSampler, exec_seconds, ram_used_mib  # noqa: E402
 from m1_common import (add_config_arg, append_jsonl, images_on_c_drive, jobs, load_config, preflight,  # noqa: E402
-                       read_json, refset_key, run_dir, write_json)
+                       read_json, ref_items, refset_key, run_dir, write_json)
 
 
 def flux3_graph(cfg, prompt, ref_names, seed, prefix):
@@ -132,9 +132,8 @@ def main():
     preflight(cfg)
 
     comfy = Comfy(cfg["comfy_url"], cfg["poll_interval"])
-    ref_dir = Path(cfg["references"]["dir"])
-    for r in names:  # 設定檔列出的參考圖（M1：ref1、ref2；M1b 另有 canonical）
-        comfy.upload_image(ref_dir / cfg["references"][r], names[r])
+    for r, (path, name) in ref_items(cfg).items():  # 設定檔列出的參考圖（M1：ref1、ref2；M1b 另有 canonical）
+        comfy.upload_image(path, name)
     before_c = set(images_on_c_drive())
     log_path = rd / "plan" / "generation.jsonl"
     summary = read_json(rd / "logs" / "generate_summary.json", [])
