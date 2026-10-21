@@ -24,11 +24,12 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (APP_DIR, EXIT_NO_SELECTION, STAGES, images_on_c_drive, load, now_iso, preflight,  # noqa: E402
-                    read_json, record_input_hash, run_dir, snapshot_diff, stage_status)
+from common import (APP_DIR, EXIT_NO_SELECTION, STAGES, images_on_c_drive, load, now_iso, read_json,  # noqa: E402
+                    record_input_hash, run_dir, snapshot_diff, stage_status)
 
 ENVS = Path(r"C:\Lumen\envs")
 QC = str(ENVS / "qc" / "Scripts" / "python.exe")
+COMFY = str(ENVS / "comfy" / "Scripts" / "python.exe")
 LUMEN = APP_DIR / "scripts" / "lumen"
 RUNNERS = {"stage2": "run_stage2.ps1", "stage5": "run_stage5.ps1", "stage6": "run_stage6.ps1"}
 
@@ -153,10 +154,14 @@ class Pipeline:
             if comfy_running(self.pipe):
                 log("停止：ComfyUI 仍在執行；請先執行 scripts\\stop_comfy.ps1")
                 return 2
-            try:
-                preflight(self.pipe)
-            except SystemExit as e:
-                log(f"停止：{e}")
+            # qc 環境沒有 psutil：VRAM／RAM 檢查在 comfy 環境執行（與階段 2、6 相同的 preflight）
+            rc = subprocess.run([COMFY, "-X", "utf8", "-c", "import sys; sys.path.insert(0, r'%s'); from common import "
+                                 "load, preflight; preflight(load('%s')[1])" % (LUMEN, a.character)],
+                                cwd=APP_DIR, capture_output=True, text=True, encoding="utf-8")
+            for line in (rc.stdout + rc.stderr).strip().splitlines():
+                log(f"  {line}")
+            if rc.returncode:
+                log("停止：開跑前 VRAM／RAM 檢查未通過")
                 return 2
         c_before = set(images_on_c_drive())
         stop = None
