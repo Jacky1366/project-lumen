@@ -7,6 +7,7 @@
 - 角度一律依實測類別（threshold_class_by_yaw 的中點分類）與實測方向；looking down、over shoulder 另加在前面
 - 文字由 captions.py 產生（與固定測試 prompt 共用同一份對照表）
 - 自動檢查：觸發詞前有空格、不在句首；不含固定特徵的字
+- 摘要另列擴寫改動服裝描述的圖（標註的服裝可能與畫面不符，抽查時優先看）與每張的實測角度
 - 摘要 eval\\stage4.json
 
 用法：
@@ -42,8 +43,13 @@ def main():
     shots = {s["shot_item"]: s for s in read_json(rd / "plan" / "shot_list.json", [])}
     store = read_json(rd / "eval" / "gate_scores.json", {})
     selected = {k: v for k, v in sorted(store.items()) if v["status"] == "selected"}
-    out = {"captions": {}, "problems": {}}
+    up = read_json(rd / "plan" / "upsampled.json", {})
+    out = {"captions": {}, "problems": {}, "angles": {},
+           # 擴寫改動了服裝描述的圖：標註的服裝取自拍攝清單，可能與畫面不符（抽查時優先看）
+           "upsample_outfit_changed": sorted(i for i in selected if not up.get(i, {}).get("outfit_kept", True))}
     for iid, r in selected.items():
+        out["angles"][iid] = {"shot_angle": shots[iid]["angle"], "measured_class": r["measured_class"],
+                              "measured_facing": r["measured_facing"], "yaw": (r["face"] or {}).get("yaw")}
         text = caption_for(r, shots[iid], char, tpl)
         probs = check_caption(text, char)
         if probs:

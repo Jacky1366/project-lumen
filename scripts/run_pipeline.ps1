@@ -4,13 +4,14 @@
 # 用法：
 #   powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\run_pipeline.ps1 -Run 20261021_smoke003 -Seed 20261023
 #   ... -DryRun     只列出各階段會跳過或執行
-#   ... -Force      全部重跑；-From 5 從階段 5 起重跑
+#   ... -Force      全部重跑；-From 5 從階段 5 起重跑；-Until 4 只跑到階段 4（試點不訓練）
 param(
     [Parameter(Mandatory = $true)][string]$Run,
     [string]$Character = 'luna',
     [string]$Scale = 'smoke',
     [string]$Seed = '',
     [string]$From = '',
+    [string]$Until = '',
     [switch]$Force,
     [switch]$DryRun,
     [switch]$Inner   # 內部使用：已在獨立程序中
@@ -24,6 +25,7 @@ if (-not $Inner) {
     $a = @('-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath, '-Run', $Run, '-Character', $Character, '-Scale', $Scale, '-Inner')
     if ($Seed) { $a += @('-Seed', $Seed) }
     if ($From) { $a += @('-From', $From) }
+    if ($Until) { $a += @('-Until', $Until) }
     if ($Force) { $a += '-Force' }
     if ($DryRun) { $a += '-DryRun' }
     $out = "$logs\pipeline_$(Get-Date -Format yyyyMMdd_HHmmss)"
@@ -40,6 +42,7 @@ $py = 'C:\Lumen\envs\qc\Scripts\python.exe'
 $a = @('-X', 'utf8', 'scripts\lumen\run_pipeline.py', '--character', $Character, '--run', $Run, '--scale', $Scale)
 if ($Seed) { $a += @('--seed', $Seed) }
 if ($From) { $a += @('--from', $From) }
+if ($Until) { $a += @('--until', $Until) }
 if ($Force) { $a += '--force' }
 if ($DryRun) { $a += '--dry-run' }
 & $py @a

@@ -10,6 +10,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from m1_score import ClipScorer, area, direction_check, face_metrics, main_face, read_image  # noqa: E402,F401
 
 
+class ClipImageScorer(ClipScorer):
+    """場景分類（同 m1_score.ClipScorer）並回傳整張圖的 CLIP 影像向量（品質關卡的重複檢查用）。"""
+
+    def score(self, path, target):
+        from PIL import Image
+        with open(path, "rb") as fh:
+            img = self.preprocess(Image.open(fh).convert("RGB")).unsqueeze(0).to(self.device)
+        with self.torch.no_grad():
+            f = self.model.encode_image(img)
+            f = f / f.norm(dim=-1, keepdim=True)
+            probs = (100 * f @ self.text.T).softmax(dim=-1)[0].tolist()
+        ranked = sorted(zip(self.scenes, probs), key=lambda x: -x[1])
+        p = dict(ranked)
+        best_other = max(v for k, v in p.items() if k != target)
+        scene = {"scene_top1": ranked[0][0], "scene_ok": ranked[0][0] == target,
+                 "scene_prob": round(p[target], 3), "scene_margin": round(p[target] - best_other, 3)}
+        return scene, f[0].float().cpu().numpy()
+
+
 class FaceScorer:
     def __init__(self, char, pipe):
         from insightface.app import FaceAnalysis
@@ -18,11 +37,12 @@ class FaceScorer:
         self.secondary_ratio = sc["secondary_face_min_ratio"]
         self.app = FaceAnalysis(name=sc["model"], root=sc["root"], providers=["CPUExecutionProvider"])
         self.app.prepare(ctx_id=-1, det_size=(sc["det_size"], sc["det_size"]))
+        from common import all_references, ref_path
         refs = char["references"]
         ref_dir = Path(refs["dir"])
         self.refs = {}
-        for r in refs["generation_references"] + [refs["canonical"]]:
-            img = read_image(ref_dir / r)
+        for r in all_references(char):  # 生成用、依方向（ref1_flip）、canonical
+            img = read_image(ref_path(char, r))
             f = main_face(self.app.get(img))
             if f is None:
                 raise SystemExit(f"參考圖 {r} 偵測不到臉")

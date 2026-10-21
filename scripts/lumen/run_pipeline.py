@@ -8,7 +8,8 @@
   ComfyUI 的啟動／關閉、文字條件比對都在這些執行器裡）；CPU 階段直接以 qc 環境執行。
   各階段輸出寫到該 run 的 logs\\stageN.out.log／.err.log（附加）
 - 品質關卡 3 → 2 迴圈：配額未滿或入選 0 張時補圖（s1_plan.py --refill → 階段 2 → 階段 3），
-  最多 pipeline.yaml gate.max_refill_rounds 輪；補完仍入選 0 張就停止（不放寬標準）
+  最多 pipeline.yaml gate.max_refill_rounds（各規模）輪；補完仍入選 0 張就停止（不放寬標準）
+- --until N：只跑到階段 N（M3 試點跑到 4，不訓練）
 - 任何階段出錯就停止（不繼續下一階段）；最後產生 eval\\run_report.html（出錯時也產生到已完成的部分）
 - 開跑前：ComfyUI 必須關閉、檢查 VRAM／RAM（pipeline.yaml preflight）；各階段載入模型前另外再檢查
 
@@ -24,8 +25,8 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (APP_DIR, EXIT_NO_SELECTION, STAGES, images_on_c_drive, load, now_iso, read_json,  # noqa: E402
-                    record_input_hash, run_dir, snapshot_diff, stage_status)
+from common import (APP_DIR, EXIT_NO_SELECTION, STAGES, images_on_c_drive, load, max_refill_rounds,  # noqa: E402
+                    now_iso, read_json, record_input_hash, run_dir, snapshot_diff, stage_status)
 
 ENVS = Path(r"C:\Lumen\envs")
 QC = str(ENVS / "qc" / "Scripts" / "python.exe")
@@ -109,7 +110,7 @@ class Pipeline:
 
     def gate_loop(self):
         """階段 3 與補圖迴圈；回傳 None（繼續）或停止理由。"""
-        max_rounds = self.pipe["gate"]["max_refill_rounds"]
+        max_rounds = max_refill_rounds(self.pipe, self.args.scale)
         while True:
             rc = self.run_stage("stage3")
             if rc not in (0, EXIT_NO_SELECTION):
@@ -140,6 +141,9 @@ class Pipeline:
         a, rd = self.args, self.rd
         plan = []
         for stage in STAGES:
+            if a.until is not None and STAGES.index(stage) > a.until:
+                log(f"{stage}: 不執行（--until {a.until}）")
+                continue
             go, why = self.decide(stage)
             plan.append((stage, go, why))
             log(f"{stage}: {'執行' if go else '跳過'}（{why}）")
@@ -193,6 +197,10 @@ class Pipeline:
         if new_c:
             log(f"C 槽 ComfyUI 新圖片：{new_c}")
             stop = stop or "C 槽出現新圖片"
+        if (rd / "plan" / "targets.json").exists() and (rd / "eval" / "stage3.json").exists():  # M3 起
+            if self.execute("gate_report", [QC, "-X", "utf8", str(LUMEN / "gate_report.py"), "--character",
+                                            a.character, "--run", a.run]) == 0:
+                log(f"品質關卡報告：{rd / 'eval' / 'gate_report.html'}")
         if (rd / "eval" / "stage0.json").exists():
             if self.execute("run_report", [QC, "-X", "utf8", str(LUMEN / "run_report.py"), "--character",
                                            a.character, "--run", a.run]) == 0:
@@ -213,6 +221,7 @@ def main():
     ap.add_argument("--seed", type=int, help="新 run 的抽樣種子（傳給階段 0；已有快照時以快照為準）")
     ap.add_argument("--force", action="store_true", help="全部階段重跑（階段內已完成的圖片仍跳過，不刪除結果）")
     ap.add_argument("--from", dest="from_stage", type=int, choices=range(8), help="從階段 N 起重跑")
+    ap.add_argument("--until", type=int, choices=range(8), help="只跑到階段 N（例如試點跑到 4：不訓練）")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     char, pipe = load(args.character)

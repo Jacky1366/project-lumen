@@ -16,6 +16,7 @@ comfy:
   poll_interval: 0.5
   # /upload/image 的檔名：lumen_<character>_<參考圖檔名>，例如 lumen_luna_ref1.png
   upload_name_template: "lumen_{character}_{ref_name}"
+  input_dir: L:\LumenData\comfy\input          # start_comfy.ps1 指定；上傳後比對 SHA-256（參考圖與上傳檔必須相同）
   output_prefix: "{character}/{run}"           # ComfyUI 輸出前綴（output 位於 L:\LumenData\comfy\output）
 
 # ---- 開跑前檢查（ComfyUI 以 start_comfy.ps1 -SmartMemory 啟動後）----
@@ -56,10 +57,24 @@ scoring:
 
 # ---- 品質關卡（M2）----
 gate:
-  # 淘汰：相似度（對 Ref1）、角度、年齡、臉的數量、可靠的照抄旗標
-  # 只記錄、不淘汰（M4 再訂門檻）：模糊度、臉部大小、重複、場景
-  record_only: [blur, face_size, duplicate, scene]
-  max_refill_rounds: 1          # 配額未滿時回到階段 2 補圖的輪數上限（冒煙）
+  # 淘汰：相似度（對 Ref1）、角度、年齡、臉的數量、可靠的照抄旗標、copy_quota（luna.yaml）
+  # M3 v0 起另淘汰：場景、模糊、臉部大小、重複（Jacky 2026-10-21，docs/m3-plan.md E 節第 6 項）
+  # 門檻暫定：依 M1（A、B、E）、m3a、M2 冒煙共 179 張 FLUX 3 圖的分布與盲測標記提議；試點報告列出淘汰張數與縮圖供確認
+  quality:
+    status: provisional
+    # 場景：CLIP 第一名不是指定場景、且指定場景的機率比第一名低超過此值（margin < −0.05）→ scene_mismatch
+    #   179 張中第一名不符 7 張（cafe／家裡、公園／街道互相混淆），其中 4 張低於 −0.05
+    scene_min_margin: -0.05
+    # 模糊：臉框灰階 Laplacian 變異數低於此值 → blur。179 張中只有 E 組低光源／逆光題低於 210；其他最低 246
+    blur_min: 150
+    # 臉部大小：臉框面積／畫面面積低於此值（832×1216 約 100×100 px）→ face_too_small
+    #   179 張中 < 0.010 的 7 張全是遠景／側臉、盲測「不是」或相似度 < 0.2；ArcFace 輸入 112 px
+    face_size_min: 0.010
+    # 重複：整張圖的 CLIP 影像向量 cosine ≥ 此值 → duplicate（保留先入選／image_id 較前者）
+    #   不同題目的圖兩兩最高 0.937；同題不同 seed 中位數 0.913、前 10% ≥ 0.957
+    duplicate_clip_sim: 0.95
+  # 配額未滿時回到階段 2 補圖的輪數上限（各規模）
+  max_refill_rounds: {smoke: 1, pilot: 2, full: 3}
 
 # ---- 指令與標註的文字模板 ----
 instruction_templates_file: configs/pipeline/instruction_templates.yaml

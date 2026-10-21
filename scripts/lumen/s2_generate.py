@@ -1,11 +1,13 @@
 """階段 2：資料集生成（comfy 環境；ComfyUI 需已用 start_comfy.ps1 -SmartMemory 啟動）。
 
 依規則 5 分兩步，中間由 run_stage2.ps1 重啟 ComfyUI（清掉 upsampler 留在 RAM 的權重，同 M1b）：
-    upsample：upsampler 一次擴寫全部拍攝項目（Ref1＋Ref2 版）→ plan\\upsampled.json
+    upsample：upsampler 一次擴寫全部拍攝項目（各項目用自己的參考圖：朝右 ref1_flip＋Ref2，其他 Ref1＋Ref2）
+              → plan\\upsampled.json
     generate：FLUX 3 Klein 連續生成 → candidates\\<組>\\<shot_item>.png、plan\\generation.jsonl
     summary ：彙整 → eval\\stage2.json（張數、秒數、VRAM／RAM 峰值、C 槽新圖片、依服裝的生成失敗數）
 
-- 每張圖從原始參考圖出發；已完成的項目跳過（可中斷續跑）
+- 每張圖從原始參考圖（或規則 4 例外的衍生檔）出發；上傳後比對 ComfyUI input 的檔案 SHA-256
+- 已完成的項目跳過（可中斷續跑）
 - 單張失敗（ComfyUI 錯誤）記錄到 generation.jsonl 並繼續，最後以非 0 結束（停下來回報）
 - 擴寫結果檢查服裝描述是否保留（outfit_kept），方便找出模型會修改的服裝
 
@@ -21,7 +23,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (SCRIPTS_DIR, add_common_args, append_jsonl, images_on_c_drive, load, mark_done,  # noqa: E402
-                    now_iso, preflight, read_json, read_jsonl, require_done, run_dir, upload_name, write_json)
+                    now_iso, preflight, read_json, read_jsonl, ref_path, require_done, run_dir, sha256, upload_name,
+                    write_json)
 
 sys.path.insert(0, str(SCRIPTS_DIR))
 from comfy_api import Comfy, ComfyError, StageTimeout, VramSampler, exec_seconds, ram_used_mib  # noqa: E402
@@ -37,14 +40,26 @@ def outfit_kept(outfit, text):
     return not missing, missing
 
 
-def comfy_session(char, pipe, character):
+def shot_refs(char, s):
+    """該項目擴寫與生成用的參考圖（階段 1 記錄；M2 的拍攝清單沒有此欄 = Ref1＋Ref2）。"""
+    return s.get("references") or list(char["references"]["generation_references"])
+
+
+def comfy_session(char, pipe, character, shots):
+    """上傳本批項目用到的參考圖（唯讀讀取原圖／衍生檔），並確認 ComfyUI input 裡的檔案 SHA-256 與來源相同。
+    回傳 (comfy, {參考圖檔名: 上傳名稱})。"""
     comfy = Comfy(pipe["comfy"]["url"], pipe["comfy"]["poll_interval"])
     if not comfy.alive():
         sys.exit("ComfyUI 未啟動")
-    refs = char["references"]
-    names = [upload_name(pipe, character, r) for r in refs["generation_references"]]
-    for r, n in zip(refs["generation_references"], names):
-        comfy.upload_image(Path(refs["dir"]) / r, n)  # 唯讀讀取原始參考圖
+    needed = list(dict.fromkeys(r for s in shots for r in shot_refs(char, s)))
+    names = {r: upload_name(pipe, character, r) for r in needed}
+    for r, n in names.items():
+        src = ref_path(char, r)
+        comfy.upload_image(src, n)
+        uploaded = Path(pipe["comfy"]["input_dir"]) / n
+        if not uploaded.exists() or sha256(uploaded) != sha256(src):
+            sys.exit(f"上傳到 ComfyUI 的 {n} 與 {src} 的 SHA-256 不同，停止")
+    print(f"參考圖已上傳並比對 SHA-256：{names}")
     return comfy, names
 
 
@@ -58,7 +73,7 @@ def do_upsample(char, pipe, rd, args):
     if not todo:
         return
     preflight(pipe)
-    comfy, names = comfy_session(char, pipe, args.character)
+    comfy, names = comfy_session(char, pipe, args.character, todo)
     cfg = {"upsampler": char["models"]["upsampler"]}
     baseline = comfy.free()
     sampler = VramSampler(pipe["comfy"]["poll_interval"])
@@ -67,10 +82,13 @@ def do_upsample(char, pipe, rd, args):
     try:
         for n, s in enumerate(todo, 1):
             t0 = time.perf_counter()
-            entry = comfy.run(upsample_graph(cfg, s["instruction"], names), pipe["timeouts"]["upsample"])
+            refs = shot_refs(char, s)
+            entry = comfy.run(upsample_graph(cfg, s["instruction"], [names[r] for r in refs]),
+                              pipe["timeouts"]["upsample"])
             text = entry["outputs"]["7"]["text"][0]
             kept, missing = outfit_kept(s["outfit"], text)
-            done[s["shot_item"]] = {"instruction": s["instruction"], "upsampled": text, "words": len(text.split()),
+            done[s["shot_item"]] = {"instruction": s["instruction"], "references": refs,
+                                    "upsampled": text, "words": len(text.split()),
                                     "outfit": s["outfit"], "outfit_kept": kept, "outfit_missing_words": missing,
                                     "wall_seconds": round(time.perf_counter() - t0, 1),
                                     "exec_seconds": exec_seconds(entry), "prompt_id": entry["prompt_id"],
@@ -106,7 +124,7 @@ def do_generate(char, pipe, rd, args):
     if not todo:
         return
     preflight(pipe)
-    comfy, names = comfy_session(char, pipe, args.character)
+    comfy, names = comfy_session(char, pipe, args.character, todo)
     gen = {**char["models"]["generation"], **char["generation"]}
     cfg = {"models": {"flux3": gen}, "width": gen["width"], "height": gen["height"]}
     model_name = char["models"]["generation"]["unet"]
@@ -124,13 +142,16 @@ def do_generate(char, pipe, rd, args):
             prefix = pipe["comfy"]["output_prefix"].format(character=args.character, run=rd.name) + f"/{s['shot_item']}"
             rec = {k: s[k] for k in ("shot_item", "group", "round", "angle", "facing", "framing", "expression",
                                      "makeup", "scene", "lighting", "outfit", "seed", "instruction", "file")}
-            rec.update({"image_id": s["shot_item"], "model": model_name,
-                        "reference": "+".join(char["references"]["generation_references"]),
-                        "prompt": up[s["shot_item"]]["upsampled"]})
+            refs = shot_refs(char, s)
+            if up[s["shot_item"]].get("references", refs) != refs:
+                sys.exit(f"{s['shot_item']} 擴寫用的參考圖 {up[s['shot_item']]['references']} 與拍攝清單 {refs} 不同，停止")
+            rec.update({"image_id": s["shot_item"], "model": model_name, "references": refs,
+                        "reference": "+".join(refs), "prompt": up[s["shot_item"]]["upsampled"]})
             img_sampler = VramSampler(pipe["comfy"]["poll_interval"])
             img_sampler.start()
             try:
-                entry = comfy.run(flux3_graph(cfg, rec["prompt"], names, s["seed"], prefix), pipe["timeouts"]["generate"])
+                entry = comfy.run(flux3_graph(cfg, rec["prompt"], [names[r] for r in refs], s["seed"], prefix),
+                                  pipe["timeouts"]["generate"])
                 images = next(iter(o["images"] for o in entry["outputs"].values() if "images" in o))
                 comfy.fetch_image(images[0], s["file"])
                 rec.update({"status": "ok", "comfy_output": f"{images[0].get('subfolder', '')}/{images[0]['filename']}",

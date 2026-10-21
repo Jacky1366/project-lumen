@@ -53,9 +53,31 @@ def validate(char, pipe):
         if g not in char["quotas"]:
             errs.append(f"groups.{g} 不在 quotas")
         for layer, vals in spec.items():
+            if layer == "facing":
+                bad = [f"{a}:{v}" for a, fs in vals.items() for v in fs
+                       if a not in spec.get("angle", layers["angle"]) or v not in ("frame-left", "frame-right")]
+                if bad:
+                    errs.append(f"groups.{g}.facing 有不合法的角度或方向：{bad}")
+                continue
             bad = [v for v in vals if v not in layers.get(layer, [])]
             if bad:
                 errs.append(f"groups.{g}.{layer} 有不在 variable_layers 的值：{bad}")
+    for name, sc in char["scales"].items():
+        if not isinstance(sc, dict) or "groups" not in sc:
+            continue  # 舊格式（{組: 張數}、from_quotas）
+        for g, counts in sc["groups"].items():
+            if g not in char["groups"]:
+                errs.append(f"scales.{name}.groups.{g} 不在 groups")
+                continue
+            allowed = char["groups"][g].get("angle", layers["angle"])
+            bad = [a for a, n in counts.items() if a not in allowed or not isinstance(n, int) or n < 1]
+            if bad:
+                errs.append(f"scales.{name}.groups.{g} 有不在該組 angle 的角度或張數不合法：{bad}")
+        if sc.get("oversample"):
+            factors = char["shot_plan"].get("oversample_by_angle", {})
+            miss = sorted({a for c in sc["groups"].values() for a in c if not factors.get(a)})
+            if miss:
+                errs.append(f"scales.{name} 要 oversample，但 shot_plan.oversample_by_angle 缺少 {miss}")
     for a in layers["angle"]:
         if a not in char["angle_classes"]:
             errs.append(f"angle_classes 缺少 {a}")
@@ -73,14 +95,49 @@ def validate(char, pipe):
             hit = [w for w in forbidden if re.search(rf"\b{re.escape(w)}s?\b", o.lower())]
             if hit:
                 errs.append(f"outfit_by_scene.{s} 的「{o}」含禁止項目 {hit}")
-    ref_dir = Path(char["references"]["dir"])
-    for r in char["references"]["generation_references"] + [char["references"]["canonical"]]:
-        if not (ref_dir / r).exists():
-            errs.append(f"找不到參考圖 {ref_dir / r}")
+    refs = char["references"]
+    for r in all_references(char):
+        if not ref_path(char, r).exists():
+            errs.append(f"找不到參考圖 {ref_path(char, r)}")
+    for d in refs.get("derived", []):
+        if Path(refs["derived_dir"]) == Path(refs["dir"]):
+            errs.append("derived_dir 不得是 reference\\（規則 4）")
+        if not str(refs["derived_dir"]).upper().startswith("L:"):
+            errs.append("derived_dir 必須在 L:（規則 12）")
+    unknown = [r for r in char["thresholds"]["copy_flag"]["refs"] if r not in all_references(char)]
+    if unknown:
+        errs.append(f"copy_flag.refs 有不在參考圖清單的檔名：{unknown}")
     if not str(pipe["paths"]["characters_dir"]).upper().startswith("L:"):
         errs.append("characters_dir 必須在 L:（規則 12）")
     if errs:
         raise SystemExit("設定驗證失敗：\n  " + "\n  ".join(errs))
+
+
+def ref_path(char, name):
+    """參考圖的路徑：衍生檔（references.derived，例如 ref1_flip.png）在 derived_dir，其他在 reference\\。"""
+    refs = char["references"]
+    return Path(refs["derived_dir"] if name in refs.get("derived", []) else refs["dir"]) / name
+
+
+def refs_for_facing(char, facing):
+    """該拍攝項目擴寫與生成用的參考圖（依序）：generation_references_by_facing 有該方向就用它，否則 Ref1＋Ref2。"""
+    refs = char["references"]
+    return list(refs.get("generation_references_by_facing", {}).get(facing) or refs["generation_references"])
+
+
+def all_references(char):
+    """所有會被讀取的參考圖檔名（生成用、依方向、canonical、衍生檔），不重複、順序固定。"""
+    refs = char["references"]
+    names = list(refs["generation_references"])
+    for v in refs.get("generation_references_by_facing", {}).values():
+        names += v
+    names += [refs["canonical"]] + list(refs.get("derived", []))
+    return list(dict.fromkeys(names))
+
+
+def max_refill_rounds(pipe, scale):
+    v = pipe["gate"]["max_refill_rounds"]
+    return v.get(scale, 0) if isinstance(v, dict) else v
 
 
 def load(character):
@@ -174,14 +231,19 @@ def stage_inputs(rd, stage):
     tpl = _repo_file("instruction_templates_file")
     dataset = sorted((rd / "dataset").glob("*.png")) + sorted((rd / "dataset").glob("*.txt"))
     if stage == "stage0":
-        refs = _load_yaml(snap[0])["references"] if snap[0].exists() else None
-        extra = ([Path(refs["dir"]) / r for r in refs["generation_references"] + [refs["canonical"]]]
-                 if refs else [])
+        char = _load_yaml(snap[0]) if snap[0].exists() else None
+        extra = []
+        if char:
+            extra = [ref_path(char, r) for r in all_references(char)]
+            if char["references"].get("derived_record"):
+                extra.append(Path(char["references"]["derived_record"]))
     else:
         extra = {
             "stage1": [tpl, rd / "eval" / "stage0.json"],
             "stage2": [rd / "plan" / "shot_list.json", rd / "eval" / "stage0.json"],
-            "stage3": [rd / "plan" / "generation.jsonl", rd / "eval" / "stage0.json"],
+            # targets.json：M3 起由階段 1 產生（M2 的 run 沒有，不列入以免改變舊 run 的雜湊）
+            "stage3": [rd / "plan" / "generation.jsonl", rd / "eval" / "stage0.json",
+                       *[p for p in [rd / "plan" / "targets.json"] if p.exists()]],
             "stage4": [tpl, rd / "plan" / "shot_list.json", rd / "eval" / "gate_scores.json"],
             "stage5": [PATCH_FILE, rd / "eval" / "stage4.json", *dataset],
             "stage6": [tpl, _repo_file("test_prompts_file"), rd / "eval" / "stage5.json",

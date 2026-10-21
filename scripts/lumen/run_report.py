@@ -24,7 +24,8 @@ STAGE_NAMES = {"stage0": "參考臉準備", "stage1": "拍攝計畫", "stage2": 
                "stage4": "標註", "stage5": "訓練", "stage6": "評估", "stage7": "迭代判斷"}
 REASONS = {"no_face": "偵測不到臉", "low_det_score": "臉部偵測分數低", "multi_face": "多張臉",
            "angle_mismatch": "角度不符", "low_similarity": "相似度不足", "age_below_min": "年齡低於下限",
-           "copy_flag": "照抄參考圖"}
+           "copy_flag": "照抄參考圖", "scene_mismatch": "場景不符", "blur": "模糊", "face_too_small": "臉太小",
+           "duplicate": "重複", "copy_quota": "copy_quota"}
 
 
 class Report:
@@ -67,7 +68,7 @@ def stage0(rep, char):
     if not s:
         return "<p>（沒有摘要）</p>"
     ref_dir = Path(char["references"]["dir"])
-    cards = [rep.img(ref_dir / r, f"<b>{e(r)}</b><br>yaw {v['yaw']}｜pitch {v['pitch']}<br>年齡 {v['est_age']}｜"
+    cards = [rep.img(v.get("path") or ref_dir / r,f"<b>{e(r)}</b><br>yaw {v['yaw']}｜pitch {v['pitch']}<br>年齡 {v['est_age']}｜"
                                   f"{e(str(v['angle_class']))}<br>唯讀 {v['read_only']}｜{v['sha256'][:12]}…")
              for r, v in s["references"].items()]
     return (rep.cards(cards) + f"<p>參考圖相似度：{e(str(s['similarities']))}</p>"
@@ -110,15 +111,20 @@ def stage3(rep):
         m = r["face"] or {}
         why = "、".join(REASONS.get(x, x) for x in r["reasons"]) or "通過"
         cls = "ok" if r["status"] == "selected" else "bad"
+        label = {"selected": "入選", "pending": "pending（目標已滿）"}.get(r["status"], "淘汰")
         cards.append(rep.img(r["file"], (
-            f"<b>{e(iid)}</b> <span class='{cls}'>{'入選' if r['status'] == 'selected' else '淘汰'}</span><br>"
+            f"<b>{e(iid)}</b> <span class='{cls}'>{label}</span><br>"
             f"{e(why)}<br>Ref1 {r['similarity']}（門檻 {r.get('identity_threshold')}）｜錨點 {r['anchor_similarity']}<br>"
             f"yaw {m.get('yaw')}｜目標 {e(r['angle'])}/{e(str(r['facing']))}｜實測 {e(str(r.get('measured_class')))}/"
             f"{e(str(r.get('measured_facing')))}<br>年齡 {m.get('age')}｜場景 {e(str(r['scene_check']['scene_top1']))}"
             f"｜模糊 {r['blur']}")))
     age = s.get("age_record", {}).get("all") or {}
-    return (f"<p>評分 {s['images']} 張：入選 {s['selected']}、淘汰 {s['rejected']}｜淘汰原因：{e(fails)}｜"
-            f"年齡下限 {s['age_min']}，平均估計年齡 {age.get('mean_est_age')}（差 {age.get('gap_to_reference_min')}）</p>"
+    gr = "<p><a href='gate_report.html'>品質關卡報告（各角度產出率、淘汰縮圖、年齡分布）</a></p>" \
+        if (rep.eval / "gate_report.html").exists() else ""
+    return (gr + f"<p>評分 {s['images']} 張：入選 {s['selected']}、淘汰 {s['rejected']}｜淘汰原因：{e(fails)}｜"
+            f"年齡下限 {s['age_min']}，平均估計年齡 {age.get('mean_est_age')}"
+            f"（差 {age.get('gap_to_ref1', age.get('gap_to_reference_min'))}"
+            f"{'，年齡偏大' if age.get('overage_flag') else ''}）</p>"
             + quota + rep.cards(cards))
 
 
