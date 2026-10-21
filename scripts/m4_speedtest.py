@@ -95,17 +95,17 @@ class Monitor(threading.Thread):
 
     def __init__(self, interval):
         super().__init__(daemon=True)
-        self.interval, self.samples, self._stop = interval, [], threading.Event()
+        self.interval, self.samples, self._halt = interval, [], threading.Event()
 
     def run(self):
         from comfy_api import ram_used_mib
-        from m1_common import query_vram
-        while not self._stop.is_set():
+        from check_vram import query_vram
+        while not self._halt.is_set():
             self.samples.append((time.time(), query_vram()["used"], ram_used_mib()))
-            self._stop.wait(self.interval)
+            self._halt.wait(self.interval)
 
     def stop(self):
-        self._stop.set()
+        self._halt.set()
         self.join()
 
 
@@ -114,14 +114,14 @@ class StepWatcher(threading.Thread):
 
     def __init__(self, log_path, name, steps):
         super().__init__(daemon=True)
-        self.log_path, self.steps, self._stop = log_path, steps, threading.Event()
-        self.pat = re.compile(rf"^{re.escape(name)}:.*?\|\s*(\d+)/{steps} \[")
+        self.log_path, self.steps, self._halt = log_path, steps, threading.Event()
+        self.pat = re.compile(rf"{re.escape(name)}:[^|]*\|[^|]*\|\s*(\d+)/{steps} \[")
         self.seen = {}
 
     def run(self):
-        while not self._stop.is_set():
+        while not self._halt.is_set():
             self.poll()
-            self._stop.wait(0.5)
+            self._halt.wait(0.5)
         self.poll()
 
     def poll(self):
@@ -131,12 +131,12 @@ class StepWatcher(threading.Thread):
             return
         now = time.time()
         for seg in re.split(r"[\r\n]+", text):
-            m = self.pat.match(seg)
+            m = self.pat.search(seg)
             if m:
                 self.seen.setdefault(int(m.group(1)), now)
 
     def stop(self):
-        self._stop.set()
+        self._halt.set()
         self.join()
 
 
@@ -258,6 +258,8 @@ def do_train(cfg, pipe, sd, args):
         problems.append(f"完成步數 {out['steps_seen']}，目標 {cfg['steps']}")
     if not parsed["base_loaded"] or parsed["other_dit_loaded"]:
         problems.append(f"載入的 DiT 不是 Base：{parsed['dit_files']}")
+    if len(mon.samples) < 3 or not gpu:
+        problems.append(f"VRAM／RAM 或共用記憶體取樣失敗（取樣 {len(mon.samples)} 筆、typeperf {len(gpu)} 筆）")
     out["problems"] = problems
     write_json(td / "result.json", out)
     print(f"{t}：每步 {out['seconds_per_step_median']} 秒（tqdm 平均 {tq_mean}）｜VRAM 峰值 {out['vram_peak_mib']}｜"
