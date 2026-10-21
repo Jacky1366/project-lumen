@@ -2,7 +2,7 @@
 
 - 各組張數：scales.<規模>（full = quotas × dataset_size，最大餘數法，同餘數依 rounding_priority）
 - 每層在該組可用的值中「打亂後輪流取用」，數量大致平均；profile、over shoulder 的方向平均分配
-- 場景先抽，服裝從該場景清單中選目前用得最少的一件（全 run 統計）
+- 場景先抽；光線從 lighting_by_scene 該場景可用的值輪流取用；服裝從該場景清單中選目前用得最少的一件（全 run 統計）
 - 隨機數由本 run 的抽樣種子決定（快照的 shot_plan.seed）；每張的生成 seed = shot_plan.seed × 1000 + 項目序號
 - 生成指令：configs\\pipeline\\instruction_templates.yaml 的模板＋固定特徵（禁止服裝只靠清單排除，不寫否定描述）
 - 輸出：plan\\shot_list.json、plan\\shot_list.csv；摘要 eval\\stage1.json
@@ -23,6 +23,7 @@ from common import (add_common_args, load, mark_done, read_json, require_done, r
                     templates, write_json)
 
 LAYERS = ("angle", "framing", "expression", "makeup", "scene", "lighting")
+DRAWN = ("angle", "framing", "expression", "makeup", "scene")  # 光線依場景另外抽
 DIRECTIONAL = ("profile", "over shoulder")  # 方向另外平均分配
 FIXED_FACING = {"three-quarter left": "frame-left", "three-quarter right": "frame-right"}
 
@@ -70,11 +71,13 @@ def sample(char, tpl, counts, rng, start_index, outfit_used, round_no):
     idx = start_index
     for g, n in counts.items():
         spec = char["groups"][g]
-        cyc = {layer: Cycler(spec.get(layer, layers[layer]), rng) for layer in LAYERS}
+        cyc = {layer: Cycler(spec.get(layer, layers[layer]), rng) for layer in DRAWN}
+        light = {sc: Cycler(v, rng) for sc, v in char["lighting_by_scene"].items()}
         facing = {a: Cycler(["frame-left", "frame-right"], rng) for a in DIRECTIONAL}
         for _ in range(n):
             idx += 1
-            s = {layer: cyc[layer].next() for layer in LAYERS}
+            s = {layer: cyc[layer].next() for layer in DRAWN}
+            s["lighting"] = light[s["scene"]].next()
             s["facing"] = facing[s["angle"]].next() if s["angle"] in DIRECTIONAL else FIXED_FACING.get(s["angle"])
             options = char["outfit_by_scene"][s["scene"]]
             least = min(outfit_used[o] for o in options)

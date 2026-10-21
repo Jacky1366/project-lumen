@@ -152,6 +152,15 @@ outfit_by_scene:
   park:             [a light blue sundress, a white t-shirt with a cardigan, a rust corduroy jacket,
                      a floral off-the-shoulder sundress, denim shorts with a front-tied shirt]
 
+# 場景可用的光線（Jacky 2026-10-21）：拍攝計畫先抽場景，再從該場景可用的光線中輪流取用
+lighting_by_scene:
+  cafe:             [window light, warm indoor]
+  bookstore:        [window light, warm indoor]
+  hotel_lobby:      [window light, warm indoor]
+  home_living_room: [window light, warm indoor]
+  city_street:      [golden hour, overcast]
+  park:             [golden hour, overcast]
+
 outfit_rules:
   forbidden: [hat, hood, sunglasses, mask, turtleneck, scarf]
   avoid_reference_outfits: [white ribbed crop top, black bra]

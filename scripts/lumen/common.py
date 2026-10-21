@@ -38,7 +38,7 @@ def validate(char, pipe):
     """每次執行開始前驗證設定（CLAUDE.md §5）；有問題就停止並列出。"""
     errs = []
     for k in ("character", "trigger_word", "caption_template", "references", "thresholds", "variable_layers",
-              "outfit_by_scene", "outfit_rules", "shot_plan", "quotas", "groups", "scales", "angle_classes"):
+              "outfit_by_scene", "lighting_by_scene", "outfit_rules", "shot_plan", "quotas", "groups", "scales", "angle_classes"):
         if k not in char:
             errs.append(f"缺少 {k}")
     if errs:
@@ -64,6 +64,9 @@ def validate(char, pipe):
             errs.append(f"outfit_by_scene 缺少場景 {s}")
         if s not in char.get("scene_prompts", {}):
             errs.append(f"scene_prompts 缺少場景 {s}")
+        bad = [x for x in char["lighting_by_scene"].get(s, []) if x not in layers["lighting"]]
+        if s not in char["lighting_by_scene"] or not char["lighting_by_scene"][s] or bad:
+            errs.append(f"lighting_by_scene.{s} 缺少或有不在 variable_layers 的光線：{bad}")
     forbidden = [w.lower() for w in char["outfit_rules"]["forbidden"] + char["outfit_rules"]["avoid_reference_outfits"]]
     for s, outfits in char["outfit_by_scene"].items():
         for o in outfits:
