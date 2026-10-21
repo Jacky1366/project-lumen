@@ -1,0 +1,66 @@
+# 流水線設定（M2 準備，2026-10-21 Jacky 確認）
+# 執行環境與評分工具的參數（不分角色）；角色相關的設定在 characters\<character>\<character>.yaml
+# 數值從 configs\m1\experiment.yaml 搬過來，未改值
+
+schema_version: 1
+
+# ---- 路徑 ----
+paths:
+  data_root: L:\LumenData
+  characters_dir: L:\LumenData\characters      # 參考圖、runs\（角色設定檔正本在 repo 的 characters\）
+  config_repo_dir: characters                  # 相對於 C:\Lumen\app
+
+# ---- ComfyUI ----
+comfy:
+  url: http://127.0.0.1:8188
+  poll_interval: 0.5
+  # /upload/image 的檔名：lumen_<character>_<參考圖檔名>，例如 lumen_luna_ref1.png
+  upload_name_template: "lumen_{character}_{ref_name}"
+  output_prefix: "{character}/{run}"           # ComfyUI 輸出前綴（output 位於 L:\LumenData\comfy\output）
+
+# ---- 開跑前檢查（ComfyUI 以 start_comfy.ps1 -SmartMemory 啟動後）----
+preflight:
+  min_free_vram_mib: 9500
+  min_free_ram_mib: 18432
+
+timeouts:            # 秒；單次超過即中斷並停止回報
+  upsample: 300
+  generate: 600
+
+# ---- 評分工具 ----
+scoring:
+  insightface:
+    root: L:\LumenData\models\insightface
+    model: buffalo_l
+    det_size: 640
+    min_det_score: 0.5
+    # 第二張臉的面積 ≥ 主臉的此比例才算「多張臉」失敗；更小的視為背景人物
+    secondary_face_min_ratio: 0.25
+  clip:
+    model_dir: L:\LumenData\models\clip\vit_large_patch14_clip_224.openai
+  # 角度判定範圍（度，暫定，M4 再訂）：angle_ok 只看 |yaw|、|pitch| 是否在範圍內
+  # 方向（direction_ok）另依角色的 ref1_facing 校正
+  angle_targets:
+    status: provisional
+    front:         {yaw_abs: [0, 15]}
+    three_quarter: {yaw_abs: [20, 55]}
+    profile:       {yaw_abs: [60, 100]}
+    down:          {pitch_abs_min: 15}
+    over_shoulder: {yaw_abs: [15, 100]}
+  # 低頭、回眸的門檻類別：依實測 |yaw| 以中點分類，[下限, 上限)；上限 null = 無上限
+  threshold_class_by_yaw:
+    status: provisional
+    front:         [0, 17.5]
+    three_quarter: [17.5, 57.5]
+    profile:       [57.5, null]
+
+# ---- run 快照：每次 run 開始時寫入 runs\<run>\ ----
+run_snapshot:
+  copy: [character_config, pipeline_config]   # <character>.yaml、pipeline.yaml
+  git_info_file: git_commit.txt               # 當時的 commit hash，以及工作目錄是否有未 commit 的修改
+
+# ---- 人工檢視頁（臉部裁切）----
+# 主臉框中心、邊長 = 臉框長邊 ×(1 + face_crop_expand) 的正方形，縮放到 crop_size 像素
+face_crop:
+  expand: 0.30
+  size: 512

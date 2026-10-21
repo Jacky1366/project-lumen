@@ -24,7 +24,7 @@
 |---|---|
 | 主模型 | FLUX 3 Image Klein（Base 訓練用、Distilled 生成用），M1 確認（2026-10-20，見 `docs/m1-results.md` 第 8 節） |
 | 生成參考圖 | Ref1＋Ref2（M1 的 B 組設定：`ReferenceMultiLatent`，擴寫用 Ref1＋Ref2 版）；M1b 比較後確認不加 canonical（2026-10-21，見 `docs/m1b-results.md`） |
-| 相似度門檻 | **暫定**（M4 重新校正）：正面 0.60、3/4 0.65、側面 0.50（ArcFace 對 Ref1）；設定在 `configs\m1\experiment.yaml` 的 `scoring.identity_thresholds` |
+| 相似度門檻 | **暫定**（M4 重新校正）：正面 0.60、3/4 0.65、側面 0.50（ArcFace 對 Ref1）；M2 起設定在 `luna.yaml` 的 `thresholds.identity`（M1 實驗用 `configs\m1\experiment.yaml`） |
 | 主模型 repo | `black-forest-labs/flux-3-image-klein`（Distilled，生成）、`black-forest-labs/flux-3-image-klein-base`（訓練）、`black-forest-labs/flux-3-image-klein-comfy`（ComfyUI 用） |
 | Prompt upsampler | FLUX 3 Klein 官方要求搭配（9B；`black-forest-labs/flux-3-image-klein-comfy` 內有 int8 版本），與圖片模型依序載入 |
 | M1 比較對象（已移除） | FLUX.2 klein 4B：M1 比較後移除，不再使用，不下載 Base 版（M1 用過的生成版檔案仍在 `L:\LumenData\models`） |
@@ -58,6 +58,8 @@
 ```
 C:\Lumen\
 ├─ app\            本 repo（流水線腳本、CLAUDE.md），Git 管理
+│  ├─ characters\luna\luna.yaml   角色設定檔正本（每次 run 複製快照到 runs\<run>\）
+│  └─ configs\pipeline.yaml          執行環境與評分工具參數（不分角色）
 ├─ envs\           comfy / train / qc 三個獨立 Python 環境（不進 Git）
 ├─ ComfyUI\        （不進 Git）
 ├─ ai-toolkit\     AI Toolkit（不進 Git）
@@ -71,9 +73,10 @@ L:\LumenData\
 ├─ experiments\    驗證實驗（如 m1\<YYYYMMDD>_run001\：plan、candidates、eval、logs）
 └─ characters\luna\
    ├─ reference\   ref1.png、ref2.png、canonical.png（唯讀）
-   ├─ luna.yaml    角色設定檔
    └─ runs\<YYYYMMDD>_runNNN\
       ├─ plan\  candidates\  rejected\  dataset\  lora\  eval\
+      ├─ luna.yaml、pipeline.yaml   本次 run 使用的設定檔快照（含實際使用的抽樣種子）
+      ├─ git_commit.txt             開跑時的 Git commit hash
       └─ manifest.csv
 ```
 
@@ -136,7 +139,8 @@ L:\LumenData\
 | 6 | 評估與報告 | 固定測試 prompt、不掛參考圖；排行榜、縮圖總覽、死背率 → **人工檢查點 2** |
 | 7 | 自動迭代 | 找出最弱的組別或角度，針對弱點補資料（回到階段 2）再訓練下一版；達標則產出 LoRA |
 
-- 每次執行開始前先讀取並驗證 `luna.yaml`
+- 每次執行開始前先讀取並驗證 `luna.yaml`，並把 `luna.yaml`、`configs\pipeline.yaml` 的快照複製到該 run 的資料夾，
+  同時在 `git_commit.txt` 記錄當時的 Git commit hash（工作目錄有未 commit 的修改時一併註明）
 - 兩個自動迴圈：3 → 2（補足配額）、7 → 2（針對弱點補資料）
 
 身份錨點：Ref1、Ref2 的臉部特徵向量平均值（M1b 決定不加入 canonical）。
@@ -145,8 +149,10 @@ canonical 用於階段 0 的人工檢查點 1，以及 M4 正面同角度的輔�
 
 ## 6. manifest.csv 欄位
 
-`image_id, shot_item, group, model, reference, seed, similarity, head_yaw, head_pitch,
+`image_id, shot_item, outfit, group, model, reference, seed, similarity, anchor_similarity, head_yaw, head_pitch,
 est_age, blur, face_size, scene_score, status, reject_reason, created_at`
+
+- `similarity`：ArcFace 對 Ref1（篩選用）；`anchor_similarity`：對身份錨點（Ref1、Ref2 平均），M2 起只作記錄，M4 換算錨點版門檻
 
 `status` 只有 `selected` / `rejected` / `pending`。
 
