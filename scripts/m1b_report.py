@@ -17,6 +17,9 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
+from PIL import Image
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from m1_common import add_config_arg, load_config, read_json, run_dir, write_json  # noqa: E402
 
@@ -44,17 +47,25 @@ def repro(cfg, rd):
                 out["images"][img] = {"same": None, "missing": [str(p) for p in (pa, pb) if not p.exists()]}
                 continue
             ha, hb = sha256(pa), sha256(pb)
-            out["images"][img] = {"same": ha == hb, "m1b_sha256": ha, "m1_sha256": hb}
+            # SHA-256 含 PNG 檔頭裡 ComfyUI 寫入的 prompt（輸出前綴 m1／m1b 不同），所以另外比對像素
+            pixels = bool(np.array_equal(np.asarray(Image.open(pa).convert("RGB")),
+                                         np.asarray(Image.open(pb).convert("RGB"))))
+            out["images"][img] = {"same": ha == hb, "pixels_same": pixels, "m1b_sha256": ha, "m1_sha256": hb}
     out["summary"] = {"upsampled_same": sum(v["same"] for v in out["upsampled"].values()),
                       "upsampled_total": len(out["upsampled"]),
                       "images_same": sum(v["same"] is True for v in out["images"].values()),
+                      "images_pixels_same": sum(v.get("pixels_same") is True for v in out["images"].values()),
                       "images_total": len(out["images"])}
     write_json(rd / "eval" / "repro_check.json", out)
     s = out["summary"]
-    print(f"擴寫文字相同：{s['upsampled_same']}/{s['upsampled_total']}；圖片 SHA-256 相同：{s['images_same']}/{s['images_total']}")
-    for k, v in {**out["upsampled"], **out["images"]}.items():
+    print(f"擴寫文字相同：{s['upsampled_same']}/{s['upsampled_total']}；圖片 SHA-256 相同：{s['images_same']}/{s['images_total']}；"
+          f"像素相同：{s['images_pixels_same']}/{s['images_total']}")
+    for k, v in out["upsampled"].items():
         if v["same"] is not True:
-            print(f"  不同或缺少：{k} {v}")
+            print(f"  擴寫不同：{k} {v}")
+    for k, v in out["images"].items():
+        if v.get("pixels_same") is not True:
+            print(f"  像素不同或缺少：{k} {v}")
     return out
 
 
@@ -109,6 +120,19 @@ def report(cfg, rd):
                               "pass_rate": rate(len(passed), len(kept)), "passed_yes": p_yes,
                               "precision": rate(p_yes, len(passed)),
                               "yes_per_100_generated": round(100 * p_yes / len(cls_rows), 1) if cls_rows else None}}
+            # 參考（不影響判定）：連姿勢相同的旗標圖也排除後的「是」比例與相似度
+            nf = [r for r in kept if not r["possible_ref_copy"]]
+            nf_ok = [r["sim_ref1"] for r in nf if r["angle_ok"] is True]
+            cr["classes"][cls]["excl_same_pose_flag_info"] = {
+                "excluded": [r["image_id"] for r in kept if r["possible_ref_copy"]],
+                "images": len(nf), "yes": sum(lab(r) == "yes" for r in nf),
+                "yes_rate": rate(sum(lab(r) == "yes" for r in nf), len(nf)),
+                "decision_sim": round(sum(nf_ok) / len(nf_ok), 4) if nf_ok else None, "angle_ok": len(nf_ok)}
+        gen = [json.loads(x) for x in (rd / "plan" / "generation.jsonl").read_text(encoding="utf-8").splitlines() if x]
+        gen = [g for g in gen if g["condition"] == c]
+        cr["seconds_per_image"] = {"wall": round(sum(g["wall_seconds"] for g in gen) / len(gen), 1) if gen else None,
+                                   "exec": round(sum(g["exec_seconds"] for g in gen) / len(gen), 1) if gen else None,
+                                   "images": len(gen)}
         res["conditions"][c] = cr
 
     # M1 對同一批 B 組圖的舊標記（題目 12 已改寫，不比較）
@@ -155,6 +179,12 @@ def report(cfg, rd):
                   f" 不確定 {x['unsure']}  相似度 {x['decision_sim']}（angle_ok {x['angle_ok']}）"
                   f" | 門檻 {t['value']}：通過 {t['passed']}（{t['pass_rate']}）精確率 {t['precision']}"
                   f" 每 100 張得「是」{t['yes_per_100_generated']}")
+            e = x["excl_same_pose_flag_info"]
+            if e["excluded"]:
+                print(f"     （參考）排除姿勢相同旗標 {e['excluded']}：是 {e['yes']}/{e['images']}（{e['yes_rate']}）"
+                      f" 相似度 {e['decision_sim']}（angle_ok {e['angle_ok']}）")
+        sp = cr["seconds_per_image"]
+        print(f"   每張平均：{sp['wall']} 秒（ComfyUI 執行 {sp['exec']} 秒，{sp['images']} 張）")
     m = res["m1_labels_for_B"]
     print(f"B 組與 M1 舊標記相同：{m['same']}/{m['total']}")
     print(f"判定：{diffs} → {verdict}")
