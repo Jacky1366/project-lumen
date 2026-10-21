@@ -100,6 +100,13 @@ L:\LumenData\
 - 啟動 ComfyUI 一律用 `scripts\start_comfy.ps1`
 - 長時間生成與訓練一律以獨立程序執行（`Start-Process`，log 寫到該 run 的 `logs\`），不用 Claude Code 的背景工作；
   FLUX.2 生成時系統 RAM 約 28～29GB，會觸發 Claude Code 的記憶體保護而被結束
+- AI Toolkit 有本地修改：`patches\ai-toolkit-flux3-pad-position.patch`（補齊 token 的位置編號固定為 1，與 ComfyUI 相同；
+  修改前 commit `04733873`）。更新 AI Toolkit 後必須重新套用，並執行 `scripts\lumen\check_text_cond.py` 驗證；
+  階段 5 開訓前自動比對，不通過不訓練（見 `docs/m2-plan.md` 第 13 節）
+- 訓練專用 `MODELS_PATH` = `L:\LumenData\models\aitk`；權重路徑直接指定、HF 離線，開訓 log 必須確認載入 Base
+- 訓練前檢查（**暫定**，2026-10-21 依 smoke002 實測訂定，M6 再調整）：可用 VRAM ≥ 10500 MiB、可用 RAM ≥ 20480 MiB，
+  不足就不訓練（`pipeline.yaml` 的 `training.preflight`）。smoke002 實測：每步 73.5 秒、VRAM 峰值 11976 MiB、
+  RAM 峰值 32587 MiB（兩者都接近上限）；量化、分層卸載、雲端等調整留到 M6 比較
 
 ## 4. 硬性規則
 

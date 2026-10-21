@@ -4,7 +4,8 @@
 #     -RedirectStandardOutput <run>\logs\stage6.out.log -RedirectStandardError <run>\logs\stage6.err.log -WindowStyle Hidden
 param(
     [Parameter(Mandatory = $true)][string]$Run,
-    [string]$Character = 'luna'
+    [string]$Character = 'luna',
+    [string]$Scale = 'smoke'
 )
 $ErrorActionPreference = 'Stop'
 Set-Location C:\Lumen\app
@@ -14,9 +15,9 @@ Start-Process powershell -ArgumentList '-ExecutionPolicy', 'Bypass', '-File', 'C
 $ready = $false
 for ($i = 0; $i -lt 150; $i++) { try { Invoke-RestMethod http://127.0.0.1:8188/system_stats -TimeoutSec 2 | Out-Null; $ready = $true; break } catch { Start-Sleep 2 } }
 if (-not $ready) { Write-Output 'ComfyUI 未啟動'; exit 1 }
-& C:\Lumen\envs\comfy\Scripts\python.exe -X utf8 $stage generate --character $Character --run $Run
+& C:\Lumen\envs\comfy\Scripts\python.exe -X utf8 $stage generate --character $Character --run $Run --scale $Scale
 $rc = $LASTEXITCODE
 & powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\stop_comfy.ps1 | Select-Object -First 4
 if ($rc) { exit $rc }
-& C:\Lumen\envs\qc\Scripts\python.exe -X utf8 $stage score --character $Character --run $Run
+& C:\Lumen\envs\qc\Scripts\python.exe -X utf8 $stage score --character $Character --run $Run --scale $Scale
 exit $LASTEXITCODE

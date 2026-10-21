@@ -4,7 +4,7 @@
 - prepare（任一環境）：依 pipeline.yaml 的 training 產生 AI Toolkit 設定 → lora\\train_config.yaml，
   並在 lora\\train_meta.json 記錄 Git commit 與實際使用的訓練設定（smoke002 等舊 run 的快照沒有訓練設定，
   不改原快照，另存在這裡）
-- train（train 環境）：確認 ComfyUI 已關閉、檢查 VRAM／RAM → 以 aitk_launch.py 啟動 AI Toolkit（log 寫到
+- train（train 環境）：確認 ComfyUI 已關閉、檢查 VRAM／RAM（training.preflight，暫定）→ 以 aitk_launch.py 啟動 AI Toolkit（log 寫到
   lora\\train.log）→ 從 log 確認實際載入的 DiT 是 training.model_file（不是就停止）→ 步數、秒數、loss、
   VRAM／RAM 峰值 → eval\\stage5.json
 - 權重檔路徑全部直接指定（model_kwargs 的 model_path、config_path、ae_path），HF 離線，不會另外下載
@@ -24,7 +24,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (add_common_args, git_info, load, mark_done, now_iso, preflight,  # noqa: E402
+from common import (_preflight, add_common_args, git_info, load, mark_done, now_iso,  # noqa: E402
                     read_json, require_done, run_dir, write_json)
 
 LAUNCHER = Path(__file__).resolve().parent / "aitk_launch.py"
@@ -116,7 +116,7 @@ def do_train(char, pipe, rd, args):
     compare = read_json(rd / "eval" / "text_cond" / "compare_after.json", None)
     if not compare or not compare.get("passed"):
         sys.exit("文字條件比對未通過或未執行；不訓練")
-    preflight(pipe)
+    _preflight(tc["preflight"])  # 訓練專用門檻（暫定）；不足就停止，不訓練
     env = {**os.environ, "MODELS_PATH": tc["models_path"], "HF_HUB_OFFLINE": "1", "PYTHONUNBUFFERED": "1",
            "PYTHONIOENCODING": "utf-8"}
     log_path = rd / "lora" / "train.log"

@@ -22,8 +22,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (add_common_args, load, mark_done, now_iso, read_json, read_jsonl, require_done,  # noqa: E402
-                    run_dir, write_json, write_manifest)
+from common import (EXIT_NO_SELECTION, add_common_args, load, mark_done, now_iso, read_json, read_jsonl,  # noqa: E402
+                    require_done, run_dir, write_json, write_manifest)
 from scoring import ClipScorer, FaceScorer  # noqa: E402
 
 
@@ -208,7 +208,8 @@ def main():
     out["quota_filled"] = all(v["missing"] == 0 for v in out["quota"].values())
     if out["selected"] == 0:
         write_json(rd / "eval" / "stage3.json", out)
-        sys.exit("品質關卡入選 0 張，停止（不放寬標準）")
+        print("品質關卡入選 0 張，停止（不放寬標準）", file=sys.stderr)
+        sys.exit(EXIT_NO_SELECTION)
     mark_done(rd, "stage3", out)
     print(f"階段 3 完成：入選 {out['selected']}／{out['images']}；配額 {out['quota']}；淘汰原因 {out['failed_checks']}")
     if not out["quota_filled"]:

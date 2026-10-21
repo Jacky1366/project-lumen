@@ -1,0 +1,46 @@
+﻿# 一個指令跑完階段 0～7（scripts\lumen\run_pipeline.py）。
+# 本腳本會以 Start-Process 另開獨立程序執行（隱藏視窗），輸出寫到該 run 的 logs\pipeline_<時間>.out.log／.err.log，
+# 啟動後立刻返回並印出 log 路徑；用 Get-Content <log> -Wait 查看進度。
+# 用法：
+#   powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\run_pipeline.ps1 -Run 20261021_smoke003 -Seed 20261023
+#   ... -DryRun     只列出各階段會跳過或執行
+#   ... -Force      全部重跑；-From 5 從階段 5 起重跑
+param(
+    [Parameter(Mandatory = $true)][string]$Run,
+    [string]$Character = 'luna',
+    [string]$Scale = 'smoke',
+    [string]$Seed = '',
+    [string]$From = '',
+    [switch]$Force,
+    [switch]$DryRun,
+    [switch]$Inner   # 內部使用：已在獨立程序中
+)
+$ErrorActionPreference = 'Stop'
+$logs = "L:\LumenData\characters\$Character\runs\$Run\logs"
+
+if (-not $Inner) {
+    if (-not (Test-Path 'L:\LumenData')) { throw 'L:\LumenData 不存在，請確認 USB 已接上且代號為 L:' }
+    New-Item -ItemType Directory -Force $logs | Out-Null
+    $a = @('-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath, '-Run', $Run, '-Character', $Character, '-Scale', $Scale, '-Inner')
+    if ($Seed) { $a += @('-Seed', $Seed) }
+    if ($From) { $a += @('-From', $From) }
+    if ($Force) { $a += '-Force' }
+    if ($DryRun) { $a += '-DryRun' }
+    $out = "$logs\pipeline_$(Get-Date -Format yyyyMMdd_HHmmss)"
+    $p = Start-Process powershell -ArgumentList $a -RedirectStandardOutput "$out.out.log" `
+        -RedirectStandardError "$out.err.log" -WindowStyle Hidden -PassThru
+    Write-Output "已啟動 run_pipeline（PID $($p.Id)）；進度：Get-Content $out.out.log -Wait"
+    exit 0
+}
+
+Set-Location C:\Lumen\app
+. "$PSScriptRoot\load_env.ps1"
+$env:TMP = 'C:\Lumen\tmp'; $env:TEMP = 'C:\Lumen\tmp'
+$py = 'C:\Lumen\envs\qc\Scripts\python.exe'
+$a = @('-X', 'utf8', 'scripts\lumen\run_pipeline.py', '--character', $Character, '--run', $Run, '--scale', $Scale)
+if ($Seed) { $a += @('--seed', $Seed) }
+if ($From) { $a += @('--from', $From) }
+if ($Force) { $a += '--force' }
+if ($DryRun) { $a += '--dry-run' }
+& $py @a
+exit $LASTEXITCODE

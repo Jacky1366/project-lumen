@@ -158,12 +158,99 @@ def run_seed(rd, character):
     return _load_yaml(rd / f"{character}.yaml")["shot_plan"]["seed"]
 
 
+EXIT_NO_SELECTION = 3  # 階段 3 入選 0 張（run_pipeline 依此決定補圖或停止）
+PATCH_FILE = APP_DIR / "patches" / "ai-toolkit-flux3-pad-position.patch"
+
+
+def _repo_file(key):
+    return APP_DIR / _load_yaml(PIPELINE_CONFIG)[key]
+
+
+def stage_inputs(rd, stage):
+    """各階段的輸入檔（m2-plan §9）：本 run 的設定快照、該階段讀的共用設定檔、上游階段的輸出。
+    程式碼不列入：改了程式要重跑時用 run_pipeline.py 的 --force／--from。"""
+    character = rd.parent.parent.name
+    snap = [rd / f"{character}.yaml", rd / "pipeline.yaml"]
+    tpl = _repo_file("instruction_templates_file")
+    dataset = sorted((rd / "dataset").glob("*.png")) + sorted((rd / "dataset").glob("*.txt"))
+    if stage == "stage0":
+        refs = _load_yaml(snap[0])["references"] if snap[0].exists() else None
+        extra = ([Path(refs["dir"]) / r for r in refs["generation_references"] + [refs["canonical"]]]
+                 if refs else [])
+    else:
+        extra = {
+            "stage1": [tpl, rd / "eval" / "stage0.json"],
+            "stage2": [rd / "plan" / "shot_list.json", rd / "eval" / "stage0.json"],
+            "stage3": [rd / "plan" / "generation.jsonl", rd / "eval" / "stage0.json"],
+            "stage4": [tpl, rd / "plan" / "shot_list.json", rd / "eval" / "gate_scores.json"],
+            "stage5": [PATCH_FILE, rd / "eval" / "stage4.json", *dataset],
+            "stage6": [tpl, _repo_file("test_prompts_file"), rd / "eval" / "stage5.json",
+                       *[p for p in dataset if p.suffix == ".png"]],
+            "stage7": [rd / "eval" / "stage3.json", rd / "eval" / "stage6.json"],
+        }[stage]
+    return snap + extra
+
+
+def input_hashes(rd, stage):
+    """{檔名: SHA-256}；run 資料夾內用相對路徑，其他用絕對路徑；不存在的檔記為 missing。"""
+    out = {}
+    for p in stage_inputs(rd, stage):
+        p = Path(p)
+        try:
+            key = p.relative_to(rd).as_posix()
+        except ValueError:
+            key = str(p)
+        out[key] = sha256(p) if p.exists() else "missing"
+    return out
+
+
+def combined_hash(hashes):
+    return hashlib.sha256("\n".join(f"{k}={v}" for k, v in sorted(hashes.items())).encode()).hexdigest()
+
+
+def stage_status(rd, stage):
+    """回傳 (狀態, 有變動的輸入)；狀態：not_done／no_hash（雜湊功能加入前完成）／changed／unchanged。"""
+    rec = read_json(rd / "state.json", {}).get(stage)
+    if not rec:
+        return "not_done", []
+    if "input_hashes" not in rec:
+        return "no_hash", []
+    now = input_hashes(rd, stage)
+    changed = sorted(k for k in set(now) | set(rec["input_hashes"]) if now.get(k) != rec["input_hashes"].get(k))
+    return ("changed" if changed else "unchanged"), changed
+
+
+def record_input_hash(rd, stage, note=None):
+    """在 state.json 記錄該階段目前的輸入雜湊（mark_done 呼叫；run_pipeline 對舊 run 補記時加 note）。"""
+    st = read_json(rd / "state.json", {})
+    h = input_hashes(rd, stage)
+    st[stage].update({"input_hash": combined_hash(h), "input_hashes": h})
+    if note:
+        st[stage]["hash_note"] = note
+    write_json(rd / "state.json", st)
+
+
 def mark_done(rd, stage, summary):
-    """階段完成：寫 eval\\<stage>.json 摘要並在 state.json 記錄。"""
+    """階段完成：寫 eval\\<stage>.json 摘要，並在 state.json 記錄完成時間與輸入雜湊。"""
     write_json(rd / "eval" / f"{stage}.json", summary)
     st = read_json(rd / "state.json", {})
     st[stage] = {"done_at": now_iso()}
     write_json(rd / "state.json", st)
+    record_input_hash(rd, stage)
+
+
+def snapshot_diff(rd, character):
+    """目前 repo 的設定檔與本 run 快照不同的檔名（角色設定先套上本 run 的種子再比對）。"""
+    diff = []
+    char_dst = rd / f"{character}.yaml"
+    if char_dst.exists():
+        text = _with_seed(character_config_path(character).read_text(encoding="utf-8"), run_seed(rd, character))
+        if char_dst.read_text(encoding="utf-8") != text:
+            diff.append(char_dst.name)
+    pipe_dst = rd / "pipeline.yaml"
+    if pipe_dst.exists() and pipe_dst.read_text(encoding="utf-8") != PIPELINE_CONFIG.read_text(encoding="utf-8"):
+        diff.append(pipe_dst.name)
+    return diff
 
 
 def require_done(rd, stage):

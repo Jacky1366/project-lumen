@@ -102,7 +102,12 @@ training:
   lora_name_template: "lumen_{character}_{run}"
   monitor_interval: 2          # 秒；VRAM／RAM 取樣
   timeout: 7200                # 秒
-  # 訓練前的 VRAM／RAM 門檻：冒煙實測後再訂（Jacky 決定 6）；暫用 preflight 的值
+  # 訓練前的 VRAM／RAM 檢查（可用量；不足就不訓練）。暫定（2026-10-21 Jacky 依 smoke002 實測訂定）：
+  # 訓練峰值 VRAM 11976 MiB、RAM 32587 MiB（開訓前可用 VRAM 10967、RAM 20552）；M6 再調整
+  preflight:
+    status: provisional
+    min_free_vram_mib: 10500
+    min_free_ram_mib: 20480
   smoke:                       # docs/m2-plan.md 第 6 節
     rank: 8
     alpha: 8
@@ -129,3 +134,8 @@ evaluation:
 # 階段 7 迭代判斷（scripts\lumen\s7_iterate.py；M2 只做判斷）
 iteration:
   weak_angle_extra: {smoke: 1, full: 5}   # 最弱角度另外建議補的張數
+
+# run 總報告（scripts\lumen\run_report.py → <run>\eval\run_report.html）
+report:
+  thumb_width: 180             # 縮圖寬度（px；直接引用原圖，不另存縮圖）
+  max_thumbs_per_section: 60   # 每段最多顯示幾張（超過的只列在表格）
