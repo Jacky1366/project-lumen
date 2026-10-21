@@ -1,0 +1,20 @@
+diff --git a/extensions_built_in/diffusion_models/flux3/src/text_encoder.py b/extensions_built_in/diffusion_models/flux3/src/text_encoder.py
+index 100e4bb..68ef125 100644
+--- a/extensions_built_in/diffusion_models/flux3/src/text_encoder.py
++++ b/extensions_built_in/diffusion_models/flux3/src/text_encoder.py
+@@ -139,9 +139,15 @@ def encode_flux3_prompt(
+     input_ids = torch.cat(input_ids_list, dim=0).to(text_encoder.device)
+     attention_mask = torch.cat(attn_list, dim=0).to(text_encoder.device)
+ 
++    # Lumen patch: pad tokens at rope position 1, as transformers 4.57 (the
++    # reference pin) and ComfyUI's Flux3Qwen3VL do; transformers 5.x gives
++    # text-only input 0..L-1, so pad context would differ from inference
++    position_ids = (attention_mask.long().cumsum(-1) - 1).masked_fill(attention_mask == 0, 1)
++
+     out = text_encoder(
+         input_ids=input_ids,
+         attention_mask=attention_mask,
++        position_ids=position_ids,
+         output_hidden_states=True,
+         use_cache=False,
+     )

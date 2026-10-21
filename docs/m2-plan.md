@@ -135,3 +135,25 @@
 - 回眸題的 Ref1 姿勢例外會讓接近照抄的圖入選（smoke002 B002：相似度 0.873、Δyaw 0.5°），M3 需評估
 - 估計年齡：兩次冒煙 6 張約 30～35 歲、平均約 32，參考臉 24
 - 場景與光線：luna.yaml 加入 lighting_by_scene，拍攝計畫依場景抽光線（只影響之後的 run；smoke002 不重跑）
+
+## 13. AI Toolkit 修改：補齊 token 的位置編號（2026-10-21 Jacky 決定）
+
+- 原因：訓練環境的 transformers 5.5.3 對純文字輸入把補齊 token 的位置編號排成 0..L-1；
+  ComfyUI（`Flux3Qwen3VL`）與參考實作固定用的 transformers 4.57 把補齊 token 放在位置 1。
+  token ID、對話模板、補齊方式（右側、80 的倍數、151643）兩邊一致，但補齊 token 的輸出向量不同，
+  DiT 會讀到這些補齊 token，訓練與生成的文字條件因此不一致
+- 修改：`extensions_built_in\diffusion_models\flux3\src\text_encoder.py` 的 `encode_flux3_prompt` 傳入
+  `position_ids = (mask.cumsum(-1) - 1).masked_fill(mask == 0, 1)`（與 ComfyUI 相同）；
+  訓練與取樣的文字編碼都經過這個函式
+- 修改前的 AI Toolkit commit：`04733873cf1da8060fce01316ec45daedbd4a918`
+- patch 檔：`patches\ai-toolkit-flux3-pad-position.patch`
+  （套用：`git -C C:\Lumen\ai-toolkit apply C:\Lumen\app\patches\ai-toolkit-flux3-pad-position.patch`）
+- **更新 AI Toolkit 後必須重新套用 patch，並重新執行 `scripts\lumen\check_text_cond.py` 驗證**；
+  階段 5 開訓前會自動執行比對，不通過就不訓練
+- 驗證（smoke002；ComfyUI int8 對 AI Toolkit bf16，逐 token cosine 平均）：
+
+  | 句子 | position_ids 修改前／後 | 真正文字 token 修改前／後 | 補齊 token 修改前／後 |
+  |---|---|---|---|
+  | B002（52＋28 補齊） | 不同／相同 | 0.9998／0.9998 | 0.6875／0.9998 |
+  | P1（43＋37 補齊） | 不同／相同 | 0.9998／0.9998 | 0.7804／0.9991 |
+  | P2（46＋34 補齊） | 不同／相同 | 0.9999／0.9999 | 0.7066／0.9995 |
