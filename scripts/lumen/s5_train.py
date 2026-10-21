@@ -88,16 +88,21 @@ def comfy_running(pipe):
         return False
 
 
-def parse_log(text, tc):
+def parse_log(text, tc, steps_target):
+    """log 的進度列（tqdm，以 \r 分隔）：「N/總步數 [...loss: x]」；同一步會重複出現，取每步最後一次的 loss。"""
     opened = sorted(set(re.findall(r"\[lumen\] safetensors: (.+)", text)))
-    losses = [float(x) for x in re.findall(r"loss:\s*([0-9.]+(?:e[-+]?\d+)?)", text)]
-    steps = [int(x) for x in re.findall(r"(\d+)/\d+\s*\[", text)]
+    by_step = {}
+    for step, loss in re.findall(rf"(\d+)/{steps_target} \[[^\]]*?loss: ([0-9.]+(?:e[-+]?\d+)?)\]", text):
+        by_step[int(step)] = float(loss)
+    losses = [by_step[k] for k in sorted(by_step) if k > 0]
+    steps = sorted(by_step)
     model = os.path.normcase(os.path.abspath(tc["model_file"]))
     dit_files = [p for p in opened if "diffusion_models" in p.lower()]
     return {"opened_weights": opened, "dit_files": dit_files,
             "base_loaded": any(os.path.normcase(os.path.abspath(p.strip())) == model for p in dit_files),
             "other_dit_loaded": [p for p in dit_files if os.path.normcase(os.path.abspath(p.strip())) != model],
-            "losses": losses, "last_step_seen": max(steps) if steps else None}
+            "losses": losses, "loss_by_step": {k: by_step[k] for k in sorted(by_step) if k > 0},
+            "last_step_seen": max(steps) if steps else None}
 
 
 def do_train(char, pipe, rd, args):
@@ -131,14 +136,16 @@ def do_train(char, pipe, rd, args):
     seconds = round(time.perf_counter() - t0, 1)
     sampler.stop()
     text = log_path.read_text(encoding="utf-8", errors="replace")
-    parsed = parse_log(text, tc)
+    s = tc[meta["scale"]]
+    parsed = parse_log(text, tc, s["steps"])
     name = meta["lora_name"]
     loras = sorted(str(p) for p in (rd / "lora" / name).glob("*.safetensors")) if (rd / "lora" / name).exists() else []
-    s = tc[meta["scale"]]
     out = {"finished_at": now_iso(), "return_code": rc, "seconds": seconds, "steps_target": s["steps"],
            "last_step_seen": parsed["last_step_seen"], "loss_first": parsed["losses"][0] if parsed["losses"] else None,
            "loss_last": parsed["losses"][-1] if parsed["losses"] else None,
            "loss_min": min(parsed["losses"]) if parsed["losses"] else None, "loss_count": len(parsed["losses"]),
+           "loss_by_step": parsed["loss_by_step"],
+           "seconds_per_step": round(seconds / parsed["last_step_seen"], 1) if parsed["last_step_seen"] else None,
            "vram_peak_mib": sampler.peak, "ram_peak_mib": sampler.ram_peak, "ram_baseline_mib": ram_baseline,
            "base_loaded": parsed["base_loaded"], "dit_files_opened": parsed["dit_files"],
            "weights_opened": parsed["opened_weights"], "lora_files": loras, "log": str(log_path),
@@ -146,6 +153,8 @@ def do_train(char, pipe, rd, args):
            "dataset_images": len(list((rd / "dataset").glob("*.png"))),
            "text_cond_check": str(rd / "eval" / "text_cond" / "compare_after.json")}
     problems = []
+    if parsed["last_step_seen"] != s["steps"]:
+        problems.append(f"完成步數 {parsed['last_step_seen']}，目標 {s['steps']}")
     if rc != 0:
         problems.append(f"AI Toolkit 結束代碼 {rc}")
     if not parsed["base_loaded"] or parsed["other_dit_loaded"]:
@@ -163,15 +172,33 @@ def do_train(char, pipe, rd, args):
     print("階段 5 完成")
 
 
+def do_reparse(char, pipe, rd, args):
+    """只重新解析 lora\train.log（不重新訓練），更新 stage5.json 的步數與 loss 欄位。"""
+    tc = pipe["training"]
+    meta = read_json(rd / "lora" / "train_meta.json", None)
+    out = read_json(rd / "eval" / "stage5.json", None)
+    s = tc[meta["scale"]]
+    parsed = parse_log((rd / "lora" / "train.log").read_text(encoding="utf-8", errors="replace"), tc, s["steps"])
+    out.update({"last_step_seen": parsed["last_step_seen"], "loss_first": parsed["losses"][0],
+                "loss_last": parsed["losses"][-1], "loss_min": min(parsed["losses"]),
+                "loss_count": len(parsed["losses"]), "loss_by_step": parsed["loss_by_step"],
+                "seconds_per_step": round(out["seconds"] / parsed["last_step_seen"], 1),
+                "reparsed_at": now_iso()})
+    if parsed["last_step_seen"] != s["steps"]:
+        sys.exit(f"完成步數 {parsed['last_step_seen']}，目標 {s['steps']}")
+    mark_done(rd, "stage5", out)
+    print(f"步數 {out['last_step_seen']}，loss {out['loss_first']} → {out['loss_last']}（最低 {out['loss_min']}）")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["prepare", "train"])
+    ap.add_argument("mode", choices=["prepare", "train", "reparse"])
     add_common_args(ap)
     ap.add_argument("--scale", default="smoke")
     args = ap.parse_args()
     char, pipe = load(args.character)
     rd = run_dir(pipe, args.character, args.run)
-    {"prepare": do_prepare, "train": do_train}[args.mode](char, pipe, rd, args)
+    {"prepare": do_prepare, "train": do_train, "reparse": do_reparse}[args.mode](char, pipe, rd, args)
 
 
 if __name__ == "__main__":

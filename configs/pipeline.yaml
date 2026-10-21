@@ -118,3 +118,14 @@ training:
     cache_latents_to_disk: true
     low_vram: true
     save_dtype: bf16
+
+# 階段 6 評估（scripts\lumen\s6_eval.py）：固定測試 prompt、不掛參考圖、同 seed 產生不掛 LoRA 的對照
+evaluation:
+  seed: 20261021
+  lora_strength: 1.0
+  comfy_loras_dir: L:\LumenData\models\loras     # ComfyUI 的 loras（extra_model_paths.yaml）；LoRA 複製到這裡
+  lora_subdir: lumen
+
+# 階段 7 迭代判斷（scripts\lumen\s7_iterate.py；M2 只做判斷）
+iteration:
+  weak_angle_extra: {smoke: 1, full: 5}   # 最弱角度另外建議補的張數
