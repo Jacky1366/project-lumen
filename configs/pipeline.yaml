@@ -131,7 +131,10 @@ training:
     batch_size: 1
     lr: 0.0001
     optimizer: adamw8bit
-    qtype: uint8               # DiT 量化（純 PyTorch，不需 triton）；文字編碼器維持 bf16（與 check_text_cond 驗證的相同）
+    # DiT 量化：convrot8（int8 權重＋activation，torch._int_mm；沒有 triton 時走 torch 路徑）。
+    # 2026-10-22 Jacky 依 M4 加速測試改用（T1：每步 2.52 秒、VRAM 9325、RAM 26646 MiB、不溢出；uint8 為 59.4 秒且溢出，
+    # docs/m3-pilot-results.md 第 4 節）。v0 的訓練設定（M4）同樣用 convrot8。文字編碼器維持 bf16（與 check_text_cond 驗證的相同）
+    qtype: convrot8
     caption_dropout_rate: 0.05
     gradient_checkpointing: true
     cache_text_embeddings: true

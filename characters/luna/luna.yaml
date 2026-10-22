@@ -190,21 +190,22 @@ shot_plan:
   outfit_selection: by_scene        # 服裝只從該場景的清單選
   outfit_balance: roughly_even      # 每種服裝出現次數大致平均
   seed: 20261021                    # 預設值；run 快照記錄實際使用的值
-  # 候選倍數（暫定，M3 v0；docs/m3-plan.md B.1 的「不受名額限制的通過率」取倒數）：
-  # 每個（組、角度）生成 ceil(目標張數 × 倍數) 張候選；補圖時對缺額同樣放大。只用於 oversample: true 的規模
+  # 候選倍數（暫定）：每個（組、角度）生成 ceil(目標張數 × 倍數) 張候選；補圖時對缺額同樣放大。只用於 oversample: true 的規模
+  # 2026-10-22 依 M1 B、m3a、v0 冒煙、試點合併的通過率（目前的 v0 品質關卡規則）重算 = 1／通過率，無條件進位到 0.1
+  # （試點用的舊值：正面 3.3、3/4 朝左 2.3、3/4 朝右 1.5、低頭 2.0、側臉 1.7，docs/m3-plan.md B.1）
   oversample_by_angle:
     status: provisional
-    front: 3.3                 # 通過率 30%（6/20）
-    three-quarter left: 2.3    # 43%（3/7；姿勢例外照抄圖淘汰）
-    three-quarter right: 1.5   # 名額內 100%（6/6 都是姿勢照抄，受 copy_quota 限制）
-    looking down: 2.0          # 50%（3/6）
-    profile: 1.7               # 側臉朝左 60%（3/5）
+    front: 2.3                 # 通過率 43%（20/46）
+    three-quarter left: 1.8    # 57%（12/21；姿勢例外照抄圖淘汰）
+    three-quarter right: 1.0   # 含姿勢照抄 100%（11/11；正式名額 4 = 目標 4）；不含照抄 27%（3/11）
+    looking down: 1.7          # 60%（6/10）
+    profile: 2.6               # 側臉朝左 38%（5/13）；補圖上限到了仍不足就接受缺額（Jacky 2026-10-22）
 
 # ---- 7. 配額與執行 ----
 # A 錨點臉（鎖定核心身份）、B 角度擴展、C 生活場景（打破自拍構圖）、D 表情氣質（docs/project-plan.md 的分組表）
 # M3 v0（Jacky 2026-10-21，docs/m3-plan.md B.2、E 節）：角度限於參考圖編輯做得到的；各組比例照 quotas
 quotas: {A: 0.6, B: 0.2, C: 0.15, D: 0.05}
-dataset_size: 40       # v0 正式目標（配額表 38 張，A 組缺的 2 張試點後再補）
+dataset_size: 40       # v0 正式目標（A 組缺的 2 張補在正面，Jacky 2026-10-22）
 max_iterations: 3
 
 # 各組可用的值（docs/m2-plan.md 第 3 節；未列出的層 = 該層全部的值）
@@ -241,9 +242,9 @@ scales:
       C: {front: 2, three-quarter left: 2}
       D: {front: 1}
     oversample: true
-  full:    # 正式 38 張：正面 14、3/4 朝左 12、3/4 朝右 4、低頭 5、側臉朝左 3（名額 floor(0.10 × 40) = 4）
+  full:    # 正式 40 張：正面 16、3/4 朝左 12、3/4 朝右 4、低頭 5、側臉朝左 3（名額 floor(0.10 × 40) = 4）
     groups:
-      A: {front: 9, three-quarter left: 9, three-quarter right: 4}
+      A: {front: 11, three-quarter left: 9, three-quarter right: 4}
       B: {looking down: 5, profile: 3}
       C: {front: 3, three-quarter left: 3}
       D: {front: 2}

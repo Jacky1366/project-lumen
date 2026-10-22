@@ -5,7 +5,8 @@
 整批決定（只對本輪新評分的圖；已入選的圖不因後來的圖被換掉）：
   1. 姿勢例外的照抄圖（same_pose_info_only）：角度不在 copy_quota.angles → 淘汰 copy_quota
   2. 重複：整張圖 CLIP 影像向量與已保留的圖 cosine ≥ duplicate_clip_sim → 淘汰 duplicate（保留先入選／image_id 較前者）
-  3. 各組各角度的入選目標（plan\\targets.json）：先放沒有照抄旗標的圖（image_id 順序），再放 copy_quota 候選
+  3. 各組各角度的入選目標（plan\\targets.json）：先放沒有照抄旗標的圖（估計年齡低者優先，相同時 image_id），
+     再放 copy_quota 候選
      （對姿勢相同參考圖的相似度低 → |Δyaw| 大 → image_id）；名額 = floor(max_ratio × dataset_target)，
      名額用完 → 淘汰 copy_quota；目標已滿的合格圖 → status pending（over_target，留在 candidates\\，不進資料集）
 
@@ -172,7 +173,9 @@ def decide(store, clip_embs, targets, pipe):
     selected = Counter((r["group"], r["angle"]) for r in store.values() if r.get("status") == "selected")
     used = sum(1 for r in store.values() if r.get("status") == "selected" and r["pose_copy"])
     slots = cq["slots"] if cq else None
-    plain = [i for i in survivors if not store[i]["pose_copy"]]
+    # 同組同角度合格圖多於名額時，優先保留估計年齡較低的（Jacky 2026-10-22）；相同時依 image_id
+    plain = sorted((i for i in survivors if not store[i]["pose_copy"]),
+                   key=lambda i: (store[i]["face"]["age"], i))
     quota = sorted((i for i in survivors if store[i]["pose_copy"]), key=lambda i: quota_key(store[i], targets))
     log = {"slots": slots, "used_before": used, "granted": [], "denied": []}
 
