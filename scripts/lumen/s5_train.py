@@ -41,7 +41,8 @@ def build_config(tc, scale, rd, name):
         "training_folder": str(rd / "lora"),
         "device": "cuda:0",
         "network": {"type": "lora", "linear": s["rank"], "linear_alpha": s["alpha"]},
-        "save": {"dtype": s["save_dtype"], "save_every": s["steps"], "max_step_saves_to_keep": 1},
+        "save": {"dtype": s["save_dtype"], "save_every": s["save_every"],
+                 "max_step_saves_to_keep": s["max_step_saves_to_keep"]},
         "datasets": [{"folder_path": str(rd / "dataset"), "caption_ext": "txt",
                       "caption_dropout_rate": s["caption_dropout_rate"], "shuffle_tokens": False,
                       "cache_latents_to_disk": s["cache_latents_to_disk"], "resolution": [s["resolution"]],
@@ -77,6 +78,17 @@ def do_prepare(char, pipe, rd, args):
         "note": "run 快照（luna.yaml、pipeline.yaml）建立時若沒有訓練設定，以此檔為準"})
     print(f"訓練設定：{rd / 'lora' / 'train_config.yaml'}（commit {info['commit'][:7]}，"
           f"未 commit 的修改 {len(info['dirty_files'])}）")
+
+
+def checkpoints(folder, name):
+    """AI Toolkit 的 LoRA 檔：中途存檔 <name>_<步數 9 位>.safetensors、最後一次 <name>.safetensors。
+    依步數排序，最後一次放最後（階段 6 用 lora_files[-1]）。"""
+    out = []
+    for p in folder.glob("*.safetensors") if folder.exists() else []:
+        tail = p.stem[len(name):].lstrip("_")
+        out.append({"file": str(p), "step": int(tail) if tail.isdigit() else None,
+                    "mib": round(p.stat().st_size / 2**20, 1)})
+    return sorted(out, key=lambda c: (c["step"] is None, c["step"] or 0))
 
 
 def comfy_running(pipe):
@@ -139,7 +151,7 @@ def do_train(char, pipe, rd, args):
     s = tc[meta["scale"]]
     parsed = parse_log(text, tc, s["steps"])
     name = meta["lora_name"]
-    loras = sorted(str(p) for p in (rd / "lora" / name).glob("*.safetensors")) if (rd / "lora" / name).exists() else []
+    loras = checkpoints(rd / "lora" / name, name)
     out = {"finished_at": now_iso(), "return_code": rc, "seconds": seconds, "steps_target": s["steps"],
            "last_step_seen": parsed["last_step_seen"], "loss_first": parsed["losses"][0] if parsed["losses"] else None,
            "loss_last": parsed["losses"][-1] if parsed["losses"] else None,
@@ -148,7 +160,8 @@ def do_train(char, pipe, rd, args):
            "seconds_per_step": round(seconds / parsed["last_step_seen"], 1) if parsed["last_step_seen"] else None,
            "vram_peak_mib": sampler.peak, "ram_peak_mib": sampler.ram_peak, "ram_baseline_mib": ram_baseline,
            "base_loaded": parsed["base_loaded"], "dit_files_opened": parsed["dit_files"],
-           "weights_opened": parsed["opened_weights"], "lora_files": loras, "log": str(log_path),
+           "weights_opened": parsed["opened_weights"], "lora_files": [c["file"] for c in loras],
+           "checkpoints": loras, "log": str(log_path),
            "git_commit": meta["git_commit"], "train_config": str(rd / "lora" / "train_config.yaml"),
            "dataset_images": len(list((rd / "dataset").glob("*.png"))),
            "text_cond_check": str(rd / "eval" / "text_cond" / "compare_after.json")}
@@ -161,6 +174,8 @@ def do_train(char, pipe, rd, args):
         problems.append(f"載入的 DiT 不是 Base：{parsed['dit_files']}")
     if not loras:
         problems.append("沒有產生 LoRA 檔")
+    elif len(loras) != s["steps"] // s["save_every"]:
+        problems.append(f"LoRA 檔 {len(loras)} 個，應有 {s['steps'] // s['save_every']} 個（每 {s['save_every']} 步）")
     out["problems"] = problems
     print(f"訓練 {seconds}s，結束代碼 {rc}，最後步數 {parsed['last_step_seen']}，loss {out['loss_first']} → "
           f"{out['loss_last']}，VRAM 峰值 {sampler.peak} MiB，RAM 峰值 {sampler.ram_peak} MiB")

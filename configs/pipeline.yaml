@@ -116,7 +116,7 @@ training:
   forbidden_weight_dirs: [L:\LumenData\models\diffusion_models]
   lora_name_template: "lumen_{character}_{run}"
   monitor_interval: 2          # 秒；VRAM／RAM 取樣
-  timeout: 7200                # 秒
+  timeout: 14400               # 秒（v0 2000 步預估約 1.6 小時；Jacky 2026-10-22 由 7200 改為 14400）
   # 訓練前的 VRAM／RAM 檢查（可用量；不足就不訓練）。暫定（2026-10-21 Jacky 依 smoke002 實測訂定）：
   # 訓練峰值 VRAM 11976 MiB、RAM 32587 MiB（開訓前可用 VRAM 10967、RAM 20552）；M6 再調整
   preflight:
@@ -141,6 +141,25 @@ training:
     cache_latents_to_disk: true
     low_vram: true
     save_dtype: bf16
+    save_every: 20               # 每幾步存一次 LoRA（smoke：只存最後一次）
+    max_step_saves_to_keep: 1
+  v0:                          # v0 LoRA（Jacky 2026-10-22 確認；20261021_v0full001 整理後 27 張）
+    rank: 16
+    alpha: 16
+    steps: 2000
+    resolution: 768
+    batch_size: 1
+    lr: 0.0001
+    optimizer: adamw8bit
+    qtype: convrot8              # M4 加速測試 T1（同 smoke）
+    caption_dropout_rate: 0.05
+    gradient_checkpointing: true
+    cache_text_embeddings: true
+    cache_latents_to_disk: true
+    low_vram: true
+    save_dtype: bf16
+    save_every: 250              # 每 250 步存一次 checkpoint，全部保留（M5 評估比較不同 checkpoint）
+    max_step_saves_to_keep: 8
 
 # 階段 6 評估（scripts\lumen\s6_eval.py）：固定測試 prompt、不掛參考圖、同 seed 產生不掛 LoRA 的對照
 evaluation:
