@@ -172,6 +172,12 @@ scoring:
     home_living_room: a photo taken at home in a living room
     park: a photo taken in a park
   ref1_facing: frame-left
+  # m1_score.py 的摘要分組用（scores.json summary；與判定規則無關）
+  decision_classes:
+    front: [front]
+    three_quarter: [three_quarter]
+    profile: [profile]
+    down: [down]
   angle_targets:      # 同 pipeline.yaml（暫定）
     front:         {yaw_abs: [0, 15]}
     three_quarter: {yaw_abs: [20, 55]}
