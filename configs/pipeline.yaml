@@ -196,7 +196,7 @@ evaluation:
   # 判定規則（Jacky 2026-10-22 確定，docs/m5-plan.md 第 6 節；跑完不改）
   decision:
     status: fixed
-    decided: 2026-10-22
+    decided: "2026-10-22"
     auto_rank:                 # 選出進盲測的 checkpoint
       exclude_memorized_rate_above: 0.10
       primary: gate_pass_rate  # 品質關卡逐張檢查全部通過（＝自舉時會被收下）
