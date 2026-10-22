@@ -37,7 +37,12 @@ def sha256(p):
 
 def note_kind(n):
     n = (n or "").strip().lower().rstrip("?")
-    return "same" if n in ("same", "sane", "aame") else ("old" if n == "old" else ("" if not n else "other"))
+    if n in ("same", "sane", "aame"):
+        return "same"
+    if n == "old":
+        return "old"
+    # 「Ref 2」「That's Ref 2」等：盲測者認為像 Ref2（只計數，參考）
+    return "ref2" if "ref 2" in n or "ref2" in n else ("" if not n else "other")
 
 
 def check_smoke(cfg, rd):
@@ -157,8 +162,11 @@ def cond_stats(keys, imgs, gate, blind, d):
     granted = q_cand[:slots]
     labels = {k: (blind.get(k) or {}).get("label") for k in keys}
     notes = {k: note_kind((blind.get(k) or {}).get("note")) for k in keys}
-    have_blind = bool(blind) and all(labels[k] is not None for k in keys)
-    counted = [k for k in keys if k not in reliable]
+    # 未標記的圖（有備註但沒選標記等）不進分母，張數另列；不替盲測者補標記
+    have_blind = bool(blind)
+    unlabeled = [k for k in keys if labels[k] is None]
+    labeled = [k for k in keys if labels[k] is not None]
+    counted = [k for k in labeled if k not in reliable]
     s1 = [gate[k]["sims"]["ref1.png"] for k in det]
     s2 = [gate[k]["sims"]["ref2.png"] for k in det]
     return {
@@ -176,11 +184,13 @@ def cond_stats(keys, imgs, gate, blind, d):
         "blind_counted": len(counted) if have_blind else None,
         "blind_yes": sum(labels[k] == "yes" for k in counted) if have_blind else None,
         "blind_yes_rate": round(sum(labels[k] == "yes" for k in counted) / len(counted), 4) if have_blind and counted else None,
-        "blind_yes_rate_all": round(sum(labels[k] == "yes" for k in keys) / n, 4) if have_blind else None,
-        "labels": dict(Counter(labels.values())) if have_blind else None,
+        "blind_yes_rate_all": round(sum(labels[k] == "yes" for k in labeled) / len(labeled), 4) if have_blind and labeled else None,
+        "blind_unlabeled": unlabeled if have_blind else None,
+        "labels": dict(Counter(labels[k] for k in labeled)) if have_blind else None,
         "old": sum(v == "old" for v in notes.values()) if have_blind else None,
         "old_rate": round(sum(v == "old" for v in notes.values()) / n, 4) if have_blind else None,
         "same": sum(v == "same" for v in notes.values()) if have_blind else None,
+        "ref2_note": sum(v == "ref2" for v in notes.values()) if have_blind else None,
     }
 
 
@@ -237,7 +247,9 @@ def write_html(rd, cfg, out, imgs, gate, blind, ins):
                 ("盲測「是」（排除可靠照抄）", lambda s: f"{s['blind_yes_rate']}（{s['blind_yes']}/{s['blind_counted']}）"),
                 ("盲測「是」（全部圖，參考）", lambda s: s["blind_yes_rate_all"]),
                 ("標記分布", lambda s: s["labels"]),
+                ("未標記（不進分母）", lambda s: s["blind_unlabeled"]),
                 ("old 備註（比例）", lambda s: f"{s['old']}（{s['old_rate']}）"), ("same 備註", lambda s: s["same"]),
+                ("Ref 2 備註", lambda s: s["ref2_note"]),
                 ("平均估計年齡（最小～最大）", lambda s: f"{s['age_mean']}（{s['age_min']}～{s['age_max']}）"),
                 ("產出率（copy_quota 後）", lambda s: f"{s['yield']}（一般 {s['yield_pass_plain']} ＋ 3/4 朝右照抄 "
                                                      f"{s['yield_pose_copy_granted']}／名額 {s['copy_quota_slots']}）"),
