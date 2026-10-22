@@ -171,3 +171,15 @@
 5. 規則 a 的數字：死背率 > 10% 排除、盲測平手 15 個百分點、相似度平手 0.02、比不掛 LoRA 至少高 25 個百分點。
 6. 規則 b 的數字：正面「是」≥ 50%、正面角度正確 ≥ 75%、有訓練角度合計 ≥ 70%、死背 ≤ 10%。
 7. 服裝符合（CLIP）這次只記錄，不列入任何判定。
+
+## 9. Jacky 的決定（2026-10-22）
+
+- 7 項都同意，規則寫進 `pipeline.yaml` 的 `evaluation.decision`（status: fixed、decided: 2026-10-22），跑完不改。
+- 測試 prompt 修改（原提案違反 `outfit_rules.forbidden`；兩者都不在訓練標註中，維持沒看過）：
+  - E06：navy turtleneck → **a mustard yellow knit top**（高領會遮住下巴；正面正是要看下巴線條）
+  - E08：grey hoodie → **an olive bomber jacket**（兜帽可能被畫成戴上、遮住頭髮）
+- 建立測試 prompt 時自動檢查：服裝用到 forbidden（字首比對，例如 hood 也擋 hoodie）就停止；
+  seen／unseen 與 dataset\ 的標註不符也停止。
+- 最佳 checkpoint 落在 500 或 2000 時，補測鄰近的那個：先回報，等 Jacky 同意再跑。
+- 實作：多 checkpoint 評估放在新的 `scripts\lumen\eval_lora.py`（階段 6 的 `s6_eval.py` 不變，避免影響 M2 骨架的
+  run_report、s7_iterate），執行器 `scripts\run_eval_lora.ps1`。

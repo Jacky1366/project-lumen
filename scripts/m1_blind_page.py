@@ -223,8 +223,9 @@ def build(cfg, rd):
     print(f"盲測頁：{out / 'index.html'}（{len(key)} 張，其中無法偵測臉部 {sum(not i['face'] for i in items)} 張）")
 
 
-def serve(cfg, rd, open_browser=True):
-    out = rd / "eval" / "blind"
+def serve(cfg, rd, open_browser=True, folder=None):
+    """folder：提供的資料夾（預設 eval\\blind\\；LoRA 評估的盲測用 eval\\<評估組>\\blind\\）。"""
+    out = Path(folder) if folder else rd / "eval" / "blind"
     target = out / "results.json"
     if target.exists():  # 每次開啟伺服器時備份一次既有結果（自動儲存很頻繁，不逐次備份）
         shutil.copyfile(target, out / f"results_backup_{datetime.now():%Y%m%d_%H%M%S}.json")

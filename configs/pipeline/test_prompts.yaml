@@ -23,3 +23,42 @@ smoke:
     makeup: natural
     scene_text: on a beach
     lighting: golden hour
+
+# ---- v0 評估（M5，Jacky 2026-10-22 確認；docs/m5-plan.md 第 3 節）----
+# 唯讀：定案後不再修改。之後需要不同題目時新增 v1_eval 等新的 key，舊的保留（各版本 LoRA 用同一套比較）
+# angle：luna.yaml 的 angle_classes（角度檢查同品質關卡）；angle_class／pose：標註的寫法（captions.py）
+# seen：場景與服裝都出現在 v0 資料集的標註裡（組合不同）；unseen：都沒出現（建立時自動檢查，服裝不得用 forbidden）
+# 場景不在訓練清單的用 test_scenes（標註文字與 CLIP 文字）
+v0_eval:
+  - {id: E01, seen: true,  angle: front, angle_class: front, facing: null, framing: close-up,
+     outfit: a cream knit sweater, expression: soft smile, makeup: natural, scene: cafe, lighting: window light}
+  - {id: E02, seen: true,  angle: front, angle_class: front, facing: null, framing: half body,
+     outfit: a denim jacket over a striped tee, expression: calm, makeup: natural, scene: bookstore, lighting: warm indoor}
+  - {id: E03, seen: true,  angle: three-quarter right, angle_class: three_quarter, facing: frame-right, framing: half body,
+     outfit: a plaid button-up shirt, expression: soft smile, makeup: natural, scene: park, lighting: overcast}
+  - {id: E04, seen: true,  angle: profile, angle_class: profile, facing: frame-left, framing: half body,
+     outfit: a camel cardigan, expression: calm, makeup: natural, scene: home_living_room, lighting: window light}
+  - {id: E05, seen: true,  angle: looking down, angle_class: three_quarter, pose: looking down, facing: frame-left,
+     framing: half body, outfit: a black blazer with a silk blouse, expression: soft smile, makeup: natural,
+     scene: city_street, lighting: golden hour}
+  # E06：原提案 navy turtleneck 違反 forbidden（高領遮住下巴），Jacky 2026-10-22 改
+  - {id: E06, seen: false, angle: front, angle_class: front, facing: null, framing: close-up,
+     outfit: a mustard yellow knit top, expression: calm, makeup: natural, scene: art_gallery, lighting: window light}
+  - {id: E07, seen: false, angle: front, angle_class: front, facing: null, framing: half body,
+     outfit: a red floral sundress, expression: laughing, makeup: natural, scene: beach, lighting: golden hour}
+  # E08：原提案 grey hoodie 違反 forbidden（兜帽可能遮住頭髮），Jacky 2026-10-22 改
+  - {id: E08, seen: false, angle: three-quarter left, angle_class: three_quarter, facing: frame-left, framing: close-up,
+     outfit: an olive bomber jacket, expression: calm, makeup: natural, scene: train_station, lighting: overcast}
+  - {id: E09, seen: false, angle: profile, angle_class: profile, facing: frame-right, framing: half body,
+     outfit: a beige trench coat, expression: thoughtful, makeup: natural, scene: rooftop_terrace, lighting: golden hour}
+  - {id: E10, seen: false, angle: over shoulder, angle_class: three_quarter, pose: over shoulder, facing: frame-left,
+     framing: half body, outfit: a green satin blouse, expression: soft smile, makeup: natural, scene: flower_market,
+     lighting: overcast}
+
+# 訓練場景清單以外的測試場景：caption = 測試 prompt 的文字；clip = 場景符合度的 CLIP 文字（與 luna.yaml scene_prompts 同格式）
+test_scenes:
+  art_gallery:     {caption: in an art gallery,     clip: a photo taken in an art gallery}
+  beach:           {caption: on a beach,            clip: a photo taken on a beach}
+  train_station:   {caption: in a train station,    clip: a photo taken in a train station}
+  rooftop_terrace: {caption: on a rooftop terrace,  clip: a photo taken on a rooftop terrace}
+  flower_market:   {caption: in a flower market,    clip: a photo taken in a flower market}
