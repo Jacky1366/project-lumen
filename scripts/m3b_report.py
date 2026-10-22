@@ -123,6 +123,7 @@ def gate_rows(cfg, rd, imgs):
         from s3_gate import evaluate
         from scoring import ClipImageScorer, FaceScorer
         char, pipe = load_luna("luna")
+        char["thresholds"].pop("ref2_lean", None)  # m3b 的判定規則定在 ref2_lean 加入之前（2026-10-22），不套用
         scorer = FaceScorer(char, pipe)
         clip = ClipImageScorer({"clip_model_dir": pipe["scoring"]["clip"]["model_dir"],
                                 "scene_prompts": char["scene_prompts"]})

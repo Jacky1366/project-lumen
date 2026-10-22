@@ -25,8 +25,8 @@ REASONS = {"no_face": "偵測不到臉", "low_det_score": "臉部偵測分數低
            "angle_mismatch": "角度不符", "low_similarity": "相似度不足", "age_below_min": "年齡低於下限",
            "copy_flag": "照抄參考圖（可靠旗標）", "scene_mismatch": "場景不符（新，暫定）", "blur": "模糊（新，暫定）",
            "face_too_small": "臉太小（新，暫定）", "duplicate": "重複（新，暫定）",
-           "copy_quota": "copy_quota（姿勢照抄超過名額或角度不適用）"}
-NEW_CHECKS = ("scene_mismatch", "blur", "face_too_small", "duplicate")
+           "copy_quota": "copy_quota（姿勢照抄超過名額或角度不適用）", "ref2_lean": "偏 Ref2（新，暫定）"}
+NEW_CHECKS = ("scene_mismatch", "blur", "face_too_small", "duplicate", "ref2_lean")
 
 
 def caption(r, extra=""):
@@ -38,6 +38,7 @@ def caption(r, extra=""):
     pose = f"<br>姿勢照抄：{e(', '.join(r['pose_copy']))}" if r.get("pose_copy") else ""
     return (f"<b>{e(r['image_id'])}</b> {status}<br>{e(why)}<br>{e(r['angle'])}/{e(str(r['facing'] or '-'))}｜"
             f"{e(str(r.get('framing')))}<br>Ref1 {r['similarity']}（門檻 {r.get('identity_threshold')}）｜"
+            f"d {r.get('ref2_lean_d')}｜"
             f"yaw {m.get('yaw')}<br>年齡 {m.get('age')}｜場景 {e(sc['scene_top1'])}（要求 {e(r['scene'])}，"
             f"margin {sc['scene_margin']}）<br>模糊 {r['blur']}｜臉 {r['face_size']}{pose}{extra}")
 
@@ -95,7 +96,8 @@ def main():
         ["原因", "張數", "唯一原因"]))
     parts.append("<p>新的暫定門檻（pipeline.yaml gate.quality）：場景 margin &lt; "
                  f"{q.get('scene_min_margin')}｜模糊 &lt; {q.get('blur_min')}｜臉部大小 &lt; {q.get('face_size_min')}｜"
-                 f"重複 CLIP ≥ {q.get('duplicate_clip_sim')}</p>")
+                 f"重複 CLIP ≥ {q.get('duplicate_clip_sim')}｜偏 Ref2 d &gt; "
+                 f"{(s3.get('ref2_lean') or {}).get('max_d')}（luna.yaml thresholds.ref2_lean）</p>")
     for k in fc:
         hit = [r for r in rows if k in r["reasons"]]
         if not hit:
@@ -121,6 +123,8 @@ def main():
             [r for r in ok if r["scene_check"]["scene_top1"] != r["scene"]],
         "模糊：通過的圖中最低 6 張": sorted(ok, key=lambda r: r["blur"])[:6],
         "臉部大小：通過的圖中最小 6 張": sorted(ok, key=lambda r: r["face_size"])[:6],
+        "偏 Ref2：通過的圖中 d 最高的 6 張":
+            sorted([r for r in ok if r.get("ref2_lean_d") is not None], key=lambda r: -r["ref2_lean_d"])[:6],
         "重複：通過的圖中與已保留圖 CLIP 最高的 6 張":
             sorted([r for r in ok if r.get("duplicate_of")], key=lambda r: -r["duplicate_of"]["clip_sim"])[:6],
     }

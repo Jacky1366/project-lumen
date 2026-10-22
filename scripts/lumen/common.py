@@ -107,6 +107,9 @@ def validate(char, pipe):
     unknown = [r for r in char["thresholds"]["copy_flag"]["refs"] if r not in all_references(char)]
     if unknown:
         errs.append(f"copy_flag.refs 有不在參考圖清單的檔名：{unknown}")
+    rl = char["thresholds"].get("ref2_lean")
+    if rl and not {rl["ref"], rl["primary"]} <= set(all_references(char)):
+        errs.append(f"thresholds.ref2_lean 的參考圖不在參考圖清單：{rl['ref']}、{rl['primary']}")
     if not str(pipe["paths"]["characters_dir"]).upper().startswith("L:"):
         errs.append("characters_dir 必須在 L:（規則 12）")
     if errs:

@@ -25,7 +25,7 @@ STAGE_NAMES = {"stage0": "參考臉準備", "stage1": "拍攝計畫", "stage2": 
 REASONS = {"no_face": "偵測不到臉", "low_det_score": "臉部偵測分數低", "multi_face": "多張臉",
            "angle_mismatch": "角度不符", "low_similarity": "相似度不足", "age_below_min": "年齡低於下限",
            "copy_flag": "照抄參考圖", "scene_mismatch": "場景不符", "blur": "模糊", "face_too_small": "臉太小",
-           "duplicate": "重複", "copy_quota": "copy_quota"}
+           "duplicate": "重複", "copy_quota": "copy_quota", "ref2_lean": "偏 Ref2"}
 
 
 class Report:

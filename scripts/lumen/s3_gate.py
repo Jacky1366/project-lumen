@@ -1,6 +1,7 @@
 """階段 3：品質關卡（qc 環境；ComfyUI 關閉後執行）。
 
-逐張淘汰：臉（偵測不到／偵測分數低／多張臉）、角度、相似度（對 Ref1，依門檻類別）、年齡、可靠的照抄旗標；
+逐張淘汰：臉（偵測不到／偵測分數低／多張臉）、角度、相似度（對 Ref1，依門檻類別）、偏 Ref2（ref2_lean，luna.yaml）、
+  年齡、可靠的照抄旗標；
   M3 起另淘汰（pipeline.yaml gate.quality，暫定）：場景（CLIP）、模糊、臉部大小
 整批決定（只對本輪新評分的圖；已入選的圖不因後來的圖被換掉）：
   1. 姿勢例外的照抄圖（same_pose_info_only）：角度不在 copy_quota.angles → 淘汰 copy_quota
@@ -33,7 +34,7 @@ from common import (EXIT_NO_SELECTION, add_common_args, load, mark_done, now_iso
                     require_done, run_dir, write_json, write_manifest)
 from scoring import ClipImageScorer, FaceScorer  # noqa: E402
 
-CHECKS = ("no_face", "low_det_score", "multi_face", "angle_mismatch", "low_similarity", "age_below_min",
+CHECKS = ("no_face", "low_det_score", "multi_face", "angle_mismatch", "low_similarity", "ref2_lean", "age_below_min",
           "copy_flag", "scene_mismatch", "blur", "face_too_small", "copy_quota", "duplicate")
 
 
@@ -115,6 +116,11 @@ def evaluate(g, sc, scene, char, pipe, scorer, min_age):
     row["identity_threshold"] = t
     if sc["sim"][char["references"]["primary_reference"]] < t:
         row["reasons"].append("low_similarity")
+    rl = thr.get("ref2_lean")
+    if rl:
+        row["ref2_lean_d"] = round(sc["sim"][rl["ref"]] - sc["sim"][rl["primary"]], 4)
+        if row["ref2_lean_d"] > rl["max_d"]:
+            row["reasons"].append("ref2_lean")
     if m["age"] < min_age:
         row["reasons"].append("age_below_min")
     if q:
@@ -348,7 +354,7 @@ def main():
            "rejected": sum(r["status"] == "rejected" for r in store.values()),
            "failed_checks": {c: sum(c in r["reasons"] for r in store.values()) for c in CHECKS},
            "only_reason": dict(Counter(r["reasons"][0] for r in store.values() if len(r["reasons"]) == 1)),
-           "quality_thresholds": pipe["gate"].get("quality"),
+           "quality_thresholds": pipe["gate"].get("quality"), "ref2_lean": char["thresholds"].get("ref2_lean"),
            "record_only": {iid: {"duplicate_max_sim": r.get("duplicate_max_sim"),
                                  "duplicate_of": r.get("duplicate_of"),
                                  "scene_top1": r["scene_check"]["scene_top1"],

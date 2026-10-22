@@ -116,6 +116,13 @@ thresholds:
     copy_quota:
       max_ratio: 0.10
       angles: [three-quarter right]
+  # 偏 Ref2（Jacky 2026-10-22，docs/m3b-results.md 第 3 節）：d = 對 Ref2 相似度 − 對 Ref1 相似度，d > max_d → ref2_lean
+  # 所有角度同一門檻；暫定，自舉階段（M5）再校正
+  ref2_lean:
+    status: provisional
+    ref: ref2.png
+    primary: ref1.png
+    max_d: -0.10
   age:                   # 規則 11：不得低於參考臉的估計年齡（待 M4 確認）
     status: proposal_pending_m4
     method: min_reference_estimate   # 每次執行時重新估計 Ref1、Ref2 的年齡，取較低者
@@ -195,7 +202,9 @@ shot_plan:
   # （試點用的舊值：正面 3.3、3/4 朝左 2.3、3/4 朝右 1.5、低頭 2.0、側臉 1.7，docs/m3-plan.md B.1）
   oversample_by_angle:
     status: provisional
-    front: 2.3                 # 通過率 43%（20/46）
+    # 正面 4.3：加入 ref2_lean（−0.10）後 m3b CUR 正面產出 0.52 → 0.28，2.3 × 0.52／0.28 ≈ 4.3（Jacky 2026-10-22）；
+    # 補圖到上限仍不足就接受缺額，報告標明。舊值 2.3（通過率 43%，20/46）
+    front: 4.3
     three-quarter left: 1.8    # 57%（12/21；姿勢例外照抄圖淘汰）
     three-quarter right: 1.0   # 含姿勢照抄 100%（11/11；正式名額 4 = 目標 4）；不含照抄 27%（3/11）
     looking down: 1.7          # 60%（6/10）
