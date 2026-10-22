@@ -1,0 +1,200 @@
+# m3b 設定（docs/m3b-plan.md 第 3 節；Jacky 2026-10-22 確認：主案、判定規則照提案、CUR 在 m3b 內重新生成）
+# 只用 Ref1 vs 目前做法：只改一個變數（參考圖；擴寫與生成都用該條件的參考圖）
+# 腳本與 M1／m3a 共用（--config configs\m3b\experiment.yaml），由 scripts\run_m3b.ps1 依序執行：
+#   m1_upsample.py → 重啟 ComfyUI → m1_generate.py → m1_score.py → m3b_report.py check-smoke（冒煙）
+#   → 正式同上 → m1_blind_page.py build → m3b_report.py report（盲測前：pending_blind）
+#   → （盲測後）m1_blind_page.py merge → m3b_report.py report
+# 模型、取樣、upsampler 與 luna.yaml 相同；題目 = 試點 20261021_v0pilot001 的 57 個拍攝項目（同指令文字、同 seed）
+# ＋ 5 個新的 3/4 朝右項目（s1_plan.sample，種子 20261026）
+
+comfy_url: http://127.0.0.1:8188
+experiment_root: L:\LumenData\experiments\m3b
+comfy_prefix: m3b
+
+references:
+  dir: L:\LumenData\characters\luna\reference
+  ref1: ref1.png
+  ref2: ref2.png
+  ref1_flip: ref1_flip.png
+  paths:
+    ref1_flip: L:\LumenData\characters\luna\reference_derived\ref1_flip.png
+  derived_record: L:\LumenData\characters\luna\reference_derived\derived.json
+  upload_names: {ref1: lumen_m3b_ref1.png, ref2: lumen_m3b_ref2.png, ref1_flip: lumen_m3b_ref1_flip.png}
+  comfy_input_dir: L:\LumenData\comfy\input    # 冒煙確認上傳後的檔案 SHA-256
+
+pilot_run: L:\LumenData\characters\luna\runs\20261021_v0pilot001   # 冒煙：CUR 與試點同題圖的 SHA-256 比對（只記錄）
+
+min_free_vram_mib: 9500
+min_free_ram_mib: 18432
+poll_interval: 0.5
+timeouts:
+  upsample: 300
+  generate: 600
+
+width: 832
+height: 1216
+
+models:
+  flux3:
+    unet: flux3-image-klein-int8-convrot.safetensors
+    text_encoder: qwen3vl_4b_int8_convrot.safetensors
+    clip_type: flux3
+    vae: flux2-vae.safetensors
+    steps: 16
+    cfg: 1.0
+    sampler: euler
+    scheduler: simple
+
+upsampler:
+  model: qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors
+  clip_type: flux3
+  system_prompt_file: configs/pipeline/upsampler_edit_system_prompt.txt
+  max_length: 3584
+  temperature: 1.0
+  top_k: 1
+  top_p: 0.95
+  min_p: 0.0
+  repetition_penalty: 1.05
+  presence_penalty: 0.0
+  seed: 0
+  thinking: false
+  mtp: "off"
+
+# 條件：CUR = 目前做法（非朝右 Ref1＋Ref2；朝右 ref1_flip＋Ref2）；R1 = 只用 Ref1（朝右只用 ref1_flip）
+# 朝右題用 CURF／R1F（報告合併為 CUR／R1）
+conditions:
+  CUR:  {model: flux3, refs: [ref1, ref2], prompt: upsampled, blind: true}
+  CURF: {model: flux3, refs: [ref1_flip, ref2], prompt: upsampled, blind: true}
+  R1:   {model: flux3, refs: [ref1], prompt: upsampled, blind: true}
+  R1F:  {model: flux3, refs: [ref1_flip], prompt: upsampled, blind: true}
+
+model_order: [flux3]
+
+scales:
+  # 冒煙 3 張：R1 正面（A008）、R1F 3/4 朝右（A025，ref1_flip 單張）、CUR 正面（A008，與試點同題圖比對 SHA-256）
+  smoke:
+    seed_index: [0]
+    blocks:
+      - {instructions: ["A008"], conditions: [R1, CUR]}
+      - {instructions: ["A025"], conditions: [R1F]}
+  # 正式 124 張：(54 題非朝右 × CUR、R1) ＋ (8 題朝右 × CURF、R1F)；冒煙的 3 張是同一份工作，正式時跳過
+  full:
+    seed_index: [0]
+    blocks:
+      - {instructions: ["A001","A002","A003","A004","A005","A006","A007","A008","A009","A010","A011","A012","A013","A014","A015","A016","A017","A018","A019","A020","A021","A022","A023","A024","B028","B029","B030","B031","B032","B033","B034","B035","B036","B037","C038","C039","C040","C041","C042","C043","C044","C045","C046","C047","C048","C049","D050","D051","D052","D053","B054","B055","B056","B057"], conditions: [CUR, R1]}
+      - {instructions: ["A025", "A026", "A027", "A201", "A202", "A203", "A204", "A205"], conditions: [CURF, R1F]}
+
+# 題目（試點的指令文字與 seed；group = 角度判定類別；same_pose_as = 姿勢例外的參考圖，只標註）
+instructions:
+  - {"id": "A001", "angle": "front", "group": "front", "scene": "park", "seeds": [20261025001], "source": "pilot", "same_pose_as": ["ref2"], "text": "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a white t-shirt with a cardigan, with a calm expression, natural makeup, in a park, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A002", "angle": "front", "group": "front", "scene": "home_living_room", "seeds": [20261025002], "source": "pilot", "same_pose_as": ["ref2"], "text": "Waist-up photo of the woman in the image, facing the camera, wearing a soft grey loungewear set, with a soft smile, natural makeup, in her living room at home, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A003", "angle": "front", "group": "front", "scene": "city_street", "seeds": [20261025003], "source": "pilot", "same_pose_as": ["ref2"], "text": "Waist-up photo of the woman in the image, facing the camera, wearing a light wash denim jacket, with a soft smile, natural makeup, on a city street, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A004", "angle": "front", "group": "front", "scene": "cafe", "seeds": [20261025004], "source": "pilot", "same_pose_as": ["ref2"], "text": "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a dusty pink satin camisole with high-waist jeans, with a calm expression, natural makeup, in a cozy café, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A005", "angle": "front", "group": "front", "scene": "bookstore", "seeds": [20261025005], "source": "pilot", "same_pose_as": ["ref2"], "text": "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a camel cardigan, with a calm expression, natural makeup, between the shelves of a bookstore, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A006", "angle": "front", "group": "front", "scene": "hotel_lobby", "seeds": [20261025006], "source": "pilot", "same_pose_as": ["ref2"], "text": "Waist-up photo of the woman in the image, facing the camera, wearing a black satin slip dress, with a soft smile, natural makeup, in a hotel lobby, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A007", "angle": "front", "group": "front", "scene": "cafe", "seeds": [20261025007], "source": "pilot", "same_pose_as": ["ref2"], "text": "Waist-up photo of the woman in the image, facing the camera, wearing an olive linen shirt, with a calm expression, natural makeup, in a cozy café, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A008", "angle": "front", "group": "front", "scene": "hotel_lobby", "seeds": [20261025008], "source": "pilot", "same_pose_as": ["ref2"], "text": "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a beige trench coat, with a soft smile, natural makeup, in a hotel lobby, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A009", "angle": "front", "group": "front", "scene": "bookstore", "seeds": [20261025009], "source": "pilot", "same_pose_as": ["ref2"], "text": "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a plaid button-up shirt, with a calm expression, natural makeup, between the shelves of a bookstore, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A010", "angle": "front", "group": "front", "scene": "city_street", "seeds": [20261025010], "source": "pilot", "same_pose_as": ["ref2"], "text": "Waist-up photo of the woman in the image, facing the camera, wearing a fitted black mini dress with a denim jacket, with a soft smile, natural makeup, on a city street, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A011", "angle": "front", "group": "front", "scene": "home_living_room", "seeds": [20261025011], "source": "pilot", "same_pose_as": ["ref2"], "text": "Waist-up photo of the woman in the image, facing the camera, wearing an oversized white button-up, with a calm expression, natural makeup, in her living room at home, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A012", "angle": "front", "group": "front", "scene": "park", "seeds": [20261025012], "source": "pilot", "same_pose_as": ["ref2"], "text": "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a floral off-the-shoulder sundress, with a soft smile, natural makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A013", "angle": "front", "group": "front", "scene": "hotel_lobby", "seeds": [20261025013], "source": "pilot", "same_pose_as": ["ref2"], "text": "Waist-up photo of the woman in the image, facing the camera, wearing a red fitted bodycon midi dress, with a soft smile, natural makeup, in a hotel lobby, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A014", "angle": "front", "group": "front", "scene": "home_living_room", "seeds": [20261025014], "source": "pilot", "same_pose_as": ["ref2"], "text": "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a silk pajama set, with a calm expression, natural makeup, in her living room at home, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A015", "angle": "three-quarter left", "group": "three_quarter", "scene": "park", "seeds": [20261025015], "source": "pilot", "facing": "frame-left", "same_pose_as": ["ref1"], "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-left, wearing a rust corduroy jacket, with a calm expression, natural makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A016", "angle": "three-quarter left", "group": "three_quarter", "scene": "city_street", "seeds": [20261025016], "source": "pilot", "facing": "frame-left", "same_pose_as": ["ref1"], "text": "Waist-up photo of the woman in the image, head in three-quarter view toward frame-left, wearing white sneakers with a pleated mini skirt and a fitted tee, with a soft smile, natural makeup, on a city street, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A017", "angle": "three-quarter left", "group": "three_quarter", "scene": "bookstore", "seeds": [20261025017], "source": "pilot", "facing": "frame-left", "same_pose_as": ["ref1"], "text": "Waist-up photo of the woman in the image, head in three-quarter view toward frame-left, wearing a navy crewneck sweater, with a soft smile, natural makeup, between the shelves of a bookstore, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A018", "angle": "three-quarter left", "group": "three_quarter", "scene": "cafe", "seeds": [20261025018], "source": "pilot", "facing": "frame-left", "same_pose_as": ["ref1"], "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-left, wearing an off-the-shoulder black knit top, with a calm expression, natural makeup, in a cozy café, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A019", "angle": "three-quarter left", "group": "three_quarter", "scene": "home_living_room", "seeds": [20261025019], "source": "pilot", "facing": "frame-left", "same_pose_as": ["ref1"], "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-left, wearing an oversized sweatshirt with bike shorts, with a calm expression, natural makeup, in her living room at home, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A020", "angle": "three-quarter left", "group": "three_quarter", "scene": "bookstore", "seeds": [20261025020], "source": "pilot", "facing": "frame-left", "same_pose_as": ["ref1"], "text": "Waist-up photo of the woman in the image, head in three-quarter view toward frame-left, wearing an oversized graphic tee with denim shorts, with a soft smile, natural makeup, between the shelves of a bookstore, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A021", "angle": "three-quarter left", "group": "three_quarter", "scene": "city_street", "seeds": [20261025021], "source": "pilot", "facing": "frame-left", "same_pose_as": ["ref1"], "text": "Waist-up photo of the woman in the image, head in three-quarter view toward frame-left, wearing a leather jacket, with a calm expression, natural makeup, on a city street, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A022", "angle": "three-quarter left", "group": "three_quarter", "scene": "hotel_lobby", "seeds": [20261025022], "source": "pilot", "facing": "frame-left", "same_pose_as": ["ref1"], "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-left, wearing an emerald wrap dress, with a soft smile, natural makeup, in a hotel lobby, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A023", "angle": "three-quarter left", "group": "three_quarter", "scene": "park", "seeds": [20261025023], "source": "pilot", "facing": "frame-left", "same_pose_as": ["ref1"], "text": "Waist-up photo of the woman in the image, head in three-quarter view toward frame-left, wearing denim shorts with a front-tied shirt, with a calm expression, natural makeup, in a park, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A024", "angle": "three-quarter left", "group": "three_quarter", "scene": "cafe", "seeds": [20261025024], "source": "pilot", "facing": "frame-left", "same_pose_as": ["ref1"], "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-left, wearing a cream knit sweater, with a soft smile, natural makeup, in a cozy café, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A025", "angle": "three-quarter right", "group": "three_quarter", "scene": "cafe", "seeds": [20261025025], "source": "pilot", "facing": "frame-right", "same_pose_as": ["ref1_flip"], "text": "Waist-up photo of the woman in the image, head in three-quarter view toward frame-right, wearing a denim jacket over a striped tee, with a calm expression, natural makeup, in a cozy café, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A026", "angle": "three-quarter right", "group": "three_quarter", "scene": "bookstore", "seeds": [20261025026], "source": "pilot", "facing": "frame-right", "same_pose_as": ["ref1_flip"], "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-right, wearing a plaid button-up shirt, with a soft smile, natural makeup, between the shelves of a bookstore, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A027", "angle": "three-quarter right", "group": "three_quarter", "scene": "home_living_room", "seeds": [20261025027], "source": "pilot", "facing": "frame-right", "same_pose_as": ["ref1_flip"], "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-right, wearing a pastel knit top, with a soft smile, natural makeup, in her living room at home, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "B028", "angle": "looking down", "group": "down", "scene": "bookstore", "seeds": [20261025028], "source": "pilot", "text": "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing a navy crewneck sweater, laughing, natural makeup, between the shelves of a bookstore, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "B029", "angle": "looking down", "group": "down", "scene": "cafe", "seeds": [20261025029], "source": "pilot", "text": "Waist-up photo of the woman in the image, looking down with her head tilted down, wearing an olive linen shirt, with a soft smile, natural makeup, in a cozy café, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "B030", "angle": "looking down", "group": "down", "scene": "park", "seeds": [20261025030], "source": "pilot", "text": "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing a light blue sundress, with a thoughtful expression, natural makeup, in a park, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "B031", "angle": "looking down", "group": "down", "scene": "hotel_lobby", "seeds": [20261025031], "source": "pilot", "text": "Waist-up photo of the woman in the image, looking down with her head tilted down, wearing a black blazer with a silk blouse, with a calm expression, natural makeup, in a hotel lobby, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "B032", "angle": "looking down", "group": "down", "scene": "home_living_room", "seeds": [20261025032], "source": "pilot", "text": "Waist-up photo of the woman in the image, looking down with her head tilted down, wearing an oversized sweatshirt with bike shorts, laughing, natural makeup, in her living room at home, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "B033", "angle": "looking down", "group": "down", "scene": "city_street", "seeds": [20261025033], "source": "pilot", "text": "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing a grey crewneck sweatshirt, with a soft smile, natural makeup, on a city street, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "B034", "angle": "profile", "group": "profile", "scene": "bookstore", "seeds": [20261025034], "source": "pilot", "facing": "frame-left", "text": "Close-up head-and-shoulders photo of the woman in the image, strict side profile facing frame-left, wearing an oversized graphic tee with denim shorts, with a calm expression, natural makeup, between the shelves of a bookstore, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "B035", "angle": "profile", "group": "profile", "scene": "home_living_room", "seeds": [20261025035], "source": "pilot", "facing": "frame-left", "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing a soft grey loungewear set, with a thoughtful expression, natural makeup, in her living room at home, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "B036", "angle": "profile", "group": "profile", "scene": "park", "seeds": [20261025036], "source": "pilot", "facing": "frame-left", "text": "Close-up head-and-shoulders photo of the woman in the image, strict side profile facing frame-left, wearing a floral off-the-shoulder sundress, with a soft smile, natural makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "B037", "angle": "profile", "group": "profile", "scene": "hotel_lobby", "seeds": [20261025037], "source": "pilot", "facing": "frame-left", "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing an emerald wrap dress, laughing, natural makeup, in a hotel lobby, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "C038", "angle": "front", "group": "front", "scene": "hotel_lobby", "seeds": [20261025038], "source": "pilot", "same_pose_as": ["ref2"], "text": "Waist-up photo of the woman in the image, facing the camera, wearing a red fitted bodycon midi dress, with a soft smile, natural makeup, in a hotel lobby, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "C039", "angle": "front", "group": "front", "scene": "park", "seeds": [20261025039], "source": "pilot", "same_pose_as": ["ref2"], "text": "Full-body photo of the woman in the image, facing the camera, wearing a rust corduroy jacket, laughing, evening makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "C040", "angle": "front", "group": "front", "scene": "bookstore", "seeds": [20261025040], "source": "pilot", "same_pose_as": ["ref2"], "text": "Waist-up photo of the woman in the image, facing the camera, wearing a camel cardigan, with a calm expression, soft glam makeup, between the shelves of a bookstore, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "C041", "angle": "front", "group": "front", "scene": "home_living_room", "seeds": [20261025041], "source": "pilot", "same_pose_as": ["ref2"], "text": "Full-body photo of the woman in the image, facing the camera, wearing a pastel knit top, with a thoughtful expression, evening makeup, in her living room at home, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "C042", "angle": "front", "group": "front", "scene": "city_street", "seeds": [20261025042], "source": "pilot", "same_pose_as": ["ref2"], "text": "Waist-up photo of the woman in the image, facing the camera, wearing a fitted black mini dress with a denim jacket, with a calm expression, natural makeup, on a city street, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "C043", "angle": "front", "group": "front", "scene": "cafe", "seeds": [20261025043], "source": "pilot", "same_pose_as": ["ref2"], "text": "Full-body photo of the woman in the image, facing the camera, wearing a cream knit sweater, laughing, soft glam makeup, in a cozy café, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "C044", "angle": "front", "group": "front", "scene": "home_living_room", "seeds": [20261025044], "source": "pilot", "same_pose_as": ["ref2"], "text": "Waist-up photo of the woman in the image, facing the camera, wearing a silk pajama set, with a thoughtful expression, natural makeup, in her living room at home, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "C045", "angle": "three-quarter left", "group": "three_quarter", "scene": "city_street", "seeds": [20261025045], "source": "pilot", "facing": "frame-left", "same_pose_as": ["ref1"], "text": "Full-body photo of the woman in the image, head in three-quarter view toward frame-left, wearing a grey crewneck sweatshirt, with a soft smile, evening makeup, on a city street, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "C046", "angle": "three-quarter left", "group": "three_quarter", "scene": "park", "seeds": [20261025046], "source": "pilot", "facing": "frame-left", "same_pose_as": ["ref1"], "text": "Full-body photo of the woman in the image, head in three-quarter view toward frame-left, wearing a white t-shirt with a cardigan, laughing, soft glam makeup, in a park, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "C047", "angle": "three-quarter left", "group": "three_quarter", "scene": "cafe", "seeds": [20261025047], "source": "pilot", "facing": "frame-left", "same_pose_as": ["ref1"], "text": "Waist-up photo of the woman in the image, head in three-quarter view toward frame-left, wearing an off-the-shoulder black knit top, with a calm expression, evening makeup, in a cozy café, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "C048", "angle": "three-quarter left", "group": "three_quarter", "scene": "bookstore", "seeds": [20261025048], "source": "pilot", "facing": "frame-left", "same_pose_as": ["ref1"], "text": "Waist-up photo of the woman in the image, head in three-quarter view toward frame-left, wearing a navy crewneck sweater, with a thoughtful expression, soft glam makeup, between the shelves of a bookstore, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "C049", "angle": "three-quarter left", "group": "three_quarter", "scene": "hotel_lobby", "seeds": [20261025049], "source": "pilot", "facing": "frame-left", "same_pose_as": ["ref1"], "text": "Full-body photo of the woman in the image, head in three-quarter view toward frame-left, wearing a beige trench coat, with a soft smile, natural makeup, in a hotel lobby, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "D050", "angle": "front", "group": "front", "scene": "park", "seeds": [20261025050], "source": "pilot", "same_pose_as": ["ref2"], "text": "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing denim shorts with a front-tied shirt, with a soft smile, evening makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "D051", "angle": "front", "group": "front", "scene": "cafe", "seeds": [20261025051], "source": "pilot", "same_pose_as": ["ref2"], "text": "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a dusty pink satin camisole with high-waist jeans, with a thoughtful expression, natural makeup, in a cozy café, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "D052", "angle": "front", "group": "front", "scene": "home_living_room", "seeds": [20261025052], "source": "pilot", "same_pose_as": ["ref2"], "text": "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing an oversized white button-up, laughing, soft glam makeup, in her living room at home, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "D053", "angle": "front", "group": "front", "scene": "city_street", "seeds": [20261025053], "source": "pilot", "same_pose_as": ["ref2"], "text": "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a leather jacket, with a soft smile, natural makeup, on a city street, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "B054", "angle": "profile", "group": "profile", "scene": "park", "seeds": [20261025054], "source": "pilot", "facing": "frame-left", "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing a light blue sundress, with a soft smile, natural makeup, in a park, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "B055", "angle": "profile", "group": "profile", "scene": "city_street", "seeds": [20261025055], "source": "pilot", "facing": "frame-left", "text": "Close-up head-and-shoulders photo of the woman in the image, strict side profile facing frame-left, wearing white sneakers with a pleated mini skirt and a fitted tee, with a calm expression, natural makeup, on a city street, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "B056", "angle": "profile", "group": "profile", "scene": "home_living_room", "seeds": [20261025056], "source": "pilot", "facing": "frame-left", "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing an oversized sweatshirt with bike shorts, with a calm expression, natural makeup, in her living room at home, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "B057", "angle": "profile", "group": "profile", "scene": "park", "seeds": [20261025057], "source": "pilot", "facing": "frame-left", "text": "Close-up head-and-shoulders photo of the woman in the image, strict side profile facing frame-left, wearing denim shorts with a front-tied shirt, with a soft smile, natural makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A201", "angle": "three-quarter right", "group": "three_quarter", "scene": "city_street", "seeds": [20261026201], "source": "new", "facing": "frame-right", "same_pose_as": ["ref1_flip"], "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-right, wearing a light wash denim jacket, with a soft smile, natural makeup, on a city street, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A202", "angle": "three-quarter right", "group": "three_quarter", "scene": "home_living_room", "seeds": [20261026202], "source": "new", "facing": "frame-right", "same_pose_as": ["ref1_flip"], "text": "Waist-up photo of the woman in the image, head in three-quarter view toward frame-right, wearing an oversized white button-up, with a calm expression, natural makeup, in her living room at home, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A203", "angle": "three-quarter right", "group": "three_quarter", "scene": "cafe", "seeds": [20261026203], "source": "new", "facing": "frame-right", "same_pose_as": ["ref1_flip"], "text": "Waist-up photo of the woman in the image, head in three-quarter view toward frame-right, wearing a denim jacket over a striped tee, with a soft smile, natural makeup, in a cozy café, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A204", "angle": "three-quarter right", "group": "three_quarter", "scene": "park", "seeds": [20261026204], "source": "new", "facing": "frame-right", "same_pose_as": ["ref1_flip"], "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-right, wearing a floral off-the-shoulder sundress, with a calm expression, natural makeup, in a park, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "A205", "angle": "three-quarter right", "group": "three_quarter", "scene": "bookstore", "seeds": [20261026205], "source": "new", "facing": "frame-right", "same_pose_as": ["ref1_flip"], "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-right, wearing a plaid button-up shirt, with a soft smile, natural makeup, between the shelves of a bookstore, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+# 朝右 8 題：['A025', 'A026', 'A027', 'A201', 'A202', 'A203', 'A204', 'A205']
+# 其他 54 題
+
+scoring:
+  insightface_root: L:\LumenData\models\insightface
+  insightface_model: buffalo_l
+  det_size: 640
+  min_det_score: 0.5
+  secondary_face_min_ratio: 0.25
+  copy_flag: {sim_min: 0.85, yaw_delta_max: 5, refs: [ref1, ref2, ref1_flip], only_used_refs: true}
+  identity_thresholds:
+    status: provisional
+    front: 0.60
+    three_quarter: 0.65
+    profile: 0.50
+  clip_model_dir: L:\LumenData\models\clip\vit_large_patch14_clip_224.openai
+  scene_prompts:      # 同 luna.yaml
+    cafe: a photo taken in a cafe
+    bookstore: a photo taken in a bookstore
+    hotel_lobby: a photo taken in a hotel lobby
+    city_street: a photo taken on a city street
+    home_living_room: a photo taken at home in a living room
+    park: a photo taken in a park
+  ref1_facing: frame-left
+  angle_targets:      # 同 pipeline.yaml（暫定）
+    front:         {yaw_abs: [0, 15]}
+    three_quarter: {yaw_abs: [20, 55]}
+    profile:       {yaw_abs: [60, 100]}
+    down:          {pitch_abs_min: 15}
+    over_shoulder: {yaw_abs: [15, 100]}
+
+blind:
+  shuffle_seed: 20261023
+  server_port: 8765
+  face_crop_expand: 0.30
+  crop_size: 512
+
+# 判定規則（Jacky 2026-10-22 確認；跑完不得修改；m3b_report.py 只套用、不做選擇）
+# 三項都成立才採用 R1，否則維持 CUR；只做整體判定，各角度數字只供參考
+decision:
+  merge: {CUR: [CUR, CURF], R1: [R1, R1F]}
+  min_yes_gain_pp: 10          # a. 盲測「是」比例（排除可靠照抄旗標）：R1 ≥ CUR ＋ 10 個百分點
+  age_rule: r1_mean_le_cur     # b. 平均估計年齡（偵測到臉的圖）：R1 ≤ CUR
+  max_yield_drop_pp: 10        # c. copy_quota 後的產出率：R1 ≥ CUR − 10 個百分點
+  # 產出率的定義：用 v0 品質關卡（scripts\lumen\s3_gate.evaluate，luna.yaml／pipeline.yaml 目前的門檻）逐張判定；
+  # 分母 = 該條件全部 62 張；通過 = 沒有任何淘汰原因、且不是姿勢例外照抄圖；
+  # 3/4 朝右的姿勢照抄圖另計，最多算 floor(copy_quota_ratio × 62) = 6 張通過（依對姿勢相同參考圖的相似度低者優先）；
+  # 重複檢查不計（每題每條件只有一張）
+  copy_quota_ratio: 0.10
+  copy_quota_angles: [three-quarter right]
