@@ -200,6 +200,28 @@ evaluation:
       lora_strength: 1.6
       seeds: [20261101, 20261102]
       out: v0diag_d1b
+    # D2：Klein Base（bf16，不量化）生成；ck2000 強度 1.0 ＝ D2a，不掛 LoRA ＝ D2b（Jacky 2026-10-23 同意）
+    # 設定來源：ComfyUI 官方模板 image_flux3_klein_t2i.json、Base 套件 config.json、AI Toolkit flux3 pipeline.py
+    # 模型路徑：configs\comfy\extra_model_paths.yaml 的 lumen_aitk（直接讀 models\aitk\diffusion_models\，不複製）
+    v0_diag_d2_smoke:          # 冒煙 2 張；通過 smoke_gate 才接著跑 v0_diag_d2（scripts\run_eval_chain.ps1）
+      prompts: v0_eval
+      prompt_ids: [E01]
+      checkpoints: [2000]
+      seeds: [20261101]
+      generation: &klein_base {unet: model.safetensors, steps: 50, cfg: 3.5, sampler: euler, scheduler: simple,
+                               negative: empty_prompt}
+      unet_check: &klein_base_check
+        file: L:\LumenData\models\aitk\diffusion_models\model.safetensors
+        sha256: 5c921759dc03663dbb67df11d8e3d317d2d5b893b31b969c95dc77ebf861b19c   # 與 training.model_file 紀錄的 5c921759… 相符（2026-10-23 全檔計算）
+      smoke_gate: {max_image_seconds: 90, max_ram_peak_mib: 30720}   # 每張 ≤ 90 秒（含第一張的模型載入）、RAM 峰值 ≤ 30 GB
+      out: v0diag_d2_smoke
+    v0_diag_d2:                # 10 題 × 2 seed × (ck2000 ＋ 不掛 LoRA) = 40 張
+      prompts: v0_eval
+      checkpoints: [2000]
+      seeds: [20261101, 20261102]
+      generation: *klein_base
+      unet_check: *klein_base_check
+      out: v0diag_d2
   # 評分（M5；Jacky 2026-10-22 確認）
   scoring:
     memorized_sim: 0.95        # 死背：與任一訓練圖（dataset\）ArcFace ≥ 此值

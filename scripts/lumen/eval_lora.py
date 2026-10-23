@@ -13,6 +13,7 @@
     blind-serve  （qc）本機伺服器，標記自動儲存到 eval\\<out>\\blind\\results.json
     blind-merge  （qc）→ eval\\<out>\\blind_summary.json
     decide       （qc）套用判定規則 a、b（evaluation.decision，事先定好）→ eval\\<out>\\decision.json
+    smoke-check  （qc）冒煙組的通過條件（評估組的 smoke_gate）→ eval\\<out>\\smoke_check.json；不通過 exit 1
 
 用法：
     C:\\Lumen\\envs\\qc\\Scripts\\python.exe -X utf8 scripts\\lumen\\eval_lora.py score --run 20261021_v0full001 --set v0_eval
@@ -143,6 +144,29 @@ def copy_lora(ec, src):
             "lora_name": str(Path(ec["lora_subdir"]) / src.name)}
 
 
+def sha256_file(path):
+    """大檔（模型權重）分段計算，不整個讀進記憶體。"""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 24), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def check_unet(uc):
+    """評估組的 unet_check：比對 SHA-256，並由 safetensors 標頭確認是非蒸餾版（沒有 ref_time_in = Base，不是 flow map）。"""
+    import struct
+    p = Path(uc["file"])
+    with open(p, "rb") as f:
+        n = struct.unpack("<Q", f.read(8))[0]
+        keys = [k for k in json.loads(f.read(n)) if k != "__metadata__"]
+    got = sha256_file(p)
+    flow_map = any(k.startswith("ref_time_in.") for k in keys)
+    return {"file": str(p), "sha256": got, "expected": uc["sha256"], "sha_ok": got == uc["sha256"],
+            "flow_map_keys": flow_map, "non_distilled": not flow_map,
+            "ok": got == uc["sha256"] and not flow_map, "checked_at": now_iso()}
+
+
 def do_generate(char, pipe, rd, args):
     from comfy_api import Comfy, ComfyError, StageTimeout, VramSampler
     from s6_eval import t2i_graph
@@ -172,6 +196,12 @@ def do_generate(char, pipe, rd, args):
     if not todo:
         return
     preflight(pipe)
+    if es.get("unet_check"):
+        uc = check_unet(es["unet_check"])
+        write_json(od / "unet_check.json", uc)
+        print(f"unet 檢查：SHA-256 {'相符' if uc['sha_ok'] else '不符'}，非蒸餾版 {uc['non_distilled']}")
+        if not uc["ok"]:
+            sys.exit(f"unet 檢查未通過：{uc}；停止")
     comfy = Comfy(pipe["comfy"]["url"], pipe["comfy"]["poll_interval"])
     if not comfy.alive():
         sys.exit("ComfyUI 未啟動")
@@ -190,11 +220,14 @@ def do_generate(char, pipe, rd, args):
         prefix = pipe["comfy"]["output_prefix"].format(character=args.character, run=rd.name) + \
             f"/{es['out']}/{it['image_id']}"
         graph = t2i_graph(gen, it["text"], it["seed"], prefix, lora, strength)
+        if gen.get("negative") == "empty_prompt":  # 非蒸餾版（Base）用真正的 CFG：negative 為空 prompt 的編碼（官方 Base 模板）
+            graph["5"] = {"class_type": "CLIPTextEncode", "inputs": {"clip": ["2", 0], "text": ""}}
         nodes = sorted({v["class_type"] for v in graph.values()})
         rec = {"image_id": it["image_id"], "prompt_id": it["id"], "cond": it["cond"], "step": it["step"],
                "seed": it["seed"], "seed_index": it["seed_index"], "prompt": it["text"], "lora": lora,
                "lora_strength": strength if lora else None, "unet": gen["unet"], "steps": gen["steps"],
-               "cfg": gen["cfg"], "sampler": gen["sampler"], "scheduler": gen["scheduler"], "graph_nodes": nodes,
+               "cfg": gen["cfg"], "sampler": gen["sampler"], "scheduler": gen["scheduler"],
+               "negative": gen.get("negative", "zero_out"), "graph_nodes": nodes,
                "graph_ok": set(nodes) <= GRAPH_NODES, "file": str(od / f"{it['image_id']}.png")}
         if not rec["graph_ok"]:
             sys.exit(f"{it['image_id']}：圖形含未預期的節點 {sorted(set(nodes) - GRAPH_NODES)}（不得掛參考圖）；停止")
@@ -317,6 +350,8 @@ def do_score(char, pipe, rd, args):
     copies = read_json(od / "checkpoint_copies.json", {})
     if any(not v["match"] for v in copies.values()):
         problems.append("checkpoint 複本 SHA-256 不符")
+    if es.get("unet_check") and not read_json(od / "unet_check.json", {}).get("ok"):
+        problems.append("unet 檢查（SHA-256、非蒸餾版）未通過或沒有紀錄")
     gs = read_json(od / "generate_summary.json", {})
     if gs.get("c_drive_new_images"):
         problems.append(f"C 槽有新圖片：{gs['c_drive_new_images']}")
@@ -613,9 +648,36 @@ def do_decide(char, pipe, rd, args):
                                                          if k != "record_only"}}, ensure_ascii=False, indent=1))
 
 
+def do_smoke_check(char, pipe, rd, args):
+    """冒煙組的通過條件（評估組的 smoke_gate）：評分沒有問題（圖片不同、LoRA 無警告、圖形無參考圖節點、unet 檢查、
+    C 槽無新圖片）＋每張生成時間（含第一張的模型載入）與 RAM 峰值不超過上限。不通過就 exit 1。"""
+    es = eval_set(pipe, args.set)
+    od = out_dir(rd, es)
+    lim = es["smoke_gate"]
+    summ = read_json(od / "summary.json", None)
+    gs = read_json(od / "generate_summary.json", {})
+    recs = [r for r in read_jsonl(od / "generation.jsonl") if r["status"] == "ok"]
+    secs = {r["image_id"]: r["wall_seconds"] for r in recs}
+    checks = {"score_problems": {"value": summ["problems"] if summ else "沒有 summary.json",
+                                 "ok": bool(summ) and not summ["problems"]},
+              "max_image_seconds": {"value": max(secs.values(), default=None), "per_image": secs,
+                                    "max": lim["max_image_seconds"],
+                                    "ok": bool(secs) and max(secs.values()) <= lim["max_image_seconds"]},
+              "ram_peak_mib": {"value": gs.get("ram_peak_mib"), "max": lim["max_ram_peak_mib"],
+                               "ok": gs.get("ram_peak_mib") is not None and gs["ram_peak_mib"] <= lim["max_ram_peak_mib"]},
+              "vram_peak_mib": {"value": gs.get("vram_peak_mib"), "ok": True},   # 只記錄
+              "unet_check": {"value": read_json(od / "unet_check.json", {}), "ok": True}}  # 已含在 score_problems
+    out = {"set": args.set, "checked_at": now_iso(), "checks": checks, "ok": all(c["ok"] for c in checks.values())}
+    write_json(od / "smoke_check.json", out)
+    print(json.dumps(out, ensure_ascii=False, indent=1))
+    if not out["ok"]:
+        sys.exit("冒煙未通過；停止")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["generate", "score", "blind-build", "blind-serve", "blind-merge", "decide"])
+    ap.add_argument("mode", choices=["generate", "score", "blind-build", "blind-serve", "blind-merge", "decide",
+                                     "smoke-check"])
     add_common_args(ap)
     ap.add_argument("--set", required=True, help="evaluation.sets 的名稱，例如 v0_smoke、v0_eval")
     ap.add_argument("--no-browser", action="store_true")
@@ -623,7 +685,7 @@ def main():
     char, pipe = load(args.character)
     rd = run_dir(pipe, args.character, args.run)
     {"generate": do_generate, "score": do_score, "blind-build": do_blind_build, "blind-serve": do_blind_serve,
-     "blind-merge": do_blind_merge, "decide": do_decide}[args.mode](char, pipe, rd, args)
+     "blind-merge": do_blind_merge, "decide": do_decide, "smoke-check": do_smoke_check}[args.mode](char, pipe, rd, args)
 
 
 if __name__ == "__main__":

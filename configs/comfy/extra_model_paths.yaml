@@ -7,3 +7,8 @@ lumen:
   vae: vae/
   loras: loras/
   checkpoints: checkpoints/
+# 訓練用的 Klein Base（bf16，AI Toolkit 的 MODELS_PATH）：只開放 diffusion_models\，直接讀取、不複製；
+# 只用在 M5 診斷評估組 v0_diag_d2*（Jacky 2026-10-23 同意）。正式生成仍用 Distilled（luna.yaml）
+lumen_aitk:
+  base_path: L:/LumenData/models/aitk/
+  diffusion_models: diffusion_models/
