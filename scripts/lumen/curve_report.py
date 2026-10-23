@@ -24,11 +24,12 @@ GROUP_NAMES = {"overall": "整體", "front": "正面", "three-quarter left": "3/
 
 CSS = """
 :root{color-scheme:light;--surface:#fcfcfb;--panel:#f4f3f0;--text:#0b0b0b;--text2:#52514e;--muted:#8a8984;
---grid:#e4e3df;--axis:#b9b8b2;--s1:#2a78d6;--s2:#eb6834;--ref:#8a8984;--bad:#c62828}
+--grid:#e4e3df;--axis:#b9b8b2;--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--ref:#8a8984;--bad:#c62828}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--surface:#1a1a19;--panel:#232322;
---text:#f0efec;--text2:#c3c2b7;--muted:#8f8e88;--grid:#333331;--axis:#55544f;--s1:#3987e5;--s2:#d95926;--ref:#8f8e88;--bad:#ef6c6c}}
+--text:#f0efec;--text2:#c3c2b7;--muted:#8f8e88;--grid:#333331;--axis:#55544f;--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;
+--s5:#d55181;--ref:#8f8e88;--bad:#ef6c6c}}
 :root[data-theme="dark"]{color-scheme:dark;--surface:#1a1a19;--panel:#232322;--text:#f0efec;--text2:#c3c2b7;--muted:#8f8e88;
---grid:#333331;--axis:#55544f;--s1:#3987e5;--s2:#d95926;--ref:#8f8e88;--bad:#ef6c6c}
+--grid:#333331;--axis:#55544f;--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--ref:#8f8e88;--bad:#ef6c6c}
 body{background:var(--surface);color:var(--text);font-family:system-ui,"Microsoft JhengHei",sans-serif;margin:0;padding:16px}
 h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px}p.meta{color:var(--text2);margin:0 0 8px;font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:8px}.cell{background:var(--panel);border-radius:6px;padding:6px 6px 2px;width:220px;max-width:100%}
@@ -195,6 +196,9 @@ def write_compare_page(path, rep):
         path.write_text(page(f"試點比較 {rep['queue']}", meta, "".join(body)), encoding="utf-8")
         return
     groups = base["groups"]
+    if rep.get("decision"):
+        body.append(decision_section(rep))
+    body.append(overlay_section(rep, base))
     for p in rep["pilots"]:
         if p["name"] == rep["baseline"] or not p.get("curve"):
             continue
@@ -222,3 +226,59 @@ def write_compare_page(path, rep):
                                                          (p["name"], "--s2", curve_series(cv, "loss", groups))],
                                    None, steps).replace("window", str(base["loss_window"])))
     path.write_text(page(f"試點比較 {rep['queue']}", meta, "".join(body)), encoding="utf-8")
+
+
+SERIES_VARS = ["--s1", "--s2", "--s3", "--s4", "--s5"]
+
+
+def overlay_section(rep, base):
+    """所有試點（與 v0 原本的訓練）疊在同一張圖：整體與正面。"""
+    runs = [(p["name"], p["curve"]) for p in rep["pilots"] if p.get("curve")]
+    if rep.get("reference_curve"):
+        runs.append(("v0 原本（2000 步訓練）", rep["reference_curve"]))
+    runs = runs[:len(SERIES_VARS)]
+    groups = ["overall", "front"]
+    steps = sorted({c["step"] for _, cv in runs for c in cv["checkpoints"]})
+    out = ["<h2 style='font-size:18px;margin-top:32px'>曲線疊圖（整體與正面）</h2>",
+           legend([(n, v) for (n, _), v in zip(runs, SERIES_VARS)], base.get("base") is not None)]
+    for m in base["metrics"]:
+        out.append(metric_row(m, groups, [(n, v, curve_series(cv, m, groups)) for (n, cv), v in zip(runs, SERIES_VARS)],
+                              base_values(base, m, groups), steps))
+    return "".join(out)
+
+
+def decision_section(rep):
+    e = html.escape
+    d = rep["decision"]
+    r = d["rules"]
+    nz, im, sel = r["noise"], r["improve"], r["best_checkpoint"]
+    rules = (f"<p class='meta'>判定規則（佇列設定 decision，開跑前寫定）：雜訊 = 基準與 v0 原本 checkpoint 在 "
+             f"{', '.join(map(str, nz['steps']))} 步的 {e(GROUP_NAMES.get(nz['group'], nz['group']))} "
+             f"{e(METRICS[nz['metric']][0])}平均絕對差；最佳 checkpoint = {e(GROUP_NAMES.get(sel['group'], sel['group']))}"
+             f"{e(METRICS[sel['metric']][0])}最高（同分取較早）；「有改善」= 最佳 checkpoint 的"
+             f"{e(GROUP_NAMES.get(im['group'], im['group']))}{e(METRICS[im['metric']][0])}比基準最佳高至少 "
+             f"max({im['min_gain']}, {im['noise_multiplier']} × 雜訊)，且{e(GROUP_NAMES.get(im['age_group'], im['age_group']))}"
+             f"{e(METRICS[im['age_metric']][0])}不高於基準。只是自動評分，不做盲測</p>")
+    if d.get("error"):
+        return f"<h2>判定</h2>{rules}<p class='meta bad'>{e(d['error'])}</p>"
+    nrows = "".join(f"<tr><td>{s}</td><td>{fmt(v['overall'], 'f3')}</td><td>{fmt(v['front'], 'f3')}</td></tr>"
+                    for s, v in d["noise_diffs"].items())
+    nrows += (f"<tr><th>平均</th><th>{fmt(d['noise_by_group']['overall'], 'f3')}</th>"
+              f"<th>{fmt(d['noise_by_group']['front'], 'f3')}</th></tr>")
+    bb = d["baseline_best"]
+    prow = (f"<tr><td>{e(rep['baseline'])}（基準）</td><td>{bb['step']}</td><td>{fmt(bb['sim'], 'f3')}</td><td>—</td>"
+            f"<td>{fmt(bb['age'], 'f1')}</td><td>{fmt(bb['age_front'], 'f1')}</td><td>—</td><td>—</td></tr>")
+    for n, v in d["pilots"].items():
+        if "best_step" not in v:
+            prow += f"<tr><td>{e(n)}</td><td colspan='6'>{e(v['reason'])}</td><td>{e(v['verdict'])}</td></tr>"
+            continue
+        prow += (f"<tr><td>{e(n)}</td><td>{v['best_step']}</td><td>{fmt(v['sim'], 'f3')}</td>"
+                 f"<td>{fmt_delta(v['gain'], 'f3')}{'' if v['gain_ok'] else '（未達）'}</td><td>{fmt(v['age'], 'f1')}</td>"
+                 f"<td>{fmt(v['age_front'], 'f1')}</td><td>{fmt_delta(v['age_diff'], 'f1')}{'' if v['age_ok'] else '（較高）'}</td>"
+                 f"<td>{e(v['verdict'])}</td></tr>")
+    return (f"<h2>判定</h2>{rules}<div class='wrap'><table><tr><th>步數</th><th>整體 |差|</th><th>正面 |差|</th></tr>"
+            f"{nrows}</table></div><p class='meta'>雜訊（判定用）{fmt(d['noise'], 'f3')}；需要的提升 {fmt(d['required_gain'], 'f3')}</p>"
+            f"<div class='wrap'><table><tr><th>試點</th><th>最佳 checkpoint</th>"
+            f"<th>{e(GROUP_NAMES.get(im['group'], im['group']))}相似度</th><th>與基準差</th>"
+            f"<th>{e(GROUP_NAMES.get(im['age_group'], im['age_group']))}年齡</th><th>正面年齡</th><th>年齡差</th><th>判定</th></tr>"
+            f"{prow}</table></div>")

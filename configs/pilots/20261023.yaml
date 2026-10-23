@@ -1,0 +1,30 @@
+# 第一晚試點佇列（Jacky 2026-10-23 決定；scripts\lumen\pilot_queue.py，由 scripts\run_pilots.ps1 以獨立程序執行）
+# 每個試點只比 v0 多改一項；全部 1000 步、每 250 步存 checkpoint；評估一律用 pilot 評估集（Distilled，20 題 × 2 seed）
+# 冒煙（20 步、baseline 設定，不進比較）另見 20261023_smoke.yaml
+run: 20261021_v0full001
+base: v0
+overrides_all: {steps: 1000, save_every: 250, max_step_saves_to_keep: 4}
+eval_set: pilot
+baseline: baseline
+pilots:
+  - {name: baseline}                                   # v0 設定不變（量測重訓雜訊）
+  - {name: yes_only, change: {dataset_subset: blind_yes}}   # 只用 v0 資料集盲測標為「是」的圖（23 張中 16 張）
+  - {name: rank32, change: {rank: 32, alpha: 32}}      # rank 與 alpha 算一項
+  - {name: multires, change: {resolution: [768, 1024]}}     # 訓練解析度 768＋1024 多尺度
+
+# 判定規則（開跑前寫定並 commit，跑完不改；Jacky 2026-10-23）。只是自動評分，不做盲測
+# Jacky 原文沒有指定角度組的「相似度」「平均年齡」，依字面取整體（overall）；正面數字另外並列，只供參考
+decision:
+  noise:                     # 雜訊 = baseline 與 v0 原本 checkpoint 在 500、750、1000 步的相似度平均絕對差
+    reference_curve: eval\pilot_eval\curve.json   # v0 原本（2000 步訓練）的 pilot 評估曲線（run 底下的相對路徑）
+    steps: [500, 750, 1000]
+    metric: sim_mean
+    group: overall
+  best_checkpoint: {metric: sim_mean, group: front}   # 最佳 checkpoint = 正面相似度最高（同分取較早的步數）
+  improve:                   # 「有改善」：正面相似度比 baseline 最佳高至少 max(0.03, 2 × 雜訊)，且平均年齡不高於 baseline
+    metric: sim_mean
+    group: front
+    min_gain: 0.03
+    noise_multiplier: 2
+    age_metric: age_mean
+    age_group: overall

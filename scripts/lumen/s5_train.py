@@ -11,7 +11,9 @@
 
 試點（scripts\\lumen\\pilot_queue.py；--queue <佇列設定檔> --pilot <試點>）：設定 = training.<base> ＋ overrides_all ＋
 該試點的 change，輸出到 runs\\<run>\\pilots\\<佇列>\\<試點>\\（lora\\、eval\\stage5.json；不更新 run 的 state.json），
-資料集共用 run 的 dataset\\；文字條件比對讀 pilots\\<佇列>\\text_cond\\
+資料集從 run 的 dataset\\ 複製圖片與標註到試點的 dataset\\（AI Toolkit 的快取寫在複本裡，不寫入 run 的 dataset\\）；
+dataset_subset（null = 全部；blind_yes = 資料集盲測標為「是」的圖，eval\\blind_summary.json）；
+resolution 可為數字或清單（多尺度）；文字條件比對讀 pilots\\<佇列>\\text_cond\\
 
 用法：
     C:\\Lumen\\envs\\train\\Scripts\\python.exe -X utf8 scripts\\lumen\\s5_train.py prepare --run 20261020_smoke002
@@ -38,7 +40,8 @@ def lora_name(tc, character, run):
     return tc["lora_name_template"].format(character=character, run=run)
 
 
-def build_config(tc, s, rd, name, lora_dir):
+def build_config(tc, s, dataset_dir, name, lora_dir):
+    res = s["resolution"] if isinstance(s["resolution"], list) else [s["resolution"]]
     return {"job": "extension", "config": {"name": name, "process": [{
         "type": "sd_trainer",
         "training_folder": str(lora_dir),
@@ -46,9 +49,9 @@ def build_config(tc, s, rd, name, lora_dir):
         "network": {"type": "lora", "linear": s["rank"], "linear_alpha": s["alpha"]},
         "save": {"dtype": s["save_dtype"], "save_every": s["save_every"],
                  "max_step_saves_to_keep": s["max_step_saves_to_keep"]},
-        "datasets": [{"folder_path": str(rd / "dataset"), "caption_ext": "txt",
+        "datasets": [{"folder_path": str(dataset_dir), "caption_ext": "txt",
                       "caption_dropout_rate": s["caption_dropout_rate"], "shuffle_tokens": False,
-                      "cache_latents_to_disk": s["cache_latents_to_disk"], "resolution": [s["resolution"]],
+                      "cache_latents_to_disk": s["cache_latents_to_disk"], "resolution": res,
                       "num_workers": 0}],
         "train": {"batch_size": s["batch_size"], "steps": s["steps"], "gradient_accumulation": 1,
                   "train_unet": True, "train_text_encoder": False,
@@ -84,6 +87,36 @@ def context(pipe, rd, args):
             "name": f"{lora_name(tc, args.character, rd.name)}_{q['queue']}_{p['name']}"}
 
 
+def dataset_subset(rd, rule):
+    """dataset\\ 中要用的圖（stem）。None = 全部；blind_yes = 資料集盲測（eval\\blind_summary.json）標為「是」的圖。"""
+    stems = sorted(p.stem for p in (rd / "dataset").glob("*.png"))
+    if rule is None:
+        return stems
+    if rule == "blind_yes":
+        bs = read_json(rd / "eval" / "blind_summary.json", None)
+        if not bs:
+            sys.exit("dataset_subset blind_yes：缺少 eval\\blind_summary.json")
+        return [s for s in stems if (bs["images"].get(s) or {}).get("label") == "yes"]
+    sys.exit(f"不認得的 dataset_subset：{rule}")
+
+
+def copy_dataset(rd, dest, stems):
+    """試點用：把選到的圖片與標註從 run 的 dataset\\ 複製到 dest（不覆蓋既有、不同的檔案）。"""
+    import shutil
+    dest.mkdir(parents=True, exist_ok=True)
+    for s in stems:
+        for ext in (".png", ".txt"):
+            src, dst = rd / "dataset" / f"{s}{ext}", dest / f"{s}{ext}"
+            if dst.exists():
+                if dst.read_bytes() != src.read_bytes():
+                    sys.exit(f"{dst} 已存在且與來源不同；停止")
+                continue
+            shutil.copy2(src, dst)
+    extra = sorted({p.stem for p in dest.glob("*.png")} - set(stems))
+    if extra:
+        sys.exit(f"{dest} 有不在清單中的圖：{extra}")
+
+
 def do_prepare(char, pipe, rd, args):
     require_done(rd, "stage4")
     tc = pipe["training"]
@@ -99,14 +132,23 @@ def do_prepare(char, pipe, rd, args):
     (cx["root"] / "eval").mkdir(parents=True, exist_ok=True)
     if cx["pilot"] and list((cx["lora"] / name).glob("*.safetensors")):
         sys.exit(f"{cx['lora'] / name} 已有 LoRA 檔；不覆蓋")
-    cfg = build_config(tc, s, rd, name, cx["lora"])
+    ds = {"folder": str(rd / "dataset"), "subset": None}
+    if cx["pilot"]:
+        stems = dataset_subset(rd, s.get("dataset_subset"))
+        if not stems:
+            sys.exit("dataset_subset 選到 0 張")
+        copy_dataset(rd, cx["root"] / "dataset", stems)
+        ds = {"folder": str(cx["root"] / "dataset"), "source": str(rd / "dataset"), "subset": s.get("dataset_subset"),
+              "images": stems, "n": len(stems)}
+        print(f"資料集：{ds['folder']}（{len(stems)} 張；subset {ds['subset']}）")
+    cfg = build_config(tc, s, ds["folder"], name, cx["lora"])
     (cx["lora"] / "train_config.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False),
                                                    encoding="utf-8")
     info = git_info()
     write_json(cx["lora"] / "train_meta.json", {
         "prepared_at": now_iso(), "scale": args.scale, "lora_name": name, "git_commit": info["commit"],
         "uncommitted_changes": info["dirty_files"], "training_settings": tc, "settings": s, "pilot": cx["pilot"],
-        "note": "run 快照（luna.yaml、pipeline.yaml）建立時若沒有訓練設定，以此檔為準"})
+        "dataset": ds, "note": "run 快照（luna.yaml、pipeline.yaml）建立時若沒有訓練設定，以此檔為準"})
     print(f"訓練設定：{cx['lora'] / 'train_config.yaml'}（commit {info['commit'][:7]}，"
           f"未 commit 的修改 {len(info['dirty_files'])}）")
 
@@ -195,7 +237,8 @@ def do_train(char, pipe, rd, args):
            "weights_opened": parsed["opened_weights"], "lora_files": [c["file"] for c in loras],
            "checkpoints": loras, "log": str(log_path),
            "git_commit": meta["git_commit"], "train_config": str(cx["lora"] / "train_config.yaml"),
-           "dataset_images": len(list((rd / "dataset").glob("*.png"))), "settings": s, "pilot": meta.get("pilot"),
+           "dataset_images": len(list(Path((meta.get("dataset") or {}).get("folder", rd / "dataset")).glob("*.png"))),
+           "dataset": meta.get("dataset"), "settings": s, "pilot": meta.get("pilot"),
            "text_cond_check": str(cx["text_cond"] / "compare_after.json")}
     problems = []
     if parsed["last_step_seen"] != s["steps"]:

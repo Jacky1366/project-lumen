@@ -322,6 +322,57 @@ def do_run(args, char, pipe):
 
 # ---- 比較報告 ----
 
+def best_checkpoint(curve, group, metric):
+    """指標最高的 checkpoint（同分取較早的步數）。"""
+    cks = [c for c in curve["checkpoints"] if c[group].get(metric) is not None]
+    return max(cks, key=lambda c: (c[group][metric], -c["step"])) if cks else None
+
+
+def decide(q, rep):
+    """判定規則（佇列設定的 decision；開跑前寫定，跑完不改）。只是自動評分，不做盲測。"""
+    dc = q["decision"]
+    nz, im = dc["noise"], dc["improve"]
+    base, ref = rep["baseline_curve"], rep["reference_curve"]
+    out = {"rules": dc}
+    if not base or not ref:
+        out["error"] = "基準或參考（v0 原本）曲線不存在，無法判定"
+        return out
+    bsteps = {c["step"]: c for c in base["checkpoints"]}
+    rsteps = {c["step"]: c for c in ref["checkpoints"]}
+    diffs = {}
+    for s in nz["steps"]:
+        b, r = bsteps.get(s), rsteps.get(s)
+        diffs[str(s)] = {g: (round(abs(b[g][nz["metric"]] - r[g][nz["metric"]]), 4) if b and r else None)
+                         for g in ("overall", "front")}
+    if any(v[nz["group"]] is None for v in diffs.values()):
+        out["error"] = f"雜訊需要的步數不齊：{diffs}"
+        return out
+    noise = {g: round(sum(v[g] for v in diffs.values()) / len(diffs), 4) for g in ("overall", "front")}
+    need = round(max(im["min_gain"], im["noise_multiplier"] * noise[nz["group"]]), 4)
+    sel = dc["best_checkpoint"]
+    bb = best_checkpoint(base, sel["group"], sel["metric"])
+    out.update({"noise_diffs": diffs, "noise": noise[nz["group"]], "noise_by_group": noise, "required_gain": need,
+                "baseline_best": {"step": bb["step"], "sim": bb[im["group"]][im["metric"]],
+                                  "age": bb[im["age_group"]][im["age_metric"]],
+                                  "age_front": bb["front"][im["age_metric"]]}, "pilots": {}})
+    for p in rep["pilots"]:
+        if p["name"] == rep["baseline"]:
+            continue
+        cv = p.get("curve")
+        if p["status"] != "done" or not cv:
+            out["pilots"][p["name"]] = {"verdict": "無法判定", "reason": f"狀態 {p['status']}"}
+            continue
+        pb = best_checkpoint(cv, sel["group"], sel["metric"])
+        sim, age = pb[im["group"]][im["metric"]], pb[im["age_group"]][im["age_metric"]]
+        gain = round(sim - out["baseline_best"]["sim"], 4)
+        age_d = round(age - out["baseline_best"]["age"], 1)
+        ok_sim, ok_age = gain >= need, age_d <= 0
+        out["pilots"][p["name"]] = {"best_step": pb["step"], "sim": sim, "gain": gain, "gain_ok": ok_sim, "age": age,
+                                    "age_front": pb["front"][im["age_metric"]], "age_diff": age_d, "age_ok": ok_age,
+                                    "verdict": "有改善" if ok_sim and ok_age else "未達改善"}
+    return out
+
+
 def build_report(pipe, rd, q):
     import curve_report
     qd = queue_dir(rd, q)
@@ -349,6 +400,9 @@ def build_report(pipe, rd, q):
     rep = {"built_at": now_iso(), "queue": q["queue"], "queue_file": q["file"], "queue_sha256": q["sha256"],
            "run": rd.name, "eval_set": q["eval_set"], "baseline": q["baseline"], "stopped": status.get("_queue", {}).get("stopped"),
            "baseline_curve": base, "pilots": pilots, "failed": [p["name"] for p in pilots if p["status"] == "failed"]}
+    if q.get("decision"):
+        rep["reference_curve"] = read_json(rd / q["decision"]["noise"]["reference_curve"], None)
+        rep["decision"] = decide(q, rep)
     qd.mkdir(parents=True, exist_ok=True)
     write_json(qd / "report.json", rep)
     curve_report.write_compare_page(qd / "report.html", rep)

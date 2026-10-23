@@ -1,0 +1,9 @@
+# 第一晚試點佇列的冒煙（Jacky 2026-10-23）：baseline 設定、20 步，不進比較
+# 確認訓練 → 評估 → 報告全程正常、C 槽無新圖；通過才跑 20261023.yaml，不通過就停下來回報
+run: 20261021_v0full001
+base: v0
+overrides_all: {steps: 20, save_every: 10, max_step_saves_to_keep: 4}
+eval_set: pilot_smoke
+baseline: baseline
+pilots:
+  - {name: baseline}

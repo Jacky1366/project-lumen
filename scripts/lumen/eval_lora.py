@@ -94,6 +94,11 @@ def test_prompts(char, pipe, es):
             problems.append(f"{p['id']}：場景 {p['scene']} 不在 scene_prompts 或 test_scenes")
         p["text"] = describe(char, tpl, p["angle_class"], p["facing"], p["framing"], p["outfit"], p["expression"],
                              p["makeup"], p["scene"], p["lighting"], pose=p.get("pose"), scene_text=p["scene_text"])
+        if p.get("makeup_text"):  # 妝容整段改寫（例如 winged eyeliner，模板的「{makeup} makeup」寫不出來）
+            old = f", {p['makeup']} makeup,"
+            if p["text"].count(old) != 1:
+                problems.append(f"{p['id']}：makeup_text 找不到唯一的「{old}」")
+            p["text"] = p["text"].replace(old, f", {p['makeup_text']},")
         p["group"] = angle_group(p)
         problems += [f"{p['id']}：{x}" for x in check_caption(p["text"], char)]
     if problems:

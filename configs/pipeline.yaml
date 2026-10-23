@@ -160,6 +160,9 @@ training:
     save_dtype: bf16
     save_every: 250              # 每 250 步存一次 checkpoint，全部保留（M5 評估比較不同 checkpoint）
     max_step_saves_to_keep: 8
+    # 以下只用於試點（pilot_queue.py；2026-10-23 新增，不影響 v0 本身）：
+    # null = dataset\ 全部；blind_yes = 資料集盲測標為「是」的圖。resolution 可改為清單（多尺度，例如 [768, 1024]）
+    dataset_subset: null
   # 試點佇列（scripts\lumen\pilot_queue.py；Jacky 2026-10-23，docs/m5-infra-plan.md 第 4 節）
   # 佇列設定在 configs\pilots\<佇列>.yaml：每個試點只比基準多改一項，全部和同一個基準比較
   pilot_queue:
@@ -244,6 +247,14 @@ evaluation:
       seeds: [20261101, 20261102]
       shared_base: true
       out: pilot_eval
+    # 妝容評估測試（Jacky 2026-10-23；不訓練、不盲測）：pilot 正面 8 題 × 3 妝容 × 2 seed × (ck1250、ck2000) = 96 張
+    # Distilled，其他設定與 pilot 相同（同 seed、LoRA 強度）；不掛 LoRA 的對照不生成。依妝容分組：scripts\lumen\makeup_report.py
+    makeup_test:
+      prompts: makeup_test
+      checkpoints: [1250, 2000]
+      include_base: false
+      seeds: [20261101, 20261102]
+      out: makeup_test
   # 每個 checkpoint 的曲線（eval_lora.py score → curve.json、curve.html）
   curve:
     metrics: [sim_mean, sim_median, gate_pass_rate, angle_dir_ok_rate, identity_pass_rate, age_mean, ref2_lean_rate,
