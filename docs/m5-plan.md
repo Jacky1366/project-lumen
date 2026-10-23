@@ -183,3 +183,21 @@
 - 最佳 checkpoint 落在 500 或 2000 時，補測鄰近的那個：先回報，等 Jacky 同意再跑。
 - 實作：多 checkpoint 評估放在新的 `scripts\lumen\eval_lora.py`（階段 6 的 `s6_eval.py` 不變，避免影響 M2 骨架的
   run_report、s7_iterate），執行器 `scripts\run_eval_lora.ps1`。
+
+## 10. 不重訓的診斷（Jacky 2026-10-23）
+
+規則 a、b 都不成立（gain over base 0.20 < 0.25；正面盲測「是」0/8），暫停、不自舉、不補測 ck1750。
+只生成、自動評分，不盲測；都用 ck2000、v0_eval 10 題 × 2 seed，每組只改一個變數，與第一段比較：
+
+- D1a／D1b：Distilled、LoRA 強度 1.3／1.6（評估組 `v0_diag_d1a`、`v0_diag_d1b`）
+- D2a／D2b：Klein Base（bf16，不量化）生成、ck2000 強度 1.0／不掛 LoRA（評估組 `v0_diag_d2`，冒煙 `v0_diag_d2_smoke`）
+  - 設定：50 步、cfg 3.5、euler／simple、negative 為空 prompt 的編碼（來源：ComfyUI 官方模板
+    `image_flux3_klein_t2i.json`、Base 套件 `config.json`、AI Toolkit `flux3/src/pipeline.py`）
+  - 模型路徑：`configs\comfy\extra_model_paths.yaml` 的 `lumen_aitk`，只開放 `models\aitk\diffusion_models\`，不複製；
+    生成前比對 SHA-256 並由標頭確認非蒸餾版。`luna.yaml` 的正式生成設定不變
+  - 冒煙通過條件：6 項檢查（圖片不同、LoRA 無警告、無參考圖節點、Base 非蒸餾、SHA-256、C 槽無新圖）＋
+    每張 ≤ 90 秒、RAM 峰值 ≤ 30 GB 才接著跑 40 張
+  - **「每張 ≤ 90 秒」的解讀（Jacky 2026-10-23 澄清）**：指模型載入後的每張生成時間；
+    第一張包含的一次性載入（文字編碼器＋10.5 GB Base 從 USB 讀取，約 65 秒）不計入。
+    冒煙實測：第一張 123.7 秒（含載入）、第二張 58.2 秒、RAM 峰值 27,566 MiB → 依此解讀視為通過
+    （`smoke_gate.exclude_first_image: true`；當次的 `smoke_check.json` 另加註記）

@@ -650,14 +650,16 @@ def do_decide(char, pipe, rd, args):
 
 def do_smoke_check(char, pipe, rd, args):
     """冒煙組的通過條件（評估組的 smoke_gate）：評分沒有問題（圖片不同、LoRA 無警告、圖形無參考圖節點、unet 檢查、
-    C 槽無新圖片）＋每張生成時間（含第一張的模型載入）與 RAM 峰值不超過上限。不通過就 exit 1。"""
+    C 槽無新圖片）＋每張生成時間與 RAM 峰值不超過上限（exclude_first_image：第一張含一次性模型載入，不計入）。
+    不通過就 exit 1。"""
     es = eval_set(pipe, args.set)
     od = out_dir(rd, es)
     lim = es["smoke_gate"]
     summ = read_json(od / "summary.json", None)
     gs = read_json(od / "generate_summary.json", {})
     recs = [r for r in read_jsonl(od / "generation.jsonl") if r["status"] == "ok"]
-    secs = {r["image_id"]: r["wall_seconds"] for r in recs}
+    timed = recs[1:] if lim.get("exclude_first_image") else recs   # 第一張含一次性模型載入（Jacky 2026-10-23 澄清不計入）
+    secs = {r["image_id"]: r["wall_seconds"] for r in timed}
     checks = {"score_problems": {"value": summ["problems"] if summ else "沒有 summary.json",
                                  "ok": bool(summ) and not summ["problems"]},
               "max_image_seconds": {"value": max(secs.values(), default=None), "per_image": secs,

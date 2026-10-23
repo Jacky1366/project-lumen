@@ -213,7 +213,8 @@ evaluation:
       unet_check: &klein_base_check
         file: L:\LumenData\models\aitk\diffusion_models\model.safetensors
         sha256: 5c921759dc03663dbb67df11d8e3d317d2d5b893b31b969c95dc77ebf861b19c   # 與 training.model_file 紀錄的 5c921759… 相符（2026-10-23 全檔計算）
-      smoke_gate: {max_image_seconds: 90, max_ram_peak_mib: 30720}   # 每張 ≤ 90 秒（含第一張的模型載入）、RAM 峰值 ≤ 30 GB
+      # 每張 ≤ 90 秒（模型載入後；第一張含一次性載入，不計入，Jacky 2026-10-23 澄清）、RAM 峰值 ≤ 30 GB
+      smoke_gate: {max_image_seconds: 90, exclude_first_image: true, max_ram_peak_mib: 30720}
       out: v0diag_d2_smoke
     v0_diag_d2:                # 10 題 × 2 seed × (ck2000 ＋ 不掛 LoRA) = 40 張
       prompts: v0_eval
