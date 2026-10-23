@@ -1,0 +1,14 @@
+# 試點佇列範例（scripts\lumen\pilot_queue.py；docs/m5-infra-plan.md 第 4 節）
+# 實際的佇列另存成 configs\pilots\<日期>.yaml（佇列名稱 = 檔名；輸出在 runs\<run>\pilots\<佇列>\）
+# 每個試點只比基準多改一項；rank 與 alpha 算一項，必須同時改且相等（Jacky 2026-10-23）
+# 第一晚依決定 4(b) 重訓基準，用來量測同設定重訓的雜訊
+# 本檔只是格式範例，試點內容未經 Jacky 決定，不用來開跑
+run: 20261021_v0full001
+base: v0
+overrides_all: {steps: 1000, save_every: 250, max_step_saves_to_keep: 4}
+eval_set: pilot
+baseline: baseline
+pilots:
+  - {name: baseline}
+  - {name: lr2e-4, change: {lr: 0.0002}}
+  - {name: rank32, change: {rank: 32, alpha: 32}}

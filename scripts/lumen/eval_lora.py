@@ -15,6 +15,16 @@
     decide       （qc）套用判定規則 a、b（evaluation.decision，事先定好）→ eval\\<out>\\decision.json
     smoke-check  （qc）冒煙組的通過條件（評估組的 smoke_gate）→ eval\\<out>\\smoke_check.json；不通過 exit 1
 
+評估組選項（M5 量測基礎設施，docs/m5-infra-plan.md）：
+    prompts      test_prompts.yaml 的 key，或 key 的清單（依序合併，例如 [v0_eval, v1_eval]）
+    checkpoints  步數清單，或 all（stage5.json 的全部 checkpoint，依步數）
+    shared_base  true：不掛 LoRA 的對照存在 run 的 eval\\<out>_base\\，每個評估組只生成一次，
+                 之後（含試點）沿用；生成設定（prompt、seed、unet、步數、cfg 等）不同就停止
+score 另輸出每個 checkpoint 的曲線 curve.json、curve.html（evaluation.curve.metrics）。
+
+--pilot <佇列>/<試點>：評估試點（scripts\\lumen\\pilot_queue.py）。LoRA 與 stage5.json 讀
+runs\\<run>\\pilots\\<佇列>\\<試點>\\，輸出到該處的 eval\\<out>\\；資料集、stage0 與 shared_base 沿用 run。
+
 用法：
     C:\\Lumen\\envs\\qc\\Scripts\\python.exe -X utf8 scripts\\lumen\\eval_lora.py score --run 20261021_v0full001 --set v0_eval
 """
@@ -22,6 +32,7 @@ import argparse
 import hashlib
 import html
 import json
+import os
 import random
 import re
 import shutil
@@ -37,6 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (APP_DIR, SCRIPTS_DIR, add_common_args, append_jsonl, images_on_c_drive, load, now_iso,  # noqa: E402
                     preflight, read_json, read_jsonl, ref_path, run_dir, sha256, templates, write_json)
 from captions import check_caption, describe  # noqa: E402
+import curve_report  # noqa: E402
 
 GRAPH_NODES = {"UNETLoader", "CLIPLoader", "VAELoader", "CLIPTextEncode", "ConditioningZeroOut",
                "EmptyFlux2LatentImage", "KSampler", "VAEDecode", "SaveImage", "LoraLoaderModelOnly"}
@@ -62,7 +74,11 @@ def angle_group(p):
 def test_prompts(char, pipe, es):
     """讀固定測試 prompt、產生文字；服裝用到 outfit_rules.forbidden 或標註檢查不通過就停止。"""
     data = yaml.safe_load((APP_DIR / pipe["test_prompts_file"]).read_text(encoding="utf-8"))
-    items = data[es["prompts"]]
+    keys = es["prompts"] if isinstance(es["prompts"], list) else [es["prompts"]]
+    items = [dict(p) for k in keys for p in data[k]]
+    dup = sorted({p["id"] for p in items if sum(q["id"] == p["id"] for q in items) > 1})
+    if dup:
+        sys.exit(f"測試 prompt 的 id 重複：{dup}")
     if es.get("prompt_ids"):
         items = [p for p in items if p["id"] in es["prompt_ids"]]
     scenes = data.get("test_scenes", {})
@@ -109,7 +125,7 @@ def conditions(es, s5):
     """條件：不掛 LoRA ＋ 各 checkpoint（步數 → stage5.json 的檔案；最後一次存檔的 step 為 None = 訓練總步數）。"""
     by_step = {(c["step"] if c["step"] is not None else s5["steps_target"]): c["file"] for c in s5["checkpoints"]}
     out = [{"cond": BASE, "step": None, "file": None}] if es.get("include_base", True) else []
-    for step in es["checkpoints"]:
+    for step in sorted(by_step) if es["checkpoints"] == "all" else es["checkpoints"]:
         if step not in by_step:
             sys.exit(f"沒有步數 {step} 的 checkpoint（有：{sorted(by_step)}）")
         out.append({"cond": f"ck{step}", "step": step, "file": by_step[step]})
@@ -125,8 +141,46 @@ def plan_items(prompts, conds, seeds):
             for c in conds for p in prompts for i, s in enumerate(seeds, 1)]
 
 
-def out_dir(rd, es):
-    return rd / "eval" / es["out"]
+def eval_root(rd, args):
+    """評估的根資料夾：一般為 run；--pilot 時為 runs\\<run>\\pilots\\<佇列>\\<試點>\\（lora\\、eval\\stage5.json）。"""
+    return rd / "pilots" / Path(args.pilot) if getattr(args, "pilot", None) else rd
+
+
+def logs_dir(rd, args):
+    """ComfyUI log 的位置（run_eval_lora.ps1、pilot_queue.py 寫入）：試點為 pilots\\<佇列>\\logs\\。"""
+    return eval_root(rd, args).parent / "logs" if getattr(args, "pilot", None) else rd / "logs"
+
+
+def log_tag(args):
+    return f"{Path(args.pilot).name}_{args.set}" if getattr(args, "pilot", None) else args.set
+
+
+def out_dir(root, es):
+    return root / "eval" / es["out"]
+
+
+def base_dir(rd, es):
+    """shared_base：不掛 LoRA 的對照存在 run 的 eval\\<out>_base\\（試點共用）；否則與 LoRA 圖同一資料夾（None）。"""
+    return rd / "eval" / f"{es['out']}_base" if es.get("shared_base") else None
+
+
+SETTING_KEYS = ("prompt", "seed", "unet", "steps", "cfg", "sampler", "scheduler", "negative")
+
+
+def gen_settings(char, pipe, es):
+    ec = pipe["evaluation"]
+    return {**char["models"]["generation"], **char["generation"], **es.get("generation", {})}, \
+        es.get("lora_strength", ec["lora_strength"])
+
+
+def want_settings(text, seed, gen):
+    return {"prompt": text, "seed": seed, "unet": gen["unet"], "steps": gen["steps"], "cfg": gen["cfg"],
+            "sampler": gen["sampler"], "scheduler": gen["scheduler"], "negative": gen.get("negative", "zero_out")}
+
+
+def setting_diff(rec, want):
+    """沿用的對照圖與目前設定不同的欄位。"""
+    return {k: (rec.get(k), want[k]) for k in SETTING_KEYS if rec.get(k) != want[k]}
 
 
 # ---- generate ----
@@ -172,14 +226,18 @@ def do_generate(char, pipe, rd, args):
     from s6_eval import t2i_graph
     ec = pipe["evaluation"]
     es = eval_set(pipe, args.set)
-    s5 = read_json(rd / "eval" / "stage5.json", None)
+    root = eval_root(rd, args)
+    s5 = read_json(root / "eval" / "stage5.json", None)
     if not s5:
-        sys.exit("缺少 eval\\stage5.json")
+        sys.exit(f"缺少 {root / 'eval' / 'stage5.json'}")
     prompts, _ = test_prompts(char, pipe, es)
     check_seen(prompts, rd, templates(pipe))
     conds, verify = conditions(es, s5)
-    od = out_dir(rd, es)
+    od = out_dir(root, es)
     od.mkdir(parents=True, exist_ok=True)
+    bd = base_dir(rd, es)
+    if bd:
+        bd.mkdir(parents=True, exist_ok=True)
     copies = {}
     for c in conds + verify:
         if c["cond"] != BASE and c["cond"] not in copies:
@@ -188,11 +246,28 @@ def do_generate(char, pipe, rd, args):
     bad = [k for k, v in copies.items() if not v["match"]]
     if bad:
         sys.exit(f"checkpoint 複本 SHA-256 不符：{bad}（ComfyUI loras 裡有同名但內容不同的檔，不覆蓋；停止）")
-    log_path = od / "generation.jsonl"
-    done = {r["image_id"] for r in read_jsonl(log_path) if r["status"] == "ok"}
+    gen, strength = gen_settings(char, pipe, es)
+
+    def target(cond):  # (圖片資料夾, generation.jsonl)
+        d = bd if (bd and cond == BASE) else od
+        return d, d / "generation.jsonl"
+    done = {}
+    for d in {od, bd} - {None}:
+        done.update({r["image_id"]: r for r in read_jsonl(d / "generation.jsonl") if r["status"] == "ok"})
     items = plan_items(prompts, conds, es["seeds"])
-    todo = [i for i in items if i["image_id"] not in done]
-    print(f"評估圖：共 {len(items)} 張（{len(prompts)} 題 × {len(es['seeds'])} seed × {len(conds)} 條件），待做 {len(todo)}")
+    todo, mismatch = [], []
+    for i in items:
+        r = done.get(i["image_id"])
+        if r is None:
+            todo.append(i)
+        elif i["cond"] == BASE and bd:
+            diff = setting_diff(r, want_settings(i["text"], i["seed"], gen))
+            if diff:
+                mismatch.append(f"{i['image_id']}：{diff}")
+    if mismatch:
+        sys.exit(f"沿用的不掛 LoRA 對照（{bd}）與目前設定不同，停止：\n  " + "\n  ".join(mismatch[:5]))
+    print(f"評估圖：共 {len(items)} 張（{len(prompts)} 題 × {len(es['seeds'])} seed × {len(conds)} 條件），待做 {len(todo)}"
+          + (f"；不掛 LoRA 的對照沿用 {bd}" if bd else ""))
     if not todo:
         return
     preflight(pipe)
@@ -205,8 +280,6 @@ def do_generate(char, pipe, rd, args):
     comfy = Comfy(pipe["comfy"]["url"], pipe["comfy"]["poll_interval"])
     if not comfy.alive():
         sys.exit("ComfyUI 未啟動")
-    gen = {**char["models"]["generation"], **char["generation"], **es.get("generation", {})}
-    strength = es.get("lora_strength", ec["lora_strength"])
     print(f"生成設定：unet {gen['unet']}、{gen['steps']} 步、cfg {gen['cfg']}、{gen['sampler']}/{gen['scheduler']}；"
           f"LoRA 強度 {strength}")
     before_c = set(images_on_c_drive())
@@ -228,7 +301,7 @@ def do_generate(char, pipe, rd, args):
                "lora_strength": strength if lora else None, "unet": gen["unet"], "steps": gen["steps"],
                "cfg": gen["cfg"], "sampler": gen["sampler"], "scheduler": gen["scheduler"],
                "negative": gen.get("negative", "zero_out"), "graph_nodes": nodes,
-               "graph_ok": set(nodes) <= GRAPH_NODES, "file": str(od / f"{it['image_id']}.png")}
+               "graph_ok": set(nodes) <= GRAPH_NODES, "file": str(target(it["cond"])[0] / f"{it['image_id']}.png")}
         if not rec["graph_ok"]:
             sys.exit(f"{it['image_id']}：圖形含未預期的節點 {sorted(set(nodes) - GRAPH_NODES)}（不得掛參考圖）；停止")
         try:
@@ -240,7 +313,7 @@ def do_generate(char, pipe, rd, args):
             rec.update({"status": "failed", "error": str(e)[:2000]})
             failed.append(it["image_id"])
         rec.update({"wall_seconds": round(time.perf_counter() - t0, 1), "created_at": now_iso()})
-        append_jsonl(log_path, rec)
+        append_jsonl(target(it["cond"])[1], rec)
         print(f"[{n}/{len(todo)}] {it['image_id']} {rec['status']} {rec['wall_seconds']}s", flush=True)
     peak = sampler.stop()
     comfy.free()
@@ -256,10 +329,10 @@ def do_generate(char, pipe, rd, args):
 
 # ---- score ----
 
-def lora_load_problems(rd, set_name):
-    """ComfyUI log（run_eval_lora.ps1 寫到 logs\\comfy_eval_<評估組>.*.log）中的 LoRA 載入警告。"""
+def lora_load_problems(logs, tag):
+    """ComfyUI log（run_eval_lora.ps1／pilot_queue.py 寫到 logs\\comfy_eval_<標記>.*.log）中的 LoRA 載入警告。"""
     hits = []
-    for p in (rd / "logs").glob(f"comfy_eval_{set_name}.*.log"):
+    for p in logs.glob(f"comfy_eval_{tag}.*.log"):
         for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
             if "lora key not loaded" in line.lower() or "error loading lora" in line.lower():
                 hits.append(line.strip())
@@ -297,7 +370,10 @@ def agg(rows, ref_age, flag_years):
          "outfit_ok_rate": rate(rows, "outfit_ok"),
          "pose_copy": sum(bool(r.get("pose_copy_train")) for r in rows),
          "composition_copy": sum(bool(r.get("composition_copy")) for r in rows),
-         "sim_mean": mean(r["similarity"] for r in rows), "anchor_mean": mean(r["anchor_similarity"] for r in rows),
+         "sim_mean": mean(r["similarity"] for r in rows),
+         "sim_median": round(st.median(sims), 4) if (sims := [r["similarity"] for r in rows
+                                                              if r["similarity"] is not None]) else None,
+         "anchor_mean": mean(r["anchor_similarity"] for r in rows),
          "ref2_lean_d_mean": mean(r.get("ref2_lean_d") for r in rows)}
     if ages:
         m = round(st.mean(ages), 1)
@@ -331,20 +407,33 @@ def do_score(char, pipe, rd, args):
     ec = pipe["evaluation"]
     es = eval_set(pipe, args.set)
     sc_cfg = ec["scoring"]
-    od = out_dir(rd, es)
+    root = eval_root(rd, args)
+    od = out_dir(root, es)
+    bd = base_dir(rd, es)
     prompts, scenes = test_prompts(char, pipe, es)
     caps = check_seen(prompts, rd, templates(pipe))
     pmap = {p["id"]: p for p in prompts}
-    s5 = read_json(rd / "eval" / "stage5.json", {})
+    s5 = read_json(root / "eval" / "stage5.json", {})
     conds, _ = conditions(es, s5)
-    expected = {i["image_id"] for i in plan_items(prompts, conds, es["seeds"])}
+    plan = plan_items(prompts, conds, es["seeds"])
+    expected = {i["image_id"] for i in plan}
     recs = {r["image_id"]: r for r in read_jsonl(od / "generation.jsonl") if r["status"] == "ok"}
     problems = []
+    if bd:
+        gen, _ = gen_settings(char, pipe, es)
+        recs.update({r["image_id"]: r for r in read_jsonl(bd / "generation.jsonl")
+                     if r["status"] == "ok" and r["cond"] == BASE})
+        for i in plan:
+            if i["cond"] == BASE and i["image_id"] in recs:
+                diff = setting_diff(recs[i["image_id"]], want_settings(i["text"], i["seed"], gen))
+                if diff:
+                    problems.append(f"沿用的對照 {i['image_id']} 與目前設定不同：{diff}")
+    recs = {k: v for k, v in recs.items() if k in expected}
     if set(recs) != expected:
         problems.append(f"評估圖不齊：缺 {sorted(expected - set(recs))}")
     if any(not r["graph_ok"] for r in recs.values()):
         problems.append("有圖形含參考圖或未預期的節點")
-    warn = lora_load_problems(rd, args.set)
+    warn = lora_load_problems(logs_dir(rd, args), log_tag(args))
     if warn:
         problems.append(f"LoRA 載入警告 {len(warn)} 行，例如：{warn[0][:200]}")
     copies = read_json(od / "checkpoint_copies.json", {})
@@ -435,16 +524,44 @@ def do_score(char, pipe, rd, args):
     ranking = rank(summ, ec["decision"]["auto_rank"], "gate_pass_rate")
     n = ec["blind"]["blind_top_n"]
     ranking["blind_conditions"] = ranking["order"][:n] + [BASE]
-    out = {"scored_at": now_iso(), "set": args.set, "run": rd.name, "conditions": summ, "ranking": ranking,
+    out = {"scored_at": now_iso(), "set": args.set, "run": rd.name, "pilot": getattr(args, "pilot", None),
+           "conditions": summ, "ranking": ranking,
            "images": rows, "prompts": {p["id"]: {k: p[k] for k in ("text", "group", "seen")} for p in prompts},
            "ref1_age": ref_age, "min_age": min_age, "checkpoint_copies": copies, "generate_summary": gs,
            "lora_load_warnings": warn, "problems": problems, "decision_rules": ec["decision"]}
     write_json(od / "summary.json", out)
     write_report(od, out, groups)
+    curve = build_curve(out, s5, groups, ec["curve"])
+    write_json(od / "curve.json", curve)
+    curve_report.write_curve_page(od / "curve.html", curve)
     if problems:
         sys.exit("評估有問題，停止：\n  " + "\n  ".join(problems))
     print(f"自動排名：{ranking['order']}（死背排除 {ranking['excluded_memorized']}）；盲測條件 {ranking['blind_conditions']}")
-    print(f"報告：{od / 'report.html'}")
+    print(f"報告：{od / 'report.html'}；曲線：{od / 'curve.html'}")
+
+
+def loss_near(s5, step, window):
+    """訓練 loss（stage5.json 的 loss_by_step）在 (step - window, step] 的平均；單步 loss 雜訊大，只作參考。"""
+    vals = [v for k, v in (s5.get("loss_by_step") or {}).items() if step - window < int(k) <= step]
+    return round(st.mean(vals), 4) if vals else None
+
+
+def flat(a):
+    """曲線用的指標：agg() 的結果加上 age_mean。"""
+    return {**{k: v for k, v in a.items() if not isinstance(v, dict)}, "age_mean": (a.get("age") or {}).get("mean")}
+
+
+def build_curve(out, s5, groups, cc):
+    """每個 checkpoint（依步數）的整體與各角度指標 → curve.json；不掛 LoRA 為水平參考線。"""
+    base = next((c for c in out["conditions"] if c["cond"] == BASE), None)
+    cks = sorted((c for c in out["conditions"] if c["cond"] != BASE), key=lambda c: c["step"])
+    return {
+        "built_at": now_iso(), "run": out["run"], "pilot": out["pilot"], "set": out["set"], "metrics": cc["metrics"],
+        "groups": ["overall", *groups], "loss_window": cc["loss_window"],
+        "base": {"overall": flat(base), **{g: flat(base["by_group"][g]) for g in groups}} if base else None,
+        "checkpoints": [{"cond": c["cond"], "step": c["step"], "loss": loss_near(s5, c["step"], cc["loss_window"]),
+                         "overall": flat(c), **{g: flat(c["by_group"][g]) for g in groups}} for c in cks],
+        "problems": out["problems"]}
 
 
 def fmt(v, pct=False):
@@ -492,7 +609,7 @@ def write_report(od, out, groups):
                 if not r:
                     cells.append("<td>（無）</td>")
                     continue
-                rel = Path(r["file"]).relative_to(od).as_posix()
+                rel = Path(os.path.relpath(r["file"], od)).as_posix()   # shared_base 的對照在 eval\<out>_base\
                 cells.append(
                     f"<td class='{'ok' if r['gate_pass'] else 'ng'}'><img src='{e(rel)}' width='200'><br>"
                     f"<b>{e(c)}</b> {'通過' if r['gate_pass'] else e(','.join(r['reasons']) or '方向')}<br>"
@@ -515,8 +632,8 @@ def write_report(od, out, groups):
 
 # ---- 盲測 ----
 
-def blind_dirs(rd, es):
-    od = out_dir(rd, es)
+def blind_dirs(root, es):
+    od = out_dir(root, es)
     return od, od / "blind", od / "blind_key.json"
 
 
@@ -524,7 +641,7 @@ def do_blind_build(char, pipe, rd, args):
     sys.path.insert(0, str(SCRIPTS_DIR))
     import m1_blind_page as m1b
     es = eval_set(pipe, args.set)
-    od, bd, key_path = blind_dirs(rd, es)
+    od, bd, key_path = blind_dirs(eval_root(rd, args), es)
     summ = read_json(od / "summary.json", None)
     if not summ or summ["problems"]:
         sys.exit("缺少 summary.json 或評估有問題")
@@ -562,7 +679,7 @@ def do_blind_serve(char, pipe, rd, args):
     sys.path.insert(0, str(SCRIPTS_DIR))
     import m1_blind_page as m1b
     es = eval_set(pipe, args.set)
-    _, bd, _ = blind_dirs(rd, es)
+    _, bd, _ = blind_dirs(eval_root(rd, args), es)
     m1b.serve({"blind": {"server_port": pipe["evaluation"]["blind"]["port"]}}, rd, open_browser=not args.no_browser,
               folder=bd)
 
@@ -579,7 +696,7 @@ def blind_rate(rows):
 
 def do_blind_merge(char, pipe, rd, args):
     es = eval_set(pipe, args.set)
-    od, bd, key_path = blind_dirs(rd, es)
+    od, bd, key_path = blind_dirs(eval_root(rd, args), es)
     key = read_json(key_path, None)
     res = read_json(bd / "results.json", None)
     if not key or not res:
@@ -609,7 +726,7 @@ def do_blind_merge(char, pipe, rd, args):
 def do_decide(char, pipe, rd, args):
     """規則 a（選 checkpoint）→ 規則 b（能否開始自舉）。規則在 evaluation.decision，跑完不改。"""
     es = eval_set(pipe, args.set)
-    od = out_dir(rd, es)
+    od = out_dir(eval_root(rd, args), es)
     summ, blind = read_json(od / "summary.json", None), read_json(od / "blind_summary.json", None)
     if not summ or not blind or blind["unlabeled"]:
         sys.exit("缺少 summary.json／blind_summary.json，或盲測未標完")
@@ -653,7 +770,7 @@ def do_smoke_check(char, pipe, rd, args):
     C 槽無新圖片）＋每張生成時間與 RAM 峰值不超過上限（exclude_first_image：第一張含一次性模型載入，不計入）。
     不通過就 exit 1。"""
     es = eval_set(pipe, args.set)
-    od = out_dir(rd, es)
+    od = out_dir(eval_root(rd, args), es)
     lim = es["smoke_gate"]
     summ = read_json(od / "summary.json", None)
     gs = read_json(od / "generate_summary.json", {})
@@ -683,6 +800,7 @@ def main():
     add_common_args(ap)
     ap.add_argument("--set", required=True, help="evaluation.sets 的名稱，例如 v0_smoke、v0_eval")
     ap.add_argument("--no-browser", action="store_true")
+    ap.add_argument("--pilot", help="<佇列>/<試點>：評估 runs\\<run>\\pilots\\<佇列>\\<試點>\\ 的 LoRA（pilot_queue.py）")
     args = ap.parse_args()
     char, pipe = load(args.character)
     rd = run_dir(pipe, args.character, args.run)

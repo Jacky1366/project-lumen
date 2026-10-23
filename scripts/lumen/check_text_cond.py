@@ -29,8 +29,11 @@ from common import add_common_args, load, now_iso, preflight, read_json, run_dir
 APP_DIR = Path(__file__).resolve().parent.parent.parent
 
 
+OUT = None   # --out：輸出資料夾（試點佇列用 pilots\\<佇列>\\text_cond\\，不覆蓋 run 的紀錄）
+
+
 def out_dir(rd):
-    d = rd / "eval" / "text_cond"
+    d = Path(OUT) if OUT else rd / "eval" / "text_cond"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -185,7 +188,13 @@ def main():
     ap.add_argument("--tag", default="after", help="aitk／compare 的版本標記（例如 before、after）")
     ap.add_argument("--dir", help="不在 runs\\ 的資料夾（例如 M4 訓練加速測試）：以此資料夾的 dataset\\ 與 eval\\ 取代 run；"
                                   "--run 只作標記")
+    ap.add_argument("--out", help="輸出資料夾（預設 <run>\\eval\\text_cond\\；必須在 L:）")
     args = ap.parse_args()
+    if args.out:
+        if not str(args.out).upper().startswith("L:"):
+            sys.exit(f"--out 必須在 L:：{args.out}")
+        global OUT
+        OUT = args.out
     char, pipe = load(args.character)
     if args.dir:
         rd = Path(args.dir)

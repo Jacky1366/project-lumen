@@ -55,6 +55,33 @@ v0_eval:
      framing: half body, outfit: a green satin blouse, expression: soft smile, makeup: natural, scene: flower_market,
      lighting: overcast}
 
+# ---- v1 評估新增題（M5 量測基礎設施，2026-10-23；docs/m5-infra-plan.md 第 2 節）----
+# 角度配比 Jacky 2026-10-23 決定：正面 4、3/4 左 2、3/4 右 2、側臉 1、低頭 1；
+# 評估組 pilot（pipeline.yaml）＝ v0_eval 原 10 題 ＋ 本組 10 題，各 2 seed（與 v0_eval 同 seed）
+# 題目內容（服裝、場景、表情、光線）為提案，待 Jacky 確認；確認後唯讀。seen／unseen 規則同 v0_eval
+v1_eval:
+  - {id: N01, seen: true,  angle: front, angle_class: front, facing: null, framing: close-up,
+     outfit: a plaid button-up shirt, expression: thoughtful, makeup: natural, scene: cafe, lighting: warm indoor}
+  - {id: N02, seen: true,  angle: front, angle_class: front, facing: null, framing: half body,
+     outfit: a leather jacket, expression: soft smile, makeup: natural, scene: park, lighting: golden hour}
+  - {id: N03, seen: false, angle: front, angle_class: front, facing: null, framing: close-up,
+     outfit: a lavender knit cardigan, expression: calm, makeup: natural, scene: flower_market, lighting: overcast}
+  - {id: N04, seen: false, angle: front, angle_class: front, facing: null, framing: half body,
+     outfit: a white linen blouse, expression: soft smile, makeup: natural, scene: rooftop_terrace, lighting: golden hour}
+  - {id: N05, seen: true,  angle: three-quarter left, angle_class: three_quarter, facing: frame-left, framing: half body,
+     outfit: a white t-shirt with a cardigan, expression: laughing, makeup: natural, scene: cafe, lighting: window light}
+  - {id: N06, seen: false, angle: three-quarter left, angle_class: three_quarter, facing: frame-left, framing: half body,
+     outfit: a navy pea coat, expression: soft smile, makeup: natural, scene: train_station, lighting: overcast}
+  - {id: N07, seen: true,  angle: three-quarter right, angle_class: three_quarter, facing: frame-right, framing: close-up,
+     outfit: a cream knit sweater, expression: soft smile, makeup: natural, scene: bookstore, lighting: window light}
+  - {id: N08, seen: false, angle: three-quarter right, angle_class: three_quarter, facing: frame-right, framing: half body,
+     outfit: a sage green midi dress, expression: calm, makeup: natural, scene: art_gallery, lighting: window light}
+  - {id: N09, seen: true,  angle: profile, angle_class: profile, facing: frame-left, framing: close-up,
+     outfit: an oversized white button-up, expression: calm, makeup: natural, scene: cafe, lighting: window light}
+  - {id: N10, seen: false, angle: looking down, angle_class: three_quarter, pose: looking down, facing: frame-left,
+     framing: half body, outfit: a coral wrap top with white jeans, expression: thoughtful, makeup: natural,
+     scene: beach, lighting: golden hour}
+
 # 訓練場景清單以外的測試場景：caption = 測試 prompt 的文字；clip = 場景符合度的 CLIP 文字（與 luna.yaml scene_prompts 同格式）
 test_scenes:
   art_gallery:     {caption: in an art gallery,     clip: a photo taken in an art gallery}

@@ -160,6 +160,11 @@ training:
     save_dtype: bf16
     save_every: 250              # 每 250 步存一次 checkpoint，全部保留（M5 評估比較不同 checkpoint）
     max_step_saves_to_keep: 8
+  # 試點佇列（scripts\lumen\pilot_queue.py；Jacky 2026-10-23，docs/m5-infra-plan.md 第 4 節）
+  # 佇列設定在 configs\pilots\<佇列>.yaml：每個試點只比基準多改一項，全部和同一個基準比較
+  pilot_queue:
+    paired_params: [[rank, alpha]]   # 算一項：必須同時改且相等（維持 alpha = rank）
+    preflight_retry: {wait_seconds: 300, retries: 3}   # VRAM／RAM 不足：等 5 分鐘再查，最多 3 次，仍不足就停止整個佇列
 
 # 階段 6 評估（scripts\lumen\s6_eval.py）：固定測試 prompt、不掛參考圖、同 seed 產生不掛 LoRA 的對照
 evaluation:
@@ -223,6 +228,27 @@ evaluation:
       generation: *klein_base
       unet_check: *klein_base_check
       out: v0diag_d2
+    # M5 量測基礎設施（Jacky 2026-10-23，docs/m5-infra-plan.md）：每個 checkpoint 的曲線、試點評估（pilot_queue.py）
+    # 評估一律用 Distilled（docs/m5-plan.md 10.2 決定 2）；不掛 LoRA 的對照只生成一次（shared_base），試點沿用
+    pilot_smoke:               # 冒煙：2 題 × 1 seed × (全部 checkpoint ＋ 不掛 LoRA)
+      prompts: [v0_eval, v1_eval]
+      prompt_ids: [E01, N10]
+      checkpoints: all
+      seeds: [20261101]
+      shared_base: true
+      smoke_gate: {max_image_seconds: 60, exclude_first_image: true, max_ram_peak_mib: 30720}
+      out: pilot_smoke
+    pilot:                     # 評估集 A：20 題 × 2 seed ＝ 每個 checkpoint 40 張（v0_eval 10 題與 v0 結果同 seed）
+      prompts: [v0_eval, v1_eval]
+      checkpoints: all
+      seeds: [20261101, 20261102]
+      shared_base: true
+      out: pilot_eval
+  # 每個 checkpoint 的曲線（eval_lora.py score → curve.json、curve.html）
+  curve:
+    metrics: [sim_mean, sim_median, gate_pass_rate, angle_dir_ok_rate, identity_pass_rate, age_mean, ref2_lean_rate,
+              memorized_rate]
+    loss_window: 50            # 訓練 loss 取 checkpoint 前 50 步的平均（只作參考）
   # 評分（M5；Jacky 2026-10-22 確認）
   scoring:
     memorized_sim: 0.95        # 死背：與任一訓練圖（dataset\）ArcFace ≥ 此值

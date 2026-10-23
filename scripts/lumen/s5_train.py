@@ -9,6 +9,10 @@
   VRAM／RAM 峰值 → eval\\stage5.json
 - 權重檔路徑全部直接指定（model_kwargs 的 model_path、config_path、ae_path），HF 離線，不會另外下載
 
+試點（scripts\\lumen\\pilot_queue.py；--queue <佇列設定檔> --pilot <試點>）：設定 = training.<base> ＋ overrides_all ＋
+該試點的 change，輸出到 runs\\<run>\\pilots\\<佇列>\\<試點>\\（lora\\、eval\\stage5.json；不更新 run 的 state.json），
+資料集共用 run 的 dataset\\；文字條件比對讀 pilots\\<佇列>\\text_cond\\
+
 用法：
     C:\\Lumen\\envs\\train\\Scripts\\python.exe -X utf8 scripts\\lumen\\s5_train.py prepare --run 20261020_smoke002
     C:\\Lumen\\envs\\train\\Scripts\\python.exe -X utf8 scripts\\lumen\\s5_train.py train --run 20261020_smoke002
@@ -34,11 +38,10 @@ def lora_name(tc, character, run):
     return tc["lora_name_template"].format(character=character, run=run)
 
 
-def build_config(tc, scale, rd, name):
-    s = tc[scale]
+def build_config(tc, s, rd, name, lora_dir):
     return {"job": "extension", "config": {"name": name, "process": [{
         "type": "sd_trainer",
-        "training_folder": str(rd / "lora"),
+        "training_folder": str(lora_dir),
         "device": "cuda:0",
         "network": {"type": "lora", "linear": s["rank"], "linear_alpha": s["alpha"]},
         "save": {"dtype": s["save_dtype"], "save_every": s["save_every"],
@@ -59,24 +62,52 @@ def build_config(tc, scale, rd, name):
     }]}, "meta": {"name": "[name]", "version": "1.0"}}
 
 
+def context(pipe, rd, args):
+    """一般訓練：run 的 lora\\、eval\\；試點：pilots\\<佇列>\\<試點>\\（設定由 pilot_queue.py 合成並檢查只改一項）。"""
+    tc = pipe["training"]
+    if not args.pilot:
+        return {"root": rd, "lora": rd / "lora", "text_cond": rd / "eval" / "text_cond", "pilot": None,
+                "name": lora_name(tc, args.character, rd.name)}
+    import pilot_queue
+    q = pilot_queue.load_queue(args.queue)
+    problems = pilot_queue.validate(tc, q)
+    if problems:
+        sys.exit("試點佇列設定不通過：\n  " + "\n  ".join(problems))
+    p = next((x for x in q["pilots"] if x["name"] == args.pilot), None)
+    if not p:
+        sys.exit(f"佇列 {q['queue']} 沒有試點 {args.pilot}")
+    root = pilot_queue.pilot_dir(rd, q, p)
+    settings, changed = pilot_queue.pilot_settings(tc, q, p)
+    return {"root": root, "lora": root / "lora", "text_cond": root.parent / "text_cond",
+            "pilot": {"queue": q["queue"], "name": p["name"], "queue_file": q["file"], "queue_sha256": q["sha256"],
+                      "changed": changed, "settings": settings},
+            "name": f"{lora_name(tc, args.character, rd.name)}_{q['queue']}_{p['name']}"}
+
+
 def do_prepare(char, pipe, rd, args):
     require_done(rd, "stage4")
     tc = pipe["training"]
+    cx = context(pipe, rd, args)
     for k in ("model_file", "config_file", "vae_file"):
         if not Path(tc[k]).exists():
             sys.exit(f"找不到 {k}：{tc[k]}")
     if not list((rd / "dataset").glob("*.txt")):
         sys.exit("dataset\\ 沒有標註檔")
-    name = lora_name(tc, args.character, rd.name)
-    cfg = build_config(tc, args.scale, rd, name)
-    (rd / "lora" / "train_config.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False),
-                                                    encoding="utf-8")
+    name = cx["name"]
+    s = cx["pilot"]["settings"] if cx["pilot"] else tc[args.scale]
+    cx["lora"].mkdir(parents=True, exist_ok=True)
+    (cx["root"] / "eval").mkdir(parents=True, exist_ok=True)
+    if cx["pilot"] and list((cx["lora"] / name).glob("*.safetensors")):
+        sys.exit(f"{cx['lora'] / name} 已有 LoRA 檔；不覆蓋")
+    cfg = build_config(tc, s, rd, name, cx["lora"])
+    (cx["lora"] / "train_config.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False),
+                                                   encoding="utf-8")
     info = git_info()
-    write_json(rd / "lora" / "train_meta.json", {
+    write_json(cx["lora"] / "train_meta.json", {
         "prepared_at": now_iso(), "scale": args.scale, "lora_name": name, "git_commit": info["commit"],
-        "uncommitted_changes": info["dirty_files"], "training_settings": tc,
+        "uncommitted_changes": info["dirty_files"], "training_settings": tc, "settings": s, "pilot": cx["pilot"],
         "note": "run 快照（luna.yaml、pipeline.yaml）建立時若沒有訓練設定，以此檔為準"})
-    print(f"訓練設定：{rd / 'lora' / 'train_config.yaml'}（commit {info['commit'][:7]}，"
+    print(f"訓練設定：{cx['lora'] / 'train_config.yaml'}（commit {info['commit'][:7]}，"
           f"未 commit 的修改 {len(info['dirty_files'])}）")
 
 
@@ -120,19 +151,20 @@ def parse_log(text, tc, steps_target):
 def do_train(char, pipe, rd, args):
     from comfy_api import VramSampler, ram_used_mib
     tc = pipe["training"]
-    meta = read_json(rd / "lora" / "train_meta.json", None)
+    cx = context(pipe, rd, args)
+    meta = read_json(cx["lora"] / "train_meta.json", None)
     if not meta:
         sys.exit("缺少 lora\\train_meta.json；請先執行 prepare")
     if comfy_running(pipe):
         sys.exit("ComfyUI 仍在執行；訓練前必須關閉（規則 5）")
-    compare = read_json(rd / "eval" / "text_cond" / "compare_after.json", None)
+    compare = read_json(cx["text_cond"] / "compare_after.json", None)
     if not compare or not compare.get("passed"):
         sys.exit("文字條件比對未通過或未執行；不訓練")
     _preflight(tc["preflight"])  # 訓練專用門檻（暫定）；不足就停止，不訓練
     env = {**os.environ, "MODELS_PATH": tc["models_path"], "HF_HUB_OFFLINE": "1", "PYTHONUNBUFFERED": "1",
            "PYTHONIOENCODING": "utf-8"}
-    log_path = rd / "lora" / "train.log"
-    cmd = [tc["python"], "-X", "utf8", str(LAUNCHER), str(rd / "lora" / "train_config.yaml"),
+    log_path = cx["lora"] / "train.log"
+    cmd = [tc["python"], "-X", "utf8", str(LAUNCHER), str(cx["lora"] / "train_config.yaml"),
            *tc["forbidden_weight_dirs"]]
     sampler = VramSampler(tc["monitor_interval"])
     ram_baseline = ram_used_mib()
@@ -148,10 +180,10 @@ def do_train(char, pipe, rd, args):
     seconds = round(time.perf_counter() - t0, 1)
     sampler.stop()
     text = log_path.read_text(encoding="utf-8", errors="replace")
-    s = tc[meta["scale"]]
+    s = meta.get("settings") or tc[meta["scale"]]
     parsed = parse_log(text, tc, s["steps"])
     name = meta["lora_name"]
-    loras = checkpoints(rd / "lora" / name, name)
+    loras = checkpoints(cx["lora"] / name, name)
     out = {"finished_at": now_iso(), "return_code": rc, "seconds": seconds, "steps_target": s["steps"],
            "last_step_seen": parsed["last_step_seen"], "loss_first": parsed["losses"][0] if parsed["losses"] else None,
            "loss_last": parsed["losses"][-1] if parsed["losses"] else None,
@@ -162,9 +194,9 @@ def do_train(char, pipe, rd, args):
            "base_loaded": parsed["base_loaded"], "dit_files_opened": parsed["dit_files"],
            "weights_opened": parsed["opened_weights"], "lora_files": [c["file"] for c in loras],
            "checkpoints": loras, "log": str(log_path),
-           "git_commit": meta["git_commit"], "train_config": str(rd / "lora" / "train_config.yaml"),
-           "dataset_images": len(list((rd / "dataset").glob("*.png"))),
-           "text_cond_check": str(rd / "eval" / "text_cond" / "compare_after.json")}
+           "git_commit": meta["git_commit"], "train_config": str(cx["lora"] / "train_config.yaml"),
+           "dataset_images": len(list((rd / "dataset").glob("*.png"))), "settings": s, "pilot": meta.get("pilot"),
+           "text_cond_check": str(cx["text_cond"] / "compare_after.json")}
     problems = []
     if parsed["last_step_seen"] != s["steps"]:
         problems.append(f"完成步數 {parsed['last_step_seen']}，目標 {s['steps']}")
@@ -180,6 +212,12 @@ def do_train(char, pipe, rd, args):
     print(f"訓練 {seconds}s，結束代碼 {rc}，最後步數 {parsed['last_step_seen']}，loss {out['loss_first']} → "
           f"{out['loss_last']}，VRAM 峰值 {sampler.peak} MiB，RAM 峰值 {sampler.ram_peak} MiB")
     print(f"DiT：{parsed['dit_files']}\nLoRA：{loras}")
+    if cx["pilot"]:   # 試點：只寫試點自己的 stage5.json，不更新 run 的 state.json
+        write_json(cx["root"] / "eval" / "stage5.json", out)
+        if problems:
+            sys.exit("試點訓練有問題：\n  " + "\n  ".join(problems))
+        print("試點訓練完成")
+        return
     if problems:
         write_json(rd / "eval" / "stage5.json", out)
         sys.exit("階段 5 有問題，停止：\n  " + "\n  ".join(problems))
@@ -210,7 +248,13 @@ def main():
     ap.add_argument("mode", choices=["prepare", "train", "reparse"])
     add_common_args(ap)
     ap.add_argument("--scale", default="smoke")
+    ap.add_argument("--queue", help="試點佇列設定檔（configs\\pilots\\<佇列>.yaml）")
+    ap.add_argument("--pilot", help="試點名稱（需同時給 --queue）")
     args = ap.parse_args()
+    if bool(args.queue) != bool(args.pilot):
+        sys.exit("--queue 與 --pilot 必須同時指定")
+    if args.pilot and args.mode == "reparse":
+        sys.exit("reparse 不支援試點")
     char, pipe = load(args.character)
     rd = run_dir(pipe, args.character, args.run)
     {"prepare": do_prepare, "train": do_train, "reparse": do_reparse}[args.mode](char, pipe, rd, args)
