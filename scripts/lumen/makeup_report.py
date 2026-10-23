@@ -4,7 +4,7 @@
 對 Ref1 相似度、平均年齡（最小～最大）、品質關卡通過率、|yaw|；整體與各 checkpoint 分列。
 代表圖（規則固定）：每個妝容取 ck2000 中相似度最接近該妝容中位數的 2 張（同分依 image_id），
 同題同 seed 同 checkpoint 的三種妝容並排 → eval\\makeup_test\\side_by_side\\。
-另外比對 nat（原題）與 pilot 評估集同題同 seed 的圖是否完全相同（生成的重現性）。
+另外比對 nat（原題）與 pilot 評估集同題同 seed 的圖像素是否完全相同（生成的重現性；檔案本身因內嵌 workflow 含檔名而不同）。
 
 用法：
     C:\\Lumen\\envs\\qc\\Scripts\\python.exe -X utf8 scripts\\lumen\\makeup_report.py --run 20261021_v0full001
@@ -23,6 +23,14 @@ SET_OUT = "makeup_test"
 PILOT_OUT = "pilot_eval"
 PICK_STEP = 2000
 PICKS_PER_MAKEUP = 2
+
+
+def same_pixels(a, b):
+    """像素是否完全相同（PNG 內嵌的 workflow 含檔名，檔案雜湊一定不同）。"""
+    import numpy as np
+    from PIL import Image
+    x, y = (np.asarray(Image.open(p).convert("RGB")) for p in (a, b))
+    return x.shape == y.shape and bool((x == y).all())
 
 
 def split_id(pid):
@@ -110,7 +118,8 @@ def main():
             continue
         p = rd / "eval" / PILOT_OUT / f"{r['base_prompt']}_s{r['seed_index']}_ck{r['step']}.png"
         repro.append({"image_id": r["image_id"], "pilot_file": str(p), "exists": p.exists(),
-                      "identical": p.exists() and sha256(p) == sha256(r["file"])})
+                      "file_identical": p.exists() and sha256(p) == sha256(r["file"]),
+                      "identical": p.exists() and same_pixels(p, r["file"])})
     out = {"built_at": now_iso(), "run": rd.name, "set": sm["set"], "makeups": MAKEUPS, "steps": steps,
            "by_makeup": by_makeup, "by_makeup_step": by_makeup_step, "by_prompt": by_prompt,
            "representatives": {"rule": f"每個妝容取 ck{PICK_STEP} 中相似度最接近該妝容中位數的 {PICKS_PER_MAKEUP} 張"
@@ -122,7 +131,7 @@ def main():
     for k, v in {**by_makeup, **by_makeup_step}.items():
         print(f"{k:12s} n {v['n']} 相似度 {v['sim_mean']}（中位數 {v['sim_median']}）年齡 {v['age_mean']}"
               f"（{v['age_min']}～{v['age_max']}）通過率 {v['gate_pass_rate']} |yaw| {v['abs_yaw_mean']}（最大 {v['abs_yaw_max']}）")
-    print(f"nat 與 pilot 評估集相同：{out['nat_vs_pilot']['identical']}/{out['nat_vs_pilot']['n']}")
+    print(f"nat 與 pilot 評估集像素相同：{out['nat_vs_pilot']['identical']}/{out['nat_vs_pilot']['n']}")
     print(f"報告：{od / 'makeup_report.html'}")
 
 
@@ -145,7 +154,7 @@ def write_page(path, out):
 td,th{{border:1px solid #ccc;padding:3px 8px;text-align:right}}td:first-child{{text-align:left}}</style>
 <h1>妝容評估測試（{e(out['run'])}）</h1>
 <p>{e(out['built_at'])}；妝容：{e('、'.join(f'{k} = {v}' for k, v in out['makeups'].items()))}；不盲測、不做結論。
-nat 與 pilot 評估集同題同 seed 的圖相同：{out['nat_vs_pilot']['identical']}/{out['nat_vs_pilot']['n']}</p>
+nat 與 pilot 評估集同題同 seed 的圖像素相同：{out['nat_vs_pilot']['identical']}/{out['nat_vs_pilot']['n']}</p>
 <h2>依妝容（ck {', '.join(map(str, out['steps']))} 合計）</h2>{table(out['by_makeup'])}
 <h2>依妝容 × checkpoint</h2>{table(out['by_makeup_step'])}
 <h2>依題目 × 妝容</h2>{table(out['by_prompt'])}
