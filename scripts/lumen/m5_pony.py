@@ -357,9 +357,17 @@ def do_forge_check(cfg, rd, args):
         for k, v in fc["loras"].items():
             p = files[f"lora:{k}"]
             if p.exists():
-                h = sha256_addnet(p)
-                out["files"][f"lora:{k}"].update({"addnet_sha256": h, "short": h[:12], "expected": v["hash"],
-                                                  "match": h[:12] == v["hash"]})
+                # Forge（sd_forge_lora\network.py）的 LoRA 雜湊：優先用檔案內嵌的 sshs_model_hash，沒有才算 addnet 雜湊
+                with open(p, "rb") as f:
+                    n = struct.unpack("<Q", f.read(8))[0]
+                    md = json.loads(f.read(n)).get("__metadata__", {})
+                h_meta = md.get("sshs_model_hash")
+                h_add = sha256_addnet(p)
+                used = h_meta or h_add
+                out["files"][f"lora:{k}"].update({
+                    "sshs_model_hash": h_meta, "addnet_sha256": h_add, "forge_hash_source": "metadata" if h_meta else "addnet",
+                    "short": used[:12], "expected": v["hash"], "match": used[:12] == v["hash"],
+                    "metadata_matches_content": (h_meta == h_add) if h_meta else None})
     write_json(rd / "eval" / "forge_check.json", out)
     print(json.dumps(out, ensure_ascii=False, indent=1))
 
@@ -460,27 +468,37 @@ def do_reproduce(cfg, rd, args):
         side.paste(Image.open(out_png).convert("RGB"), (a.shape[1], 0))
         side.paste(Image.fromarray(heat).convert("RGB"), (a.shape[1] * 2, 0))
         side.save(rd / "eval" / f"reproduce_side_by_side_{seed}.png")
-    char, pipe = load("luna")
-    from scoring import FaceScorer
-    scorer = FaceScorer(char, pipe)
-    sc = scorer.score(out_png)
-    m = sc["face"] or {}
     res = {"at": now_iso(), "source": str(src), "file": str(out_png), "seconds": secs, "vram_peak_mib": vpeak,
-           "ram_peak_mib": rpeak, "sim_ref1": sc.get("sim", {}).get("ref1.png"),
-           "sim_ref2": sc.get("sim", {}).get("ref2.png"), "yaw": m.get("yaw"), "pitch": m.get("pitch"),
-           "est_age": m.get("age"), "ref1_metrics": scorer.refs["ref1.png"]["metrics"], "pixels": pix,
+           "ram_peak_mib": rpeak, "pixels": pix,
            "params": param_cmp, "repro_extra_params": {k: got["params"][k] for k in extra},
            "prompt_same": got["prompt"] == meta["prompt"], "negative_same": got["negative"] == meta["negative"],
            "side_by_side": str(rd / "eval" / f"reproduce_side_by_side_{seed}.png"), "repro_infotext": got_info}
     write_json(rd / "eval" / "reproduce.json", res)
-    print(json.dumps({k: v for k, v in res.items() if k not in ("repro_infotext", "ref1_metrics")},
-                     ensure_ascii=False, indent=1))
+    print(json.dumps({k: v for k, v in res.items() if k != "repro_infotext"}, ensure_ascii=False, indent=1))
+
+
+def do_reproduce_score(cfg, rd, args):
+    """（qc 環境）重現圖的 ArcFace：對 Ref1／Ref2 相似度、yaw／pitch、年齡 → 寫回 eval\\reproduce.json。"""
+    from scoring import FaceScorer
+    res = read_json(rd / "eval" / "reproduce.json", None)
+    if not res:
+        sys.exit("缺少 eval\\reproduce.json（先執行 reproduce）")
+    char, pipe = load("luna")
+    scorer = FaceScorer(char, pipe)
+    sc = scorer.score(res["file"])
+    m = sc["face"] or {}
+    r1 = scorer.refs["ref1.png"]["metrics"]
+    res["face"] = {"sim_ref1": sc.get("sim", {}).get("ref1.png"), "sim_ref2": sc.get("sim", {}).get("ref2.png"),
+                   "yaw": m.get("yaw"), "pitch": m.get("pitch"), "est_age": m.get("age"),
+                   "ref1": {"yaw": r1.get("yaw"), "pitch": r1.get("pitch"), "est_age": r1.get("age")}}
+    write_json(rd / "eval" / "reproduce.json", res)
+    print(json.dumps(res["face"], ensure_ascii=False, indent=1))
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["baseline", "c-check", "pool-score", "pool-blind", "blind-serve", "forge-check",
-                                     "forge-prep", "preflight", "reproduce"])
+                                     "forge-prep", "preflight", "reproduce", "reproduce-score"])
     ap.add_argument("--run", required=True)
     ap.add_argument("--tag", default="final", help="c-check 的標記")
     ap.add_argument("--skip-hash", action="store_true", help="forge-check 不計算雜湊")
@@ -490,7 +508,8 @@ def main():
     rd = run_dir(cfg, args.run)
     {"baseline": do_baseline, "c-check": do_c_check, "pool-score": do_pool_score, "pool-blind": do_pool_blind,
      "blind-serve": do_blind_serve, "forge-check": do_forge_check, "forge-prep": do_forge_prep,
-     "preflight": do_preflight, "reproduce": do_reproduce}[args.mode](cfg, rd, args)
+     "preflight": do_preflight, "reproduce": do_reproduce,
+     "reproduce-score": do_reproduce_score}[args.mode](cfg, rd, args)
 
 
 if __name__ == "__main__":

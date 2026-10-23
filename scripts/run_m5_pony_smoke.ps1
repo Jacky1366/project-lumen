@@ -19,14 +19,15 @@ if (-not $Inner) {
 }
 Set-Location C:\Lumen\app
 $env:TMP = 'C:\Lumen\tmp'; $env:TEMP = 'C:\Lumen\tmp'
-$qc = 'C:\Lumen\envs\qc\Scripts\python.exe'
+$qc = 'C:\Lumen\envs\qc\Scripts\python.exe'        # 評分、C 槽檢查
+$comfy = 'C:\Lumen\envs\comfy\Scripts\python.exe'  # 生成前檢查、Forge API（psutil、requests）
 $m5 = 'scripts\lumen\m5_pony.py'
 function Log($msg) { Write-Output "[$(Get-Date -Format s)] $msg" }
 function Test-Forge { try { Invoke-RestMethod http://127.0.0.1:7861/sdapi/v1/sd-models -TimeoutSec 5 | Out-Null; $true } catch { $false } }
 function Stop-Forge { Start-Process powershell -ArgumentList '-ExecutionPolicy', 'Bypass', '-File', 'C:\Lumen\app\scripts\stop_forge.ps1' -Wait -WindowStyle Hidden }
-function Step([string[]]$a) {
+function Step($py, [string[]]$a) {
     Log ">> $($a -join ' ')"
-    & $qc -X utf8 @a
+    & $py -X utf8 @a
     if ($LASTEXITCODE) { Log "失敗（結束代碼 $LASTEXITCODE），停止"; Stop-Forge; & $qc -X utf8 $m5 c-check --run $Run --tag smoke_fail; exit $LASTEXITCODE }
 }
 # ComfyUI 與 Forge 不可同時佔用顯存
@@ -34,8 +35,8 @@ try { Invoke-RestMethod http://127.0.0.1:8188/system_stats -TimeoutSec 2 | Out-N
       Log 'ComfyUI 執行中，先停止'
       Start-Process powershell -ArgumentList '-ExecutionPolicy', 'Bypass', '-File', 'C:\Lumen\app\scripts\stop_comfy.ps1' -Wait -WindowStyle Hidden } catch {}
 if (Test-Forge) { Log 'Forge 已在執行（不是本程序啟動的），停止'; exit 2 }
-Step @($m5, 'preflight', '--run', $Run)
-Step @($m5, 'forge-prep', '--run', $Run)
+Step $comfy @($m5, 'preflight', '--run', $Run)
+Step $comfy @($m5, 'forge-prep', '--run', $Run)
 Start-Process powershell -ArgumentList '-ExecutionPolicy', 'Bypass', '-File', 'C:\Lumen\app\scripts\start_forge.ps1', '-DataDir', "$rd\forge_data" `
     -RedirectStandardOutput "$logs\forge.out.log" -RedirectStandardError "$logs\forge.err.log" -WindowStyle Hidden | Out-Null
 $t0 = Get-Date
@@ -43,9 +44,10 @@ $ready = $false
 for ($i = 0; $i -lt 300; $i++) { if (Test-Forge) { $ready = $true; break }; Start-Sleep 2 }
 if (-not $ready) { Log 'Forge 未啟動（600 秒），停止'; Stop-Forge; exit 1 }
 Log "Forge API 可用（啟動 $([int]((Get-Date) - $t0).TotalSeconds) 秒）"
-Step @($m5, 'reproduce', '--run', $Run)
+Step $comfy @($m5, 'reproduce', '--run', $Run)
 Stop-Forge
 Log 'Forge 已停止'
-Step @($m5, 'c-check', '--run', $Run, '--tag', 'smoke')
+Step $qc @($m5, 'reproduce-score', '--run', $Run)
+Step $qc @($m5, 'c-check', '--run', $Run, '--tag', 'smoke')
 Log '冒煙完成'
 exit 0
