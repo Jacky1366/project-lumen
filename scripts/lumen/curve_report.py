@@ -41,7 +41,7 @@ svg text{fill:var(--muted);font-size:10px}.grid{stroke:var(--grid);stroke-width:
 .legend i.ref{height:0;border-top:2px dashed var(--ref);background:none}
 details{margin:6px 0 4px;font-size:12px}summary{cursor:pointer;color:var(--text2)}
 table{border-collapse:collapse;font-size:12px;margin-top:4px}td,th{border:1px solid var(--grid);padding:3px 6px;text-align:right}
-th{color:var(--text2);font-weight:600}td:first-child,th:first-child{text-align:left}.bad{color:var(--bad)}
+th{color:var(--text2);font-weight:600}.txt td,.txt th{text-align:left}td:first-child,th:first-child{text-align:left}.bad{color:var(--bad)}
 .wrap{overflow-x:auto;max-width:100%}
 """
 
@@ -88,8 +88,10 @@ def line_svg(series, ref, xs, ydom, kind, w=220, h=150):
         out.append(f"<line class='grid' x1='{ml}' x2='{w - mr}' y1='{Y(v):.1f}' y2='{Y(v):.1f}'/>"
                    f"<text x='{ml - 4}' y='{Y(v) + 3:.1f}' text-anchor='end'>{e(fmt(v, kind))}</text>")
     out.append(f"<line class='axis' x1='{ml}' x2='{w - mr}' y1='{h - mb}' y2='{h - mb}'/>")
-    for x in xs:
-        out.append(f"<text x='{X(x):.1f}' y='{h - 8}' text-anchor='middle'>{x}</text>")
+    every = -(-len(xs) // 5)   # 最多約 5 個刻度文字（避免擠在一起）；最後一個一定標
+    for i, x in enumerate(xs):
+        if i == len(xs) - 1 or (i % every == 0 and len(xs) - 1 - i >= every):
+            out.append(f"<text x='{X(x):.1f}' y='{h - 8}' text-anchor='middle'>{x}</text>")
     if ref is not None:
         out.append(f"<line class='ref' x1='{ml}' x2='{w - mr}' y1='{Y(ref):.1f}' y2='{Y(ref):.1f}'>"
                    f"<title>不掛 LoRA：{e(fmt(ref, kind))}</title></line>")
@@ -186,7 +188,7 @@ def write_compare_page(path, rep):
     st_rows = "".join(
         f"<tr><td>{e(p['name'])}</td><td>{e(p['change_text'])}</td><td>{e(p['status'])}</td>"
         f"<td>{e(str(p.get('error') or ''))}</td></tr>" for p in rep["pilots"])
-    body.append(f"<h2>試點狀態</h2><div class='wrap'><table><tr><th>試點</th><th>改動</th><th>狀態</th><th>錯誤</th></tr>"
+    body.append(f"<h2>試點狀態</h2><div class='wrap'><table class='txt'><tr><th>試點</th><th>改動</th><th>狀態</th><th>錯誤</th></tr>"
                 f"{st_rows}</table></div>")
     if not base:
         body.append("<p class='meta bad'>基準沒有曲線（基準失敗或未完成），無法比較</p>")
@@ -204,8 +206,8 @@ def write_compare_page(path, rep):
         drows = ""
         for m in base["metrics"]:
             kind = METRICS[m][1]
-            for s in steps:
-                d = p["delta"].get(m, {}).get(str(s), {})
+            for s in [s for s in steps if str(s) in p["delta"].get(m, {})]:   # 只列兩者都有的步數
+                d = p["delta"][m][str(s)]
                 drows += f"<tr><td>{e(METRICS[m][0])} {s}</td>" + "".join(
                     f"<td>{fmt_delta(d.get(g), kind)}</td>" for g in groups) + "</tr>"
         head = "".join(f"<th>{e(GROUP_NAMES.get(g, g))}</th>" for g in groups)
