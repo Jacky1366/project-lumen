@@ -1,0 +1,113 @@
+# m5_front：正面題的參考圖實驗（Jacky 2026-10-23；只是實驗，結果不進資料集，不改正式流程）
+# 目的：正面題拿掉 Ref2，比較「只有 Ref1」或「Ref1＋canonical」能否產生真正正面、且像 Luna 的臉
+# 執行：scripts\run_m5_front.ps1（冒煙 3 張 → 通過條件 → 正式 48 張 → 評分 → 盲測頁；盲測後 merge → decide）
+#   生成用 M1／m3a 共用的 scripts\m1_generate.py（v0 資料集生成用同一個 flux3_graph）
+#   評分、冒煙檢查、盲測、判定：scripts\lumen\m5_front.py（評分用品質關卡同一套 s3_gate.evaluate）
+# 擴寫：三個條件共用同一份擴寫結果 = v0 正式流程（Ref1＋Ref2、同一 upsampler 設定）已產生的擴寫文字，
+#   由 m5_front.py prepare 從 v0 run 的 plan\upsampled.json 複製（比對指令原文相同）；不重新擴寫
+# 模型、取樣與 luna.yaml 相同（Distilled int8，16 步，cfg 1.0，euler／simple，832×1216）
+
+comfy_url: http://127.0.0.1:8188
+experiment_root: L:\LumenData\experiments\m5_front
+comfy_prefix: m5_front
+
+source_run: L:\LumenData\characters\luna\runs\20261021_v0full001   # 題目、擴寫文字、年齡下限（stage0）來源（唯讀）
+
+references:
+  dir: L:\LumenData\characters\luna\reference
+  ref1: ref1.png
+  ref2: ref2.png
+  # 規則 4 例外：canonical（Jacky 確認的標準臉）；Jacky 決定只在本實驗的正面題使用
+  canonical: canonical.png
+  upload_names: {ref1: lumen_m5f_ref1.png, ref2: lumen_m5f_ref2.png, canonical: lumen_m5f_canonical.png}
+  comfy_input_dir: L:\LumenData\comfy\input    # 冒煙確認上傳後的檔案 SHA-256
+
+min_free_vram_mib: 9500
+min_free_ram_mib: 18432
+preflight_retry: {wait_seconds: 300, retries: 3}   # 不足就等 5 分鐘再查，最多重試 3 次
+poll_interval: 0.5
+timeouts:
+  upsample: 300
+  generate: 600
+
+width: 832
+height: 1216
+
+models:
+  flux3:
+    unet: flux3-image-klein-int8-convrot.safetensors
+    text_encoder: qwen3vl_4b_int8_convrot.safetensors
+    clip_type: flux3
+    vae: flux2-vae.safetensors
+    steps: 16
+    cfg: 1.0
+    sampler: euler
+    scheduler: simple
+
+# 只改參考圖；upsample_refs = 擴寫用的參考圖組合（三個條件都用 Ref1＋Ref2 的同一份擴寫）
+conditions:
+  CUR: {model: flux3, refs: [ref1, ref2],      upsample_refs: [ref1, ref2], prompt: upsampled, blind: true}
+  R1:  {model: flux3, refs: [ref1],            upsample_refs: [ref1, ref2], prompt: upsampled, blind: true}
+  RC:  {model: flux3, refs: [ref1, canonical], upsample_refs: [ref1, ref2], prompt: upsampled, blind: true}
+
+model_order: [flux3]
+
+scales:
+  # 冒煙 3 張：每個條件 1 張（與正式是同一份工作，正式時跳過、計入 48 張）
+  smoke:
+    seed_index: [0]
+    blocks:
+      - {instructions: ["A003"], conditions: [CUR]}
+      - {instructions: ["A010"], conditions: [R1]}
+      - {instructions: ["C088"], conditions: [RC]}
+  # 正式 48 張：8 題 × 2 seed × 3 條件
+  full:
+    seed_index: [0, 1]
+    conditions: [CUR, R1, RC]
+    instructions: ["A003", "A010", "C088", "D113", "C091", "A024", "D110", "D111"]
+
+# 題目：v0 拍攝計畫（source_run 的 plan\shot_list.json）的正面題 8 題，指令原文照抄；seed 為本實驗新訂
+instructions:
+  - {id: "A003", group: front, scene: bookstore, lighting: window light, expression: calm, framing: close-up, makeup: natural, seeds: [53101, 53201],
+     text: "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing an oversized graphic tee with denim shorts, with a calm expression, natural makeup, between the shelves of a bookstore, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "A010", group: front, scene: hotel_lobby, lighting: warm indoor, expression: soft smile, framing: half body, makeup: natural, seeds: [53102, 53202],
+     text: "Waist-up photo of the woman in the image, facing the camera, wearing a black satin slip dress, with a soft smile, natural makeup, in a hotel lobby, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "C088", group: front, scene: city_street, lighting: golden hour, expression: laughing, framing: half body, makeup: soft glam, seeds: [53103, 53203],
+     text: "Waist-up photo of the woman in the image, facing the camera, wearing a light wash denim jacket, laughing, soft glam makeup, on a city street, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "D113", group: front, scene: park, lighting: overcast, expression: soft smile, framing: close-up, makeup: evening, seeds: [53104, 53204],
+     text: "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a white t-shirt with a cardigan, with a soft smile, evening makeup, in a park, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "C091", group: front, scene: home_living_room, lighting: window light, expression: thoughtful, framing: half body, makeup: evening, seeds: [53105, 53205],
+     text: "Waist-up photo of the woman in the image, facing the camera, wearing an oversized white button-up, with a thoughtful expression, evening makeup, in her living room at home, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "A024", group: front, scene: cafe, lighting: warm indoor, expression: soft smile, framing: close-up, makeup: natural, seeds: [53106, 53206],
+     text: "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a dusty pink satin camisole with high-waist jeans, with a soft smile, natural makeup, in a cozy café, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "D110", group: front, scene: hotel_lobby, lighting: window light, expression: thoughtful, framing: close-up, makeup: soft glam, seeds: [53107, 53207],
+     text: "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a beige trench coat, with a thoughtful expression, soft glam makeup, in a hotel lobby, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "D111", group: front, scene: park, lighting: golden hour, expression: laughing, framing: close-up, makeup: evening, seeds: [53108, 53208],
+     text: "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a floral off-the-shoulder sundress, laughing, evening makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+
+# 評分（m5_front.py score）：品質關卡逐張檢查（s3_gate.evaluate，與資料集相同的門檻與規則）＋
+#   對 canonical 的相似度、canonical_lean = 對 canonical − 對 Ref1（只記錄，不淘汰）＋ |yaw| < 10° ＋
+#   對 canonical 的照抄旗標（相似度 > 0.85 且 |Δyaw| < 5，只記錄；RC 才有）
+scoring:
+  yaw_abs_below: 10
+  canonical_copy_flag: {sim_min: 0.85, yaw_delta_max: 5}
+
+blind:
+  shuffle_seed: 20261023
+  port: 8768             # 與資料集盲測（8766）、v0 評估（8767）分開
+
+# 判定規則（Jacky 2026-10-23，開跑前寫入並 commit，跑完不改；m5_front.py decide 只套用、不做選擇）
+decision:
+  status: fixed
+  decided: "2026-10-23"
+  baseline: CUR
+  candidates: [R1, RC]
+  # R1 或 RC 要取代 CUR 用於正面題，必須同時滿足：
+  min_blind_yes_gain_pp: 0.15     # 盲測「是」比例比 CUR 高 ≥ 15 個百分點（「是」比例：不確定、偵測不到臉都算「非是」，分母 16）
+  min_yaw_abs_below_rate: 0.50    # |yaw| < 10° 的比例 ≥ 50%（分母 16；偵測不到臉算不符）
+  age_mean_not_above_baseline: true   # 平均估計年齡（偵測到臉的圖）不高於 CUR
+  min_age_floor: 24               # 且沒有估計年齡低於 24 的圖
+  # 都成立：選盲測「是」較高者；兩者差 < 15 個百分點時選 R1（不依賴衍生參考圖）
+  tie_below_pp: 0.15
+  tie_prefer: R1
+  # 都不成立 → 維持 CUR，正面改由多角度工具實驗處理

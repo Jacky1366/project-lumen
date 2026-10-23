@@ -89,7 +89,7 @@ GRAPH = {"flux3": flux3_graph, "flux2": flux2_graph}
 def prompt_for(job, upsampled):
     if job["prompt_kind"] == "raw":
         return job["instruction"]
-    key = f"{job['instruction_id']}|{refset_key(job['refs'])}"
+    key = f"{job['instruction_id']}|{refset_key(job.get('upsample_refs', job['refs']))}"
     if key not in upsampled:
         raise SystemExit(f"缺少擴寫結果 {key}；請先執行 m1_upsample.py")
     return upsampled[key]["upsampled"]
@@ -159,7 +159,7 @@ def main():
                     img_sampler.stop()
                 images = next(iter(o["images"] for o in entry["outputs"].values() if "images" in o))
                 comfy.fetch_image(images[0], j["file"])
-                rec = {k: j[k] for k in ("image_id", "condition", "model", "refs", "prompt_kind",
+                rec = {k: j[k] for k in ("image_id", "condition", "model", "refs", "upsample_refs", "prompt_kind",
                                          "instruction_id", "group", "scene", "seed_index", "seed",
                                          "instruction", "prompt", "file", "blind")}
                 rec.update({"comfy_output": f"{images[0].get('subfolder', '')}/{images[0]['filename']}",

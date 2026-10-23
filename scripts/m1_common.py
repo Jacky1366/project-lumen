@@ -79,6 +79,8 @@ def jobs(cfg, scale):
                     out.append({
                         "image_id": f"{cond}_{ins['id']}_s{k}",
                         "condition": cond, "model": c["model"], "refs": c["refs"],
+                        # 擴寫用的參考圖組合（m5_front：三個條件共用 Ref1＋Ref2 的擴寫）；未設定時與 refs 相同
+                        "upsample_refs": c.get("upsample_refs", c["refs"]),
                         "prompt_kind": c["prompt"], "blind": c["blind"],
                         "instruction_id": ins["id"], "group": ins["group"], "scene": ins["scene"],
                         "instruction": ins["text"], "seed_index": k, "seed": ins["seeds"][k],
@@ -91,7 +93,7 @@ def upsample_keys(cfg, scale):
     keys = {}
     for j in jobs(cfg, scale):
         if j["prompt_kind"] == "upsampled":
-            keys[f"{j['instruction_id']}|{refset_key(j['refs'])}"] = j
+            keys[f"{j['instruction_id']}|{refset_key(j['upsample_refs'])}"] = {**j, "refs": j["upsample_refs"]}
     return keys
 
 
