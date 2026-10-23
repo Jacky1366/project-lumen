@@ -3,7 +3,7 @@
 # 只換姿勢／構圖段落（Ref1 的 3/4、回頭、主體偏一側 → 正面、置中），BREAK 由 11 個減為 3 個，不用 #
 # Ref1 negative 原文開頭的「Negative prompt: 」重複標籤與 looking at viewer／front-facing portrait 等正面詞：
 #   正面版移除（改為排除側臉、轉頭）；側臉版保留 Ref1 原文的正面排除詞
-status: draft
+status: superseded   # Jacky 2026-10-23 確認；正式版見 prompts.yaml
 params:                      # 與 Ref1 相同
   checkpoint: lucentxlPonyByKlaabu_b20
   sampler_name: DPM++ 2M

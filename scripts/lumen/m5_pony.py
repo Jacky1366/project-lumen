@@ -126,8 +126,16 @@ def do_baseline(cfg, rd, args):
           f"{time.perf_counter() - t0:.0f} 秒 → {path}")
 
 
+def baseline_path(cfg, rd):
+    """本 run 沒有基準時，沿用 bulk.baseline_run（開始前記錄的那一份）。"""
+    own = rd / "logs" / "c_drive_baseline.json.gz"
+    return own if own.exists() else Path(cfg["experiment_root"]) / cfg["bulk"]["baseline_run"] / "logs" / own.name
+
+
 def do_c_check(cfg, rd, args):
-    with gzip.open(rd / "logs" / "c_drive_baseline.json.gz", "rt", encoding="utf-8") as fh:
+    bp = baseline_path(cfg, rd)
+    print(f"基準：{bp}")
+    with gzip.open(bp, "rt", encoding="utf-8") as fh:
         base = json.load(fh)
     w = cfg["c_drive_watch"]
     tree = scan_tree(w["full_tree"])
@@ -137,7 +145,7 @@ def do_c_check(cfg, rd, args):
     removed = sorted(set(base["files"]) - set(tree))
     new_images = sorted([p for p in new_files if Path(p).suffix.lower() in IMAGE_EXTS] +
                         list(set(imgs) - set(base["images"])))
-    out = {"checked_at": now_iso(), "tag": args.tag, "new_images": new_images,
+    out = {"checked_at": now_iso(), "tag": args.tag, "baseline": str(bp), "new_images": new_images,
            "sd_new_files": new_files, "sd_changed_files": changed, "sd_removed_files": removed,
            "ok": not new_images}
     write_json(rd / "logs" / f"c_drive_check_{args.tag}.json", out)
@@ -158,38 +166,32 @@ def angle_group(yaw, facing, pc):
     return f"three-quarter {side}" if a < pc["profile_min_abs_yaw"] else f"profile {side}"
 
 
-def do_pool_score(cfg, rd, args):
-    import numpy as np
-    from scoring import FaceScorer
-    char, pipe = load("luna")
-    pc = cfg["pool"]
-    scorer = FaceScorer(char, pipe)
-    files = sorted(p for p in Path(cfg["pool_dir"]).iterdir() if p.suffix.lower() in IMAGE_EXTS)
-    rows, embs = {}, {}
-    for p in files:
-        sc = scorer.score(p)
-        m = sc["face"] or {}
-        info = png_infotext(p)
-        meta = parse_infotext(info) if info else None
-        r = {"image_id": p.stem, "file": str(p), "face": bool(m), "n_faces": sc["n_faces"], "bbox": m.get("bbox"),
-             "sim_ref1": sc.get("sim", {}).get("ref1.png"), "sim_ref2": sc.get("sim", {}).get("ref2.png"),
-             "sim_canonical": sc.get("sim", {}).get("canonical.png"), "yaw": m.get("yaw"), "pitch": m.get("pitch"),
-             "est_age": m.get("age"), "blur": m.get("blur"), "face_size": m.get("face_size"),
-             "det_score": m.get("det_score"), "meta": meta}
-        if m:
-            r["d"] = round(r["sim_ref2"] - r["sim_ref1"], 4)
-            r["ref2_lean"] = r["d"] > pc["ref2_lean_max_d"]
-            r["facing"] = scorer.facing_of(m["yaw"])
-            r["group"] = angle_group(m["yaw"], r["facing"], pc)
-            r["age_flag"] = ("below" if m["age"] < pc["age_flag"]["below"] else
-                             "above" if m["age"] > pc["age_flag"]["above"] else None)
-            embs[p.stem] = sc["embedding"]
-        else:
-            r["group"] = "no_face"
-        rows[p.stem] = r
-        print(f"{p.name}: Ref1 {r['sim_ref1']} Ref2 {r['sim_ref2']} d {r.get('d')} yaw {r['yaw']} pitch {r['pitch']} "
-              f"年齡 {r['est_age']} {r['group']}", flush=True)
-    # 重複：彼此相似度 > duplicate_sim 的圖連成同一組
+def score_image(scorer, p, pc, age_flag):
+    """一張圖：對 Ref1／Ref2 相似度與 d、yaw／pitch、年齡、模糊、臉部大小、內嵌生成參數、角度組。回傳 (row, embedding)。"""
+    sc = scorer.score(p)
+    m = sc["face"] or {}
+    info = png_infotext(p)
+    meta = parse_infotext(info) if info else None
+    r = {"image_id": Path(p).stem, "file": str(p), "face": bool(m), "n_faces": sc["n_faces"], "bbox": m.get("bbox"),
+         "sim_ref1": sc.get("sim", {}).get("ref1.png"), "sim_ref2": sc.get("sim", {}).get("ref2.png"),
+         "sim_canonical": sc.get("sim", {}).get("canonical.png"), "yaw": m.get("yaw"), "pitch": m.get("pitch"),
+         "est_age": m.get("age"), "blur": m.get("blur"), "face_size": m.get("face_size"),
+         "det_score": m.get("det_score"), "meta": meta}
+    if not m:
+        r["group"] = "no_face"
+        return r, None
+    r["d"] = round(r["sim_ref2"] - r["sim_ref1"], 4)
+    r["ref2_lean"] = r["d"] > pc["ref2_lean_max_d"]
+    r["facing"] = scorer.facing_of(m["yaw"])
+    r["group"] = angle_group(m["yaw"], r["facing"], pc)
+    lo, hi = age_flag.get("below"), age_flag.get("above")
+    r["age_flag"] = ("below" if lo is not None and m["age"] < lo else
+                     "above" if hi is not None and m["age"] > hi else None)
+    return r, sc["embedding"]
+
+
+def mark_duplicates(rows, embs, thr):
+    """彼此相似度 > thr 的圖連成同一組（union-find）；回傳 (pairs, groups)，並在 rows 標示 duplicate_of_group。"""
     ids = sorted(embs)
     parent = {i: i for i in ids}
 
@@ -202,7 +204,7 @@ def do_pool_score(cfg, rd, args):
     for a in range(len(ids)):
         for b in range(a + 1, len(ids)):
             s = float(embs[ids[a]] @ embs[ids[b]])
-            if s > pc["duplicate_sim"]:
+            if s > thr:
                 pairs.append([ids[a], ids[b], round(s, 4)])
                 parent[find(ids[a])] = find(ids[b])
     groups = {}
@@ -212,15 +214,40 @@ def do_pool_score(cfg, rd, args):
     for g in dup_groups:
         for i in g:
             rows[i]["duplicate_of_group"] = g
-    by_group = {}
+    return pairs, dup_groups
+
+
+def group_summary(rows, key="group"):
+    by = {}
     for r in rows.values():
-        by_group.setdefault(r["group"], []).append(r)
-    summary = {}
-    for g, rs in sorted(by_group.items()):
+        by.setdefault(r[key], []).append(r)
+    out = {}
+    for g, rs in sorted(by.items()):
         f = [r for r in rs if r["face"]]
-        summary[g] = {"n": len(rs), "sim_ref1_mean": round(st.mean(r["sim_ref1"] for r in f), 4) if f else None,
-                      "age_mean": round(st.mean(r["est_age"] for r in f), 1) if f else None,
-                      "ref2_lean": sum(r.get("ref2_lean", False) for r in f)}
+        out[g] = {"n": len(rs), "sim_ref1_mean": round(st.mean(r["sim_ref1"] for r in f), 4) if f else None,
+                  "age_mean": round(st.mean(r["est_age"] for r in f), 1) if f else None,
+                  "age_min": min((r["est_age"] for r in f), default=None),
+                  "age_max": max((r["est_age"] for r in f), default=None),
+                  "ref2_lean": sum(r.get("ref2_lean", False) for r in f)}
+    return out
+
+
+def do_pool_score(cfg, rd, args):
+    from scoring import FaceScorer
+    char, pipe = load("luna")
+    pc = cfg["pool"]
+    scorer = FaceScorer(char, pipe)
+    files = sorted(p for p in Path(cfg["pool_dir"]).iterdir() if p.suffix.lower() in IMAGE_EXTS)
+    rows, embs = {}, {}
+    for p in files:
+        r, emb = score_image(scorer, p, pc, pc["age_flag"])
+        rows[p.stem] = r
+        if emb is not None:
+            embs[p.stem] = emb
+        print(f"{p.name}: Ref1 {r['sim_ref1']} Ref2 {r['sim_ref2']} d {r.get('d')} yaw {r['yaw']} pitch {r['pitch']} "
+              f"年齡 {r['est_age']} {r['group']}", flush=True)
+    pairs, dup_groups = mark_duplicates(rows, embs, pc["duplicate_sim"])
+    summary = group_summary(rows)
     front = sorted((r for r in rows.values() if r["group"] == "front"), key=lambda r: -r["sim_ref1"])
     top = [r["image_id"] for r in front[:pc["top_n"]]]
     out = {"scored_at": now_iso(), "pool_dir": cfg["pool_dir"], "n": len(rows), "config": pc, "groups": summary,
@@ -231,14 +258,15 @@ def do_pool_score(cfg, rd, args):
     print(json.dumps({"groups": summary, "duplicate_groups": dup_groups, "front_top": top}, ensure_ascii=False, indent=1))
 
 
-def write_pool_report(rd, out):
+def write_pool_report(rd, out, name="pool_report.html", title=None, top_title=None, age_flag=None, intro=""):
     e = html.escape
     pc = out["config"]
+    age_flag = age_flag or pc["age_flag"]
 
     def card(r):
         flags = []
         if r.get("age_flag"):
-            flags.append(f"年齡{'<' if r['age_flag'] == 'below' else '>'}{pc['age_flag'][r['age_flag']]}")
+            flags.append(f"年齡{'<' if r['age_flag'] == 'below' else '>'}{age_flag[r['age_flag']]}")
         if r.get("ref2_lean"):
             flags.append("偏 Ref2")
         if r.get("duplicate_of_group"):
@@ -253,33 +281,32 @@ def write_pool_report(rd, out):
     top = [out["images"][i] for i in out["front_top"]]
     head = "".join(f"<tr><td>{e(g)}</td><td>{s['n']}</td><td>{s['sim_ref1_mean']}</td><td>{s['age_mean']}</td>"
                    f"<td>{s['ref2_lean']}</td></tr>" for g, s in out["groups"].items())
-    sections = [f"<h2>正面組（|yaw| &lt; {pc['front_max_abs_yaw']}°）對 Ref1 前 {pc['top_n']} 名</h2>"
-                f"<div class='g'>{''.join(card(r) for r in top)}</div>"]
+    top_title = top_title or f"正面組（|yaw| &lt; {pc['front_max_abs_yaw']}°）對 Ref1 前 {pc['top_n']} 名"
+    sections = [f"<h2>{top_title}（{len(top)} 張）</h2><div class='g'>{''.join(card(r) for r in top)}</div>"]
     for g in out["groups"]:
         rs = [r for r in rows if r["group"] == g]
         sections.append(f"<h2>{e(g)}（{len(rs)} 張）</h2><div class='g'>{''.join(card(r) for r in rs)}</div>")
-    page = f"""<!doctype html><meta charset="utf-8"><title>pony_pool 評分</title>
+    title = title or f"pony_pool 評分（{out['n']} 張）"
+    age_txt = "、".join(f"{'&lt;' if k == 'below' else '&gt;'} {v}" for k, v in age_flag.items() if v is not None)
+    page = f"""<!doctype html><meta charset="utf-8"><title>{e(title)}</title>
 <style>body{{font-family:sans-serif;margin:16px}}.g{{display:flex;flex-wrap:wrap;gap:8px}}
 .c{{width:190px;font-size:12px}}.f{{color:#c62828}}table{{border-collapse:collapse}}td,th{{border:1px solid #ccc;padding:3px 8px}}</style>
-<h1>pony_pool 評分（{out['n']} 張）</h1><p>{e(out['scored_at'])}；d = 對 Ref2 − 對 Ref1，d &gt; {pc['ref2_lean_max_d']} 標示偏 Ref2；
-年齡標示 &lt; {pc['age_flag']['below']} 或 &gt; {pc['age_flag']['above']}；重複 = 彼此相似度 &gt; {pc['duplicate_sim']}</p>
+<h1>{e(title)}</h1><p>{e(out['scored_at'])}；d = 對 Ref2 − 對 Ref1，d &gt; {pc['ref2_lean_max_d']} 標示偏 Ref2；
+年齡標示 {age_txt}；重複 = 彼此相似度 &gt; {pc['duplicate_sim']}</p>{intro}
 <table><tr><th>角度組</th><th>張數</th><th>對 Ref1 平均</th><th>年齡平均</th><th>偏 Ref2</th></tr>{head}</table>
 {''.join(sections)}"""
-    (rd / "eval" / "pool_report.html").write_text(page, encoding="utf-8")
+    (rd / "eval" / name).write_text(page, encoding="utf-8")
 
 
-def do_pool_blind(cfg, rd, args):
+def build_blind(cfg, rd, rows, bd, key_path, shuffle_seed, ref1_bbox):
+    """臉部裁切盲測頁（只和 Ref1 比）；rows 依 image_id 排序後以 shuffle_seed 打亂。不啟動伺服器。"""
     import m1_blind_page as m1b
     _, pipe = load("luna")
-    sc = read_json(rd / "eval" / "pool_scores.json", None)
-    if not sc:
-        sys.exit("缺少 eval\\pool_scores.json（先執行 pool-score）")
-    bd, key_path = rd / "eval" / "blind", rd / "eval" / "blind_key.json"
     if key_path.exists():
         sys.exit(f"{bd} 已有盲測頁；為避免覆蓋既有結果，停止")
-    rows = sorted((r for r in sc["images"].values() if r["group"] == "front"), key=lambda r: r["image_id"])
+    rows = sorted(rows, key=lambda r: r["image_id"])
     (bd / "img").mkdir(parents=True, exist_ok=True)
-    rng = random.Random(cfg["blind"]["shuffle_seed"])
+    rng = random.Random(shuffle_seed)
     rng.shuffle(rows)
     ids = rng.sample(range(100000, 999999), len(rows))
     fc = pipe["face_crop"]
@@ -290,18 +317,29 @@ def do_pool_blind(cfg, rd, args):
         key[bid] = {k: r[k] for k in ("image_id", "file", "sim_ref1", "est_age", "d")}
         key[bid]["face_detected"] = True
         items.append({"id": bid, "face": True})
-    m1b.face_crop(cfg["reproduce"]["source"], sc["ref1_bbox"], fc["expand"], fc["size"], bd / "ref1.png")
-    write_json(key_path, {"shuffle_seed": cfg["blind"]["shuffle_seed"], "built_at": now_iso(), "order": list(key),
-                          "key": key})
-    page = m1b.PAGE.replace("__ITEMS__", json.dumps(items)).replace("__RUN__", f"m5_pony_{rd.name}")
+    m1b.face_crop(cfg["reproduce"]["source"], ref1_bbox, fc["expand"], fc["size"], bd / "ref1.png")
+    write_json(key_path, {"shuffle_seed": shuffle_seed, "built_at": now_iso(), "order": list(key), "key": key})
+    page = m1b.PAGE.replace("__ITEMS__", json.dumps(items)).replace("__RUN__", f"m5_pony_{rd.name}_{bd.name}")
     (bd / "index.html").write_text(page, encoding="utf-8")
+    return key
+
+
+def do_pool_blind(cfg, rd, args):
+    sc = read_json(rd / "eval" / "pool_scores.json", None)
+    if not sc:
+        sys.exit("缺少 eval\\pool_scores.json（先執行 pool-score）")
+    bd = rd / "eval" / "blind"
+    rows = [r for r in sc["images"].values() if r["group"] == "front"]
+    key = build_blind(cfg, rd, rows, bd, rd / "eval" / "blind_key.json", cfg["blind"]["shuffle_seed"], sc["ref1_bbox"])
     print(f"盲測頁：{bd / 'index.html'}（正面組 {len(key)} 張；只和 Ref1 比）")
 
 
 def do_blind_serve(cfg, rd, args):
     import m1_blind_page as m1b
-    m1b.serve({"blind": {"server_port": cfg["blind"]["port"]}}, rd, open_browser=not args.no_browser,
-              folder=rd / "eval" / "blind")
+    bulk = args.which == "bulk"
+    port = cfg["bulk"]["blind"]["port"] if bulk else cfg["blind"]["port"]
+    m1b.serve({"blind": {"server_port": port}}, rd, open_browser=not args.no_browser,
+              folder=rd / "eval" / ("bulk_blind" if bulk else "blind"))
 
 
 # ---- Forge ----
@@ -495,21 +533,150 @@ def do_reproduce_score(cfg, rd, args):
     print(json.dumps(res["face"], ensure_ascii=False, indent=1))
 
 
+# ---- 第二段：大量生成與篩選 ----
+
+def bulk_plan(cfg):
+    """固定的生成清單：random.Random(rng_seed).sample 的 seed，前 counts.front 個給正面、其後 counts.side 個給側臉。"""
+    pr = yaml.safe_load((APP_DIR / cfg["bulk"]["prompts"]).read_text(encoding="utf-8"))
+    if pr.get("status") != "approved":
+        sys.exit(f"{cfg['bulk']['prompts']} 的 status 不是 approved")
+    sd = pr["params"]["seeds"]
+    n = {k: pr["counts"][k] for k in ("front", "side")}
+    if n["front"] + n["side"] != sd["count"]:
+        sys.exit("counts 與 seeds.count 不一致")
+    seeds = random.Random(sd["rng_seed"]).sample(range(sd["range"][0], sd["range"][1] + 1), sd["count"])
+    items = [{"id": f"front_{i:03d}", "kind": "front", "seed": s} for i, s in enumerate(seeds[:n["front"]])]
+    items += [{"id": f"side_{i:03d}", "kind": "side", "seed": s} for i, s in enumerate(seeds[n["front"]:])]
+    return pr, items
+
+
+def do_bulk_gen(cfg, rd, args):
+    """（comfy 環境）經 Forge API 依序生成；save_images: false，圖片由本程式存到 candidates\\<id>_<seed>.png。
+    已存在的跳過（可中斷續跑）；每張一行寫到 logs\\bulk_gen.jsonl。第 1 張檢查模型與 LoRA 雜湊，不符就停止。"""
+    pr, items = bulk_plan(cfg)
+    plan_path = rd / "plan" / "bulk_plan.json"
+    old = read_json(plan_path, None)
+    if old and old["items"] != items:
+        sys.exit(f"{plan_path} 與目前設定產生的清單不同；停止")
+    write_json(plan_path, {"created_at": (old or {}).get("created_at", now_iso()), "prompts_file": cfg["bulk"]["prompts"],
+                           "prompts": pr, "items": items})
+    fc, pp = cfg["forge"], pr["params"]
+    expect_lora = ", ".join(f"{k}: {v['hash']}" for k, v in fc["loras"].items())
+    log = rd / "logs" / "bulk_gen.jsonl"
+    todo = [it for it in items if not (rd / "candidates" / f"{it['id']}_{it['seed']}.png").exists()]
+    print(f"清單 {len(items)} 張；待生成 {len(todo)} 張", flush=True)
+    checked = False
+    for k, it in enumerate(todo):
+        payload = {"prompt": pr[it["kind"]]["prompt"], "negative_prompt": pr[it["kind"]]["negative"], "seed": it["seed"],
+                   "sampler_name": pp["sampler_name"], "scheduler": pp["scheduler"], "steps": pp["steps"],
+                   "cfg_scale": pp["cfg_scale"], "width": pp["width"], "height": pp["height"], "batch_size": 1,
+                   "n_iter": 1, "override_settings": {"sd_model_checkpoint": Path(fc["checkpoint"]).stem},
+                   "override_settings_restore_afterwards": False, "save_images": False, "send_images": True,
+                   "do_not_save_samples": True, "do_not_save_grid": True}
+        js, secs, vpeak, rpeak = forge_txt2img(cfg, payload)
+        info = json.loads(js["info"]).get("infotexts", [""])[0]
+        got = parse_infotext(info)["params"]
+        if not checked:
+            want = {"Model hash": fc["model_hash"], "Lora hashes": expect_lora, "Seed": str(it["seed"]),
+                    "Steps": str(pp["steps"])}
+            bad = {k2: [got.get(k2), v] for k2, v in want.items() if got.get(k2) != v}
+            if bad:
+                sys.exit(f"第 1 張的參數與設定不符（實際、預期）：{bad}；停止")
+            checked = True
+        out_png = rd / "candidates" / f"{it['id']}_{it['seed']}.png"
+        out_png.write_bytes(base64.b64decode(js["images"][0].split(",", 1)[-1]))
+        rec = {"at": now_iso(), **it, "file": str(out_png), "seconds": secs, "vram_peak_mib": vpeak,
+               "ram_peak_mib": rpeak, "infotext": info}
+        with open(log, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        print(f"[{k + 1}/{len(todo)}] {it['id']} seed {it['seed']}：{secs} 秒，VRAM 峰值 {vpeak}、RAM 峰值 {rpeak} MiB",
+              flush=True)
+
+
+def do_bulk_score(cfg, rd, args):
+    """（qc 環境）全部評分（同 pool-score）、重複、依 bulk.select 篩選正面候選 → eval\\bulk_scores.json、bulk_report.html。"""
+    from scoring import FaceScorer
+    plan = read_json(rd / "plan" / "bulk_plan.json", None)
+    if not plan:
+        sys.exit("缺少 plan\\bulk_plan.json")
+    char, pipe = load("luna")
+    pc, sel = cfg["pool"], cfg["bulk"]["select"]
+    age_flag = {"below": None, "above": sel["age_mark_above"]}
+    scorer = FaceScorer(char, pipe)
+    rows, embs, missing = {}, {}, []
+    for it in plan["items"]:
+        p = rd / "candidates" / f"{it['id']}_{it['seed']}.png"
+        if not p.exists():
+            missing.append(it["id"])
+            continue
+        r, emb = score_image(scorer, p, pc, age_flag)
+        r.update({"kind": it["kind"], "seed": it["seed"]})
+        r["meta"] = None if r["meta"] is None else {k: r["meta"][k] for k in ("params", "loras")}
+        rows[r["image_id"]] = r
+        if emb is not None:
+            embs[r["image_id"]] = emb
+        print(f"{p.name}: Ref1 {r['sim_ref1']} d {r.get('d')} yaw {r['yaw']} 年齡 {r['est_age']} {r['group']}", flush=True)
+    pairs, dup_groups = mark_duplicates(rows, embs, pc["duplicate_sim"])
+    face = [r for r in rows.values() if r["face"]]
+    yaw_ok = [r for r in face if abs(r["yaw"]) < sel["max_abs_yaw"]]
+    passed = sorted((r for r in yaw_ok if r["d"] <= sel["max_d"]), key=lambda r: -r["sim_ref1"])
+    picked = [r["image_id"] for r in passed[:sel["top_n"]]]
+    for i, r in enumerate(passed[:sel["top_n"]]):
+        r["select_rank"] = i + 1
+    funnel = {"generated": len(rows), "missing": missing, "no_face": len(rows) - len(face), "face": len(face),
+              "yaw_ok": len(yaw_ok), "removed_by_yaw": len(face) - len(yaw_ok),
+              "removed_by_d": len(yaw_ok) - len(passed), "passed": len(passed), "picked": len(picked),
+              "yaw_ok_by_kind": {k: sum(r["kind"] == k for r in yaw_ok) for k in ("front", "side")}}
+    pk = [rows[i] for i in picked]
+    out = {"scored_at": now_iso(), "n": len(rows), "config": pc, "select": sel, "funnel": funnel,
+           "groups": group_summary(rows), "by_kind": group_summary(rows, "kind"),
+           "picked_summary": {"n": len(pk),
+                              "sim_ref1_min": min((r["sim_ref1"] for r in pk), default=None),
+                              "sim_ref1_max": max((r["sim_ref1"] for r in pk), default=None),
+                              "age_mean": round(st.mean(r["est_age"] for r in pk), 1) if pk else None,
+                              "age_gt_mark": sum(r["est_age"] > sel["age_mark_above"] for r in pk),
+                              "duplicates": sum(bool(r.get("duplicate_of_group")) for r in pk)},
+           "duplicates": {"pairs": pairs, "groups": dup_groups}, "front_top": picked,
+           "ref1_bbox": scorer.refs["ref1.png"]["metrics"]["bbox"], "images": rows}
+    write_json(rd / "eval" / "bulk_scores.json", out)
+    intro = (f"<p>篩選（設定檔 bulk.select，開跑前寫定）：|yaw| &lt; {sel['max_abs_yaw']}°、d ≤ {sel['max_d']}，"
+             f"依對 Ref1 取前 {sel['top_n']}。有臉 {funnel['face']}；|yaw| 淘汰 {funnel['removed_by_yaw']}；"
+             f"d 淘汰 {funnel['removed_by_d']}；符合 {funnel['passed']}；列出 {funnel['picked']}</p>")
+    write_pool_report(rd, out, name="bulk_report.html", title=f"m5_pony 大量生成評分（{len(rows)} 張）",
+                      top_title="正面候選", age_flag=age_flag, intro=intro)
+    print(json.dumps({k: out[k] for k in ("funnel", "groups", "by_kind", "picked_summary")}, ensure_ascii=False,
+                     indent=1))
+    print(f"重複組：{dup_groups}")
+
+
+def do_bulk_blind(cfg, rd, args):
+    sc = read_json(rd / "eval" / "bulk_scores.json", None)
+    if not sc:
+        sys.exit("缺少 eval\\bulk_scores.json（先執行 bulk-score）")
+    bd = rd / "eval" / "bulk_blind"
+    rows = [sc["images"][i] for i in sc["front_top"]]
+    key = build_blind(cfg, rd, rows, bd, rd / "eval" / "bulk_blind_key.json", cfg["bulk"]["blind"]["shuffle_seed"],
+                      sc["ref1_bbox"])
+    print(f"盲測頁：{bd / 'index.html'}（正面候選 {len(key)} 張；只和 Ref1 比；不含 pool 的圖）")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["baseline", "c-check", "pool-score", "pool-blind", "blind-serve", "forge-check",
-                                     "forge-prep", "preflight", "reproduce", "reproduce-score"])
+                                     "forge-prep", "preflight", "reproduce", "reproduce-score", "bulk-gen", "bulk-score",
+                                     "bulk-blind"])
     ap.add_argument("--run", required=True)
     ap.add_argument("--tag", default="final", help="c-check 的標記")
     ap.add_argument("--skip-hash", action="store_true", help="forge-check 不計算雜湊")
     ap.add_argument("--no-browser", action="store_true")
+    ap.add_argument("--which", choices=["pool", "bulk"], default="pool", help="blind-serve 的盲測頁")
     args = ap.parse_args()
     cfg = load_cfg()
     rd = run_dir(cfg, args.run)
     {"baseline": do_baseline, "c-check": do_c_check, "pool-score": do_pool_score, "pool-blind": do_pool_blind,
      "blind-serve": do_blind_serve, "forge-check": do_forge_check, "forge-prep": do_forge_prep,
-     "preflight": do_preflight, "reproduce": do_reproduce,
-     "reproduce-score": do_reproduce_score}[args.mode](cfg, rd, args)
+     "preflight": do_preflight, "reproduce": do_reproduce, "reproduce-score": do_reproduce_score,
+     "bulk-gen": do_bulk_gen, "bulk-score": do_bulk_score, "bulk-blind": do_bulk_blind}[args.mode](cfg, rd, args)
 
 
 if __name__ == "__main__":

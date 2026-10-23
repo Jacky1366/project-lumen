@@ -1,0 +1,38 @@
+# m5_pony 大量生成的 prompt（Jacky 2026-10-23 確認；內容與 prompts_draft.yaml 相同，側臉版的身份、頭髮、妝容、表情段展開為原文）
+# LoRA 權重不變（zy 0.6＋Polaroid 1.0），只換 seed；正面 150、側臉 50
+status: approved
+params:                      # 與 Ref1 相同
+  checkpoint: lucentxlPonyByKlaabu_b20
+  sampler_name: DPM++ 2M
+  scheduler: Karras
+  steps: 50
+  cfg_scale: 5
+  width: 832
+  height: 1216
+  seeds: {count: 200, rng_seed: 20261024, range: [0, 4294967295]}   # random.Random(20261024).sample；前 150 個給正面、後 50 個給側臉
+  loras: {zy_AmateurStyle_v2: 0.6, Polaroid_Spirit_600: 1.0}        # 寫在 prompt 內（同 Ref1）
+counts: {front: 150, side: 50}
+
+front:
+  prompt: |-
+    <lora:zy_AmateurStyle_v2:0.6> <lora:Polaroid_Spirit_600:1.0>, score_9, score_8_up, score_7_up,
+    BREAK
+    adult woman, mid-to-late 20s woman, mature feminine beauty, naturally sensual, soft elegance, womanly confidence, gentle confidence, refined facial features, elegant facial proportions, slightly defined cheekbones, warm feminine presence, soft oval face, gentle jawline, defined chin, slightly seductive, confident expression, large almond-shaped brown eyes, long curled eyelashes, soft warm eyes, small delicate nose, full soft pink lips, gentle smile, defined natural eyebrows, soft feminine features, mature feminine features, womanly elegance, naturally attractive, confident adult woman, soft sensual beauty,
+    BREAK
+    long wavy brown hair, soft layered hair, middle-parted hair, warm brown highlights, soft face-framing strands, slightly voluminous hair, naturally flowing hair, hair draped over one shoulder, elegant soft glam makeup, refined makeup, subtle cat-eye eyeliner, soft contouring, warm brown eyeshadow, soft glowing highlights on cheekbones and nose bridge, fresh feminine appearance, soft cat-eye makeup, soft confident smile, gentle gaze, quiet confidence, composed expression,
+    BREAK
+    casual tank top, front view, facing the camera, looking at viewer, head straight, symmetrical face, upper body portrait, waist-up shot, centered composition, taken by a friend, candid portrait, lifestyle photography, luxury hotel lobby, modern, elegant interior, marble floor, large windows, soft natural daylight
+  negative: |-
+    CyberRealisticNegative, (cartoon, anime, 3d, plastic skin, unreal:1.3), profile, side view, three-quarter view, looking away, looking to the side, head turned, over the shoulder
+
+side:
+  prompt: |-
+    <lora:zy_AmateurStyle_v2:0.6> <lora:Polaroid_Spirit_600:1.0>, score_9, score_8_up, score_7_up,
+    BREAK
+    adult woman, mid-to-late 20s woman, mature feminine beauty, naturally sensual, soft elegance, womanly confidence, gentle confidence, refined facial features, elegant facial proportions, slightly defined cheekbones, warm feminine presence, soft oval face, gentle jawline, defined chin, slightly seductive, confident expression, large almond-shaped brown eyes, long curled eyelashes, soft warm eyes, small delicate nose, full soft pink lips, gentle smile, defined natural eyebrows, soft feminine features, mature feminine features, womanly elegance, naturally attractive, confident adult woman, soft sensual beauty,
+    BREAK
+    long wavy brown hair, soft layered hair, middle-parted hair, warm brown highlights, soft face-framing strands, slightly voluminous hair, naturally flowing hair, hair draped over one shoulder, elegant soft glam makeup, refined makeup, subtle cat-eye eyeliner, soft contouring, warm brown eyeshadow, soft glowing highlights on cheekbones and nose bridge, fresh feminine appearance, soft cat-eye makeup, soft confident smile, gentle gaze, quiet confidence, composed expression,
+    BREAK
+    casual tank top, side view, full profile, face in profile, looking to the side, head turned 90 degrees, one eye visible, upper body portrait, waist-up shot, taken by a friend, candid environmental portrait, lifestyle photography, luxury hotel lobby, modern, elegant interior, marble floor, large windows, soft natural daylight
+  negative: |-
+    CyberRealisticNegative, (cartoon, anime, 3d, plastic skin, unreal:1.3), looking at viewer, direct eye contact, centered face, front-facing portrait, three-quarter view

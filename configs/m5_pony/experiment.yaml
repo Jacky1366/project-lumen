@@ -41,3 +41,19 @@ blind:
 
 reproduce:                   # 冒煙：以 ref1.png 內嵌參數重新生成 Ref1
   source: L:\LumenData\characters\luna\reference\ref1.png
+
+# 第二段：大量生成與篩選（Jacky 2026-10-23 確認；run 20261023_run002）
+bulk:
+  prompts: configs\m5_pony\prompts.yaml
+  baseline_run: 20261023_run001        # C 槽基準沿用 run001 開始前記錄的那一份
+  # 正面候選篩選規則（開跑前寫定並 commit，跑完不改）
+  select:
+    scope: all                # 200 張全部（正面版與側臉版 prompt）都依實測 yaw 判斷；需偵測到臉
+    max_abs_yaw: 10           # |yaw| < 10°
+    max_d: -0.10              # d = 對 Ref2 − 對 Ref1；d ≤ −0.10
+    top_n: 30                 # 依對 Ref1 相似度取前 30；不足就有多少列多少
+    age_mark_above: 30        # 年齡不作為篩選條件，只標示 > 30（年齡改由盲測的 old 標記判斷）
+    duplicates: mark_only     # 重複（彼此相似度 > pool.duplicate_sim）只標示，不排除
+  blind:
+    port: 8770                # 不和 pool 盲測（8769）衝突
+    shuffle_seed: 20261024
