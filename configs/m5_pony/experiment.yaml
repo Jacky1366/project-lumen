@@ -1,0 +1,43 @@
+# m5_pony：以舊 Pony 流程（Ref1、Ref2 的來源）產生正面參考圖候選（Jacky 2026-10-23 決定）
+# 實驗：生成圖永遠不進訓練資料集；最後採用的參考圖須經 Jacky 確認（規則 4）
+# 舊工具 C:\Stable Diffusion 唯讀：不改名、不搬移、不修改任何檔案；Forge 的設定、快取、params.txt 寫到本 run 的 forge_data\
+# 程式：scripts\lumen\m5_pony.py；Forge 啟動／停止：scripts\start_forge.ps1、scripts\stop_forge.ps1
+experiment_root: L:\LumenData\experiments\m5_pony
+pool_dir: L:\LumenData\characters\luna\pony_pool     # Jacky 放入的舊圖（唯讀）
+
+forge:
+  root: C:\Stable Diffusion\Forge\webui_forge_cu121_torch231
+  url: http://127.0.0.1:7861
+  checkpoint: lucentxlPonyByKlaabu_b20.safetensors
+  # 預期的雜湊（取自 ref1.png 內嵌參數；Model hash = 全檔 SHA-256 前 10 碼，Lora hashes = safetensors 張量部分的 SHA-256 前 12 碼）
+  model_hash: 7a67cafac4
+  loras:
+    zy_AmateurStyle_v2: {file: zy_AmateurStyle_v2.safetensors, hash: 2a272eec8ad3}
+    Polaroid_Spirit_600: {file: Polaroid_Spirit_600-v1-e14.safetensors, hash: 361fa1826a99}
+  ref1_version: f2.0.1v1.10.1-previous-669-gdfdcbab6
+  timeout: 600               # 秒；單張
+  ready_timeout: 600         # 秒；啟動到 API 可用
+
+# C 槽圖片檢查：開始前記錄基準，之後只看新增的圖片（C:\Stable Diffusion 另外記錄所有檔案的大小與修改時間）
+c_drive_watch:
+  full_tree: C:\Stable Diffusion
+  image_dirs: [C:\Lumen\ComfyUI\output, C:\Lumen\ComfyUI\input, C:\Lumen\ComfyUI\temp]
+
+min_free_vram_mib: 9500
+min_free_ram_mib: 18432
+preflight_retry: {wait_seconds: 300, retries: 3}
+
+pool:
+  front_max_abs_yaw: 15      # 正面組：|yaw| < 15°（Jacky 2026-10-23）
+  profile_min_abs_yaw: 60    # 其餘：15～60° = 3/4、≥ 60° = 側臉（只用於分組）
+  duplicate_sim: 0.95        # 彼此 ArcFace 相似度 > 0.95 → 重複
+  top_n: 10
+  age_flag: {below: 24, above: 27}
+  ref2_lean_max_d: -0.10     # d = 對 Ref2 − 對 Ref1；d > −0.10 → 偏 Ref2（同 luna.yaml）
+
+blind:
+  port: 8769
+  shuffle_seed: 20261023
+
+reproduce:                   # 冒煙：以 ref1.png 內嵌參數重新生成 Ref1
+  source: L:\LumenData\characters\luna\reference\ref1.png
