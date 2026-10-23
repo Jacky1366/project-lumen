@@ -1,0 +1,37 @@
+# 年齡估計偏差分析（M5，Jacky 2026-10-23；scripts\lumen\age_bias.py；只讀檔、CPU）
+out_dir: L:\LumenData\experiments\m5_age_bias\20261023_run001
+yaw_bins: [0, 10, 20, 35, 60]        # |yaw|：0–10、10–20、20–35、35–60、≥60
+age_bins: [26, 30, 34, 38]           # 估計年齡：<26、26–29、30–33、34–37、≥38
+sources:
+  pony_pool: L:\LumenData\experiments\m5_pony\20261023_run001\eval\pool_scores.json
+  pony_bulk: L:\LumenData\experiments\m5_pony\20261023_run002\eval\bulk_scores.json
+  v0_candidates:                     # 資料集盲測的 130 張（gate_scores 的評分）
+    gate_scores: L:\LumenData\characters\luna\runs\20261021_v0full001\eval\gate_scores.json
+    blind_key: L:\LumenData\characters\luna\runs\20261021_v0full001\eval\blind_key.json
+  m5_front:
+    scores: L:\LumenData\experiments\m5_front\20261023_run001\eval\scores.json
+  v0_eval:                           # 依條件（base、ck500～ck2000）分列
+    summary: L:\LumenData\characters\luna\runs\20261021_v0full001\eval\v0eval\summary.json
+references:
+  Ref1: L:\LumenData\characters\luna\reference\ref1.png
+  ref1_flip: L:\LumenData\characters\luna\reference_derived\ref1_flip.png
+  Ref2: L:\LumenData\characters\luna\reference\ref2.png
+  canonical: L:\LumenData\characters\luna\reference\canonical.png
+blind:                               # folder（results.json）、key（blind_key.json）、對應的評分來源
+  v0 資料集盲測:
+    folder: L:\LumenData\characters\luna\runs\20261021_v0full001\eval\blind
+    key: L:\LumenData\characters\luna\runs\20261021_v0full001\eval\blind_key.json
+    sources: [v0 資料集候選]
+  v0 評估盲測:
+    folder: L:\LumenData\characters\luna\runs\20261021_v0full001\eval\v0eval\blind
+    key: L:\LumenData\characters\luna\runs\20261021_v0full001\eval\v0eval\blind_key.json
+    sources: [v0 評估 base, v0 評估 ck500, v0 評估 ck1000, v0 評估 ck1500, v0 評估 ck2000]
+  m5_front 盲測:
+    folder: L:\LumenData\experiments\m5_front\20261023_run001\eval\blind
+    key: L:\LumenData\experiments\m5_front\20261023_run001\eval\blind_key.json
+    sources: [m5_front]
+  pool 盲測:
+    folder: L:\LumenData\experiments\m5_pony\20261023_run001\eval\blind
+    key: L:\LumenData\experiments\m5_pony\20261023_run001\eval\blind_key.json
+    sources: [Pony pool]
+same_face_sources: [Pony pool, m5_front, v0 評估 ck]   # 名稱前綴；同配對鍵且跨 |yaw| 組的才列
