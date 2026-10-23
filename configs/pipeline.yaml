@@ -183,6 +183,23 @@ evaluation:
       checkpoints: [500, 1000, 1500, 2000]
       seeds: [20261101, 20261102]
       out: v0eval
+    # M5 診斷（Jacky 2026-10-23；只生成、自動評分，不盲測；每組只改一個變數，與 v0_eval 的 ck2000 比較）
+    # 可選：lora_strength（覆蓋 evaluation.lora_strength）、include_base（false = 不生成不掛 LoRA）、
+    #       generation（覆蓋 luna.yaml 的生成設定，例如 unet、steps、cfg）
+    v0_diag_d1a:               # Distilled、LoRA 強度 1.3
+      prompts: v0_eval
+      checkpoints: [2000]
+      include_base: false
+      lora_strength: 1.3
+      seeds: [20261101, 20261102]
+      out: v0diag_d1a
+    v0_diag_d1b:               # Distilled、LoRA 強度 1.6
+      prompts: v0_eval
+      checkpoints: [2000]
+      include_base: false
+      lora_strength: 1.6
+      seeds: [20261101, 20261102]
+      out: v0diag_d1b
   # 評分（M5；Jacky 2026-10-22 確認）
   scoring:
     memorized_sim: 0.95        # 死背：與任一訓練圖（dataset\）ArcFace ≥ 此值

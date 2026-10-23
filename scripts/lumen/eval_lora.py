@@ -107,7 +107,7 @@ def check_seen(items, rd, tpl):
 def conditions(es, s5):
     """條件：不掛 LoRA ＋ 各 checkpoint（步數 → stage5.json 的檔案；最後一次存檔的 step 為 None = 訓練總步數）。"""
     by_step = {(c["step"] if c["step"] is not None else s5["steps_target"]): c["file"] for c in s5["checkpoints"]}
-    out = [{"cond": BASE, "step": None, "file": None}]
+    out = [{"cond": BASE, "step": None, "file": None}] if es.get("include_base", True) else []
     for step in es["checkpoints"]:
         if step not in by_step:
             sys.exit(f"沒有步數 {step} 的 checkpoint（有：{sorted(by_step)}）")
@@ -157,8 +157,8 @@ def do_generate(char, pipe, rd, args):
     od = out_dir(rd, es)
     od.mkdir(parents=True, exist_ok=True)
     copies = {}
-    for c in conds[1:] + verify:
-        if c["cond"] not in copies:
+    for c in conds + verify:
+        if c["cond"] != BASE and c["cond"] not in copies:
             copies[c["cond"]] = {"step": c["step"], **copy_lora(ec, c["file"])}
     write_json(od / "checkpoint_copies.json", copies)
     bad = [k for k, v in copies.items() if not v["match"]]
@@ -175,7 +175,10 @@ def do_generate(char, pipe, rd, args):
     comfy = Comfy(pipe["comfy"]["url"], pipe["comfy"]["poll_interval"])
     if not comfy.alive():
         sys.exit("ComfyUI 未啟動")
-    gen = {**char["models"]["generation"], **char["generation"]}
+    gen = {**char["models"]["generation"], **char["generation"], **es.get("generation", {})}
+    strength = es.get("lora_strength", ec["lora_strength"])
+    print(f"生成設定：unet {gen['unet']}、{gen['steps']} 步、cfg {gen['cfg']}、{gen['sampler']}/{gen['scheduler']}；"
+          f"LoRA 強度 {strength}")
     before_c = set(images_on_c_drive())
     sampler = VramSampler(pipe["comfy"]["poll_interval"])
     sampler.start()
@@ -186,11 +189,12 @@ def do_generate(char, pipe, rd, args):
         lora = copies[it["cond"]]["lora_name"] if it["cond"] != BASE else None
         prefix = pipe["comfy"]["output_prefix"].format(character=args.character, run=rd.name) + \
             f"/{es['out']}/{it['image_id']}"
-        graph = t2i_graph(gen, it["text"], it["seed"], prefix, lora, ec["lora_strength"])
+        graph = t2i_graph(gen, it["text"], it["seed"], prefix, lora, strength)
         nodes = sorted({v["class_type"] for v in graph.values()})
         rec = {"image_id": it["image_id"], "prompt_id": it["id"], "cond": it["cond"], "step": it["step"],
                "seed": it["seed"], "seed_index": it["seed_index"], "prompt": it["text"], "lora": lora,
-               "lora_strength": ec["lora_strength"] if lora else None, "graph_nodes": nodes,
+               "lora_strength": strength if lora else None, "unet": gen["unet"], "steps": gen["steps"],
+               "cfg": gen["cfg"], "sampler": gen["sampler"], "scheduler": gen["scheduler"], "graph_nodes": nodes,
                "graph_ok": set(nodes) <= GRAPH_NODES, "file": str(od / f"{it['image_id']}.png")}
         if not rec["graph_ok"]:
             sys.exit(f"{it['image_id']}：圖形含未預期的節點 {sorted(set(nodes) - GRAPH_NODES)}（不得掛參考圖）；停止")
