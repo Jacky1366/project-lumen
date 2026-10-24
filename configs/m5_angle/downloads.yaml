@@ -1,0 +1,17 @@
+# m5_angle 模型下載（Jacky 2026-10-24 同意：docs/m5-angle-plan.md 第 1 節的 int8_convrot 方案，約 31.3 GB）
+# scripts\lumen\download_models.py；全部存 L:\LumenData\models\，不寫 C 槽；不安裝 custom node、不更新 ComfyUI、不生成
+# 先下載到 staging（L:），比對大小與 SHA-256（來源的 LFS 雜湊）後才移到 dest；已存在且符合的跳過
+staging: L:\LumenData\cache\download_staging\m5_angle
+log: L:\LumenData\logs\download_m5_angle.json
+need_free_gb: 40
+files:
+  - {name: diffusion_int8_convrot, repo: Comfy-Org/Qwen-Image-Edit_ComfyUI,
+     file: split_files/diffusion_models/qwen_image_edit_2511_int8_convrot.safetensors, dest: L:\LumenData\models\diffusion_models}
+  - {name: text_encoder, repo: Comfy-Org/Qwen-Image_ComfyUI,
+     file: split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors, dest: L:\LumenData\models\text_encoders}
+  - {name: vae, repo: Comfy-Org/Qwen-Image_ComfyUI,
+     file: split_files/vae/qwen_image_vae.safetensors, dest: L:\LumenData\models\vae}
+  - {name: angles_lora, repo: fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA,
+     file: qwen-image-edit-2511-multiple-angles-lora.safetensors, dest: L:\LumenData\models\loras\qwen}
+  - {name: lightning_8steps, repo: lightx2v/Qwen-Image-Edit-2511-Lightning,
+     file: Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors, dest: L:\LumenData\models\loras\qwen}
