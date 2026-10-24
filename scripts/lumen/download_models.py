@@ -2,7 +2,7 @@
 
 - 先下載到 staging（L:，hf_hub_download 的 local_dir），比對大小與 SHA-256（來源 LFS 雜湊；來源沒有就只比大小），
   符合才移到 dest\\<檔名>；不符就留在 staging、不移動，記錄後繼續下一個，最後退出碼 1
-- dest 已有同名檔且大小、SHA-256 符合 → 跳過（可續跑）；已有但不符 → 不覆蓋，記錄為不符
+- dest 已有同名檔且大小、SHA-256 符合 → 跳過（可續跑）；已有但不符 → 不覆蓋，停止（退出碼 1）
 - 權杖從環境變數 HF_TOKEN 讀取（load_env.ps1 載入 .env），不印出；HF_HOME、staging、dest 都必須在 L:
 - 結果寫到設定檔的 log（每個檔案完成就更新）
 
@@ -96,6 +96,12 @@ def main():
             size, digest, ok = check(target)
             rec.update({"size": size, "sha256": digest, "match": ok,
                         "status": "已存在，符合，跳過" if ok else "已存在但不符（不覆蓋）"})
+            if not ok:   # Jacky 2026-10-24：停下來回報，不要覆蓋
+                rec["at"] = now_iso()
+                res["files"][f["name"]] = rec
+                res.update({"finished_at": now_iso(), "all_match": False, "stopped": f"{target} 已存在但不符"})
+                save()
+                sys.exit(f"{target} 已存在但大小或 SHA-256 不符（{size} B，應為 {m['size']}）；不覆蓋，停止")
         else:
             print(f"下載 {f['repo']}/{f['file']}（{m['size'] / 1e9:.2f} GB）…", flush=True)
             sd = staging / f["repo"].replace("/", "__")

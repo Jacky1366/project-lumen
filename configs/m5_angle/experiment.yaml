@@ -1,0 +1,58 @@
+# m5_angle：Qwen-Image-Edit-2511 ＋ Multiple-Angles LoRA 可行性實驗（Jacky 2026-10-24；docs/m5-angle-plan.md）
+# 只是可行性實驗：結果不進資料集，不改正式流程、不改規則。scripts\lumen\m5_angle.py，由 scripts\run_m5_angle.ps1 以獨立程序執行
+# 目的：確認能否把 Ref1 轉成真正正面、且仍是 Luna 的臉
+experiment_root: L:\LumenData\experiments\m5_angle
+run: 20261024_run001
+character: luna
+input_reference: ref1.png        # 輸入一律只用 Ref1 原圖（規則 4：從原圖出發；luna.yaml references）
+upload_name: lumen_m5_angle_ref1.png
+
+# 模型（docs/m5-angle-plan.md 第 1 節；configs\m5_angle\downloads.yaml 下載並比對 SHA-256）
+models:
+  unet: qwen_image_edit_2511_int8_convrot.safetensors
+  clip: qwen_2.5_vl_7b_fp8_scaled.safetensors
+  clip_type: qwen_image
+  vae: qwen_image_vae.safetensors
+  loras:                         # 依序串接（LoraLoaderModelOnly）
+    - {name: qwen\Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors, strength: 1.0}   # 同官方範本（4 步版 1.0）
+    - {name: qwen\qwen-image-edit-2511-multiple-angles-lora.safetensors, strength: 0.9}        # 模型卡：0.8～1.0，起始 0.9
+
+# 取樣：依本機 ComfyUI 官方範本 image_qwen_image_edit_2511_int8.json（comfyui_workflow_templates_json）
+#   UNET → ModelSamplingAuraFlow(shift 3.1) → CFGNorm(1) → LoRA → KSampler；Lightning 時 cfg 1；euler／simple
+#   Ref1 → FluxKontextImageScale → TextEncodeQwenImageEditPlus(image1，正負面都接) → FluxKontextMultiReferenceLatentMethod
+#   (index_timestep_zero)；latent = VAEEncode(縮放後的 Ref1)；負面 prompt 空字串（同範本）
+#   步數 8：Jacky 指定 Lightning 8 步（多角度 LoRA 模型卡沒寫步數、CFG，也沒提 Lightning）
+sampling: {steps: 8, cfg: 1.0, sampler: euler, scheduler: simple, denoise: 1.0, shift: 3.1, cfg_norm: 1.0,
+           ref_method: index_timestep_zero, negative: ""}
+
+# 相機描述：多角度 LoRA 模型卡格式 `<sks> [azimuth] [elevation] [distance]`（順序固定，<sks> 必要）
+seeds: [2087570001, 2327672282, 1523278963, 1467013715, 4083313579, 939461875, 2660488036, 4098222939]   # random.Random(20261026)
+sets:
+  - {id: front_cu, kind: front, prompt: "<sks> front view eye-level shot close-up", seeds: 8}
+  - {id: front_ms, kind: front, prompt: "<sks> front view eye-level shot medium shot", seeds: 8}
+  - {id: left_cu,  kind: side,  prompt: "<sks> left side view eye-level shot close-up", seeds: 4}
+  - {id: right_cu, kind: side,  prompt: "<sks> right side view eye-level shot close-up", seeds: 4}
+smoke: [front_cu_s1, left_cu_s1]   # 冒煙 2 張（屬於 24 張之中；正式只補其餘 22 張）
+
+timeout_seconds: 1800            # 每張上限
+preflight: {min_free_vram_mib: 9500, min_free_ram_mib: 18432}   # 同 pipeline.yaml 的生成前檢查
+preflight_retry: {wait_seconds: 300, retries: 3}
+smoke_pass: {max_ram_peak_mib: 30720}   # 冒煙通過條件：無錯誤、RAM 峰值 ≤ 30 GB、偵測得到臉、C 槽無新圖
+
+scoring:                         # 分組參數同 m5_pony pool（只用於分組與記錄）
+  front_max_abs_yaw: 10
+  profile_min_abs_yaw: 60
+  ref2_lean_max_d: -0.10
+
+blind: {port: 8772, shuffle_seed: 20261026}   # 正面 16 張臉部裁切盲測（只和 Ref1 比）
+
+# 判定規則（開跑前寫定並 commit，跑完不改；Jacky 2026-10-24）。正面 16 張需同時滿足；側臉只記錄，不列入判定
+# 分母一律 16 張（偵測不到臉算不符合）；年齡、相似度用偵測得到臉的圖
+# 盲測「是」以 是／16（不確定、偵測不到臉都算非是）判定；是／(是＋不是) 並列顯示，不用於判定
+decision:
+  min_abs_yaw_below_rate: 0.75   # |yaw| < 10° 的比例 ≥ 75%
+  abs_yaw_below: 10
+  min_blind_yes_rate: 0.50       # 盲測「是」≥ 50%
+  max_age_mean: 27               # 平均估計年齡 ≤ 27
+  min_age: 24                    # 沒有低於 24 的圖
+  min_sim_ref1_mean: 0.60        # 對 Ref1 相似度平均 ≥ 0.60
