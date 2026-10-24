@@ -13,13 +13,15 @@ pilots:
   - {name: multires, change: {resolution: [768, 1024]}}     # 訓練解析度 768＋1024 多尺度
 
 # 判定規則（開跑前寫定並 commit，跑完不改；Jacky 2026-10-23）。只是自動評分，不做盲測
-# Jacky 原文沒有指定角度組的「相似度」「平均年齡」，依字面取整體（overall）；正面數字另外並列，只供參考
+# 規則解讀更正（Jacky 2026-10-24，佇列尚未執行，屬開跑前的釐清）：
+#   雜訊與改善條件一律用「正面相似度」（兩者必須是同一個指標，pilot_queue.decide 會檢查）；
+#   年齡條件用「整體平均年齡」，正面年齡並列顯示但不用於判定
 decision:
-  noise:                     # 雜訊 = baseline 與 v0 原本 checkpoint 在 500、750、1000 步的相似度平均絕對差
+  noise:                     # 雜訊 = baseline 與 v0 原本 checkpoint 在 500、750、1000 步的正面相似度平均絕對差
     reference_curve: eval\pilot_eval\curve.json   # v0 原本（2000 步訓練）的 pilot 評估曲線（run 底下的相對路徑）
     steps: [500, 750, 1000]
     metric: sim_mean
-    group: overall
+    group: front
   best_checkpoint: {metric: sim_mean, group: front}   # 最佳 checkpoint = 正面相似度最高（同分取較早的步數）
   improve:                   # 「有改善」：正面相似度比 baseline 最佳高至少 max(0.03, 2 × 雜訊)，且平均年齡不高於 baseline
     metric: sim_mean

@@ -58,7 +58,8 @@ v0_eval:
 # ---- v1 評估新增題（M5 量測基礎設施，2026-10-23；docs/m5-infra-plan.md 第 2 節）----
 # 角度配比 Jacky 2026-10-23 決定：正面 4、3/4 左 2、3/4 右 2、側臉 1、低頭 1；
 # 評估組 pilot（pipeline.yaml）＝ v0_eval 原 10 題 ＋ 本組 10 題，各 2 seed（與 v0_eval 同 seed）
-# 題目內容（服裝、場景、表情、光線）為提案，待 Jacky 確認；確認後唯讀。seen／unseen 規則同 v0_eval
+# 題目內容（服裝、場景、表情、光線）為提案，seen／unseen 規則同 v0_eval
+# 唯讀（Jacky 2026-10-24 設定）：不再修改；之後若要修改，另建 v2_eval
 v1_eval:
   - {id: N01, seen: true,  angle: front, angle_class: front, facing: null, framing: close-up,
      outfit: a plaid button-up shirt, expression: thoughtful, makeup: natural, scene: cafe, lighting: warm indoor}

@@ -196,14 +196,20 @@ def stop_comfy(pipe):
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
 
 
+def free_ram_mib():
+    """可用 RAM（MiB）。qc 環境沒有 psutil，改在已有 psutil 的 comfy 環境查（與 m5_pony preflight 相同；不安裝套件）。"""
+    out = subprocess.run([PY["comfy"], "-c", "import psutil; print(psutil.virtual_memory().available)"],
+                         capture_output=True, text=True, check=True, creationflags=subprocess.CREATE_NO_WINDOW)
+    return round(int(out.stdout.strip()) / 2**20)
+
+
 def preflight_retry(limits, retry, what):
     """不足就等 wait_seconds 再查，最多 retries 次；仍不足 → 停止整個佇列。"""
-    import psutil
     sys.path.insert(0, str(SCRIPTS))
     from check_vram import query_vram
     for attempt in range(retry["retries"] + 1):
         v = query_vram()["free"]
-        ram = round(psutil.virtual_memory().available / 2**20)
+        ram = free_ram_mib()
         ok = v >= limits["min_free_vram_mib"] and ram >= limits["min_free_ram_mib"]
         log(f"{what}前檢查（第 {attempt + 1} 次）：可用 VRAM {v} MiB（需要 ≥ {limits['min_free_vram_mib']}）、"
             f"可用 RAM {ram} MiB（需要 ≥ {limits['min_free_ram_mib']}）→ {'通過' if ok else '不足'}")
@@ -344,6 +350,10 @@ def decide(q, rep):
         b, r = bsteps.get(s), rsteps.get(s)
         diffs[str(s)] = {g: (round(abs(b[g][nz["metric"]] - r[g][nz["metric"]]), 4) if b and r else None)
                          for g in ("overall", "front")}
+    if (nz["metric"], nz["group"]) != (im["metric"], im["group"]):
+        out["error"] = (f"雜訊（{nz['metric']}/{nz['group']}）與改善條件（{im['metric']}/{im['group']}）"
+                        "必須是同一個指標")
+        return out
     if any(v[nz["group"]] is None for v in diffs.values()):
         out["error"] = f"雜訊需要的步數不齊：{diffs}"
         return out

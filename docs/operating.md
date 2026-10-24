@@ -117,3 +117,12 @@ powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\run_pipeline.ps1 -
 - 長時間工作一律用 `run_pipeline.ps1`（或各 `run_stageN.ps1`）以獨立程序執行，不用 Claude Code 的背景工作
 - 任何階段出錯就停止回報；不調整門檻、不放寬標準、不跳過檢查
 - 不修改 `docs/progress.md`、`reference\`、run 的設定快照
+
+### 無人看管執行的工作原則（Jacky 2026-10-24）
+
+- 無人看管執行前，任何新寫或修改過的程式路徑都必須先實際跑過一次（包括檢查、重試、失敗處理這類平常不會走到的路徑）；
+  只做靜態檢查或語法檢查不算
+- 監看程式一律以程序是否結束為準，不能只等某一行 log：執行器在程序結束時寫入狀態檔
+  （成功或失敗、退出碼、最後 20 行 log），監看程式讀狀態檔；程序已結束卻沒有狀態檔也要回報。
+  試點佇列：`run_pilots.ps1` 寫 `queue_<時間>.launch.json`／`.exit.json`，
+  以 `scripts\lumen\watch_job.py --launch <launch.json>` 監看
