@@ -57,3 +57,12 @@ bulk:
   blind:
     port: 8770                # 不和 pool 盲測（8769）衝突
     shuffle_seed: 20261024
+  # 探索性盲測（Jacky 2026-10-24；只用於校正，不改變上面 select 的篩選規則）：
+  # 有臉、|yaw| < 10°，不管 d 值，排除 select 的正面候選，依對 Ref1 相似度取前 top_n（同分依 image_id）
+  # 之後用 Jacky 的標記分析 d 值和「是」比例、old 比例的關係
+  explore:
+    max_abs_yaw: 10
+    top_n: 20
+    exclude_front_top: true
+    port: 8771
+    shuffle_seed: 20261025

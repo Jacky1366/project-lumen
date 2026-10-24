@@ -336,10 +336,9 @@ def do_pool_blind(cfg, rd, args):
 
 def do_blind_serve(cfg, rd, args):
     import m1_blind_page as m1b
-    bulk = args.which == "bulk"
-    port = cfg["bulk"]["blind"]["port"] if bulk else cfg["blind"]["port"]
-    m1b.serve({"blind": {"server_port": port}}, rd, open_browser=not args.no_browser,
-              folder=rd / "eval" / ("bulk_blind" if bulk else "blind"))
+    port, folder = {"pool": (cfg["blind"]["port"], "blind"), "bulk": (cfg["bulk"]["blind"]["port"], "bulk_blind"),
+                    "explore": (cfg["bulk"]["explore"]["port"], "explore_blind")}[args.which]
+    m1b.serve({"blind": {"server_port": port}}, rd, open_browser=not args.no_browser, folder=rd / "eval" / folder)
 
 
 # ---- Forge ----
@@ -660,23 +659,41 @@ def do_bulk_blind(cfg, rd, args):
     print(f"盲測頁：{bd / 'index.html'}（正面候選 {len(key)} 張；只和 Ref1 比；不含 pool 的圖）")
 
 
+def do_explore_blind(cfg, rd, args):
+    """探索性盲測（bulk.explore；只用於校正）：|yaw| < max_abs_yaw、不管 d，排除正面候選，依對 Ref1 取前 top_n。"""
+    sc = read_json(rd / "eval" / "bulk_scores.json", None)
+    if not sc:
+        sys.exit("缺少 eval\\bulk_scores.json（先執行 bulk-score）")
+    ex = cfg["bulk"]["explore"]
+    skip = set(sc["front_top"]) if ex["exclude_front_top"] else set()
+    rows = sorted((r for r in sc["images"].values()
+                   if r["face"] and abs(r["yaw"]) < ex["max_abs_yaw"] and r["image_id"] not in skip),
+                  key=lambda r: (-r["sim_ref1"], r["image_id"]))[:ex["top_n"]]
+    bd = rd / "eval" / "explore_blind"
+    key = build_blind(cfg, rd, rows, bd, rd / "eval" / "explore_blind_key.json", ex["shuffle_seed"], sc["ref1_bbox"])
+    print(f"盲測頁：{bd / 'index.html'}（{len(key)} 張；只和 Ref1 比；不含 pool 的圖）")
+    for r in rows:
+        print(f"  {r['image_id']}: Ref1 {r['sim_ref1']} d {r['d']} yaw {r['yaw']} 年齡 {r['est_age']} {r['kind']}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["baseline", "c-check", "pool-score", "pool-blind", "blind-serve", "forge-check",
                                      "forge-prep", "preflight", "reproduce", "reproduce-score", "bulk-gen", "bulk-score",
-                                     "bulk-blind"])
+                                     "bulk-blind", "explore-blind"])
     ap.add_argument("--run", required=True)
     ap.add_argument("--tag", default="final", help="c-check 的標記")
     ap.add_argument("--skip-hash", action="store_true", help="forge-check 不計算雜湊")
     ap.add_argument("--no-browser", action="store_true")
-    ap.add_argument("--which", choices=["pool", "bulk"], default="pool", help="blind-serve 的盲測頁")
+    ap.add_argument("--which", choices=["pool", "bulk", "explore"], default="pool", help="blind-serve 的盲測頁")
     args = ap.parse_args()
     cfg = load_cfg()
     rd = run_dir(cfg, args.run)
     {"baseline": do_baseline, "c-check": do_c_check, "pool-score": do_pool_score, "pool-blind": do_pool_blind,
      "blind-serve": do_blind_serve, "forge-check": do_forge_check, "forge-prep": do_forge_prep,
      "preflight": do_preflight, "reproduce": do_reproduce, "reproduce-score": do_reproduce_score,
-     "bulk-gen": do_bulk_gen, "bulk-score": do_bulk_score, "bulk-blind": do_bulk_blind}[args.mode](cfg, rd, args)
+     "bulk-gen": do_bulk_gen, "bulk-score": do_bulk_score, "bulk-blind": do_bulk_blind,
+     "explore-blind": do_explore_blind}[args.mode](cfg, rd, args)
 
 
 if __name__ == "__main__":
