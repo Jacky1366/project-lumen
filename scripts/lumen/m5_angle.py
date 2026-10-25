@@ -10,6 +10,8 @@
     blind-build  正面 16 張臉部裁切盲測頁（只和 Ref1 比）→ eval\\blind\\
     blind-serve  本機伺服器（blind.port），標記自動儲存到 eval\\blind\\results.json
     decide       盲測標完後：合併盲測並套用 decision（事先定好，跑完不改）→ eval\\decision.json；只套用、不做結論
+    shape        判定後：正面 16 張與 Ref1、Ref2 的臉型指標（v0_review.py 同一方法）→ eval\\face_shape.json；只計算
+    ref-cands    判定後：依 ref_candidates 從盲測「是」中提出正面參考圖候選 → eval\\ref_candidates\\（含並排圖）
 
 用法（一般由 scripts\\run_m5_angle.ps1 以獨立程序依序執行）：
     C:\\Lumen\\envs\\comfy\\Scripts\\python.exe -X utf8 scripts\\lumen\\m5_angle.py generate --scope smoke
@@ -370,10 +372,107 @@ def do_decide(cfg, rd, args):
                      indent=1))
 
 
+def do_shape(cfg, rd, args):
+    """判定後（Jacky 2026-10-25）：正面 16 張與 Ref1、Ref2 的臉型指標（v0_review.py 同一方法，影像平面 2D；只計算）。"""
+    import v0_review as vr
+    char, pipe = load(cfg["character"])
+    sc = read_json(rd / "eval" / "scores.json", None)
+    dec = read_json(rd / "eval" / "decision.json", None)
+    if not sc or not dec:
+        sys.exit("缺少 scores.json 或 decision.json")
+    sh = vr.Shaper(pipe)
+    refs = {n: sh.measure(ref_path(char, n)) for n in ("ref1.png", "ref2.png")}
+    imgs = {}
+    for iid, r in sorted(sc["images"].items()):
+        if r["kind"] != "front":
+            continue
+        m = sh.measure(r["file"])
+        imgs[iid] = {"set": r["set"], "label": dec["labels"][iid]["label"], "note": dec["labels"][iid]["note"],
+                     "sim_ref1": r["sim_ref1"], "est_age": r["est_age"], "blur": r["blur"], "yaw": r["yaw"],
+                     "shape": m}
+    write_json(rd / "eval" / "face_shape.json", {"measured_at": now_iso(), "space": "img2d",
+                                                 "metrics": vr.METRICS, "references": refs, "images": imgs})
+    for n, m in refs.items():
+        print(n, m["yaw"], m["img2d"])
+    for iid, r in imgs.items():
+        print(iid, r["label"], r["shape"]["yaw"], r["shape"]["img2d"])
+
+
+def do_ref_cands(cfg, rd, args):
+    """判定後（Jacky 2026-10-25）：從盲測「是」中提出正面參考圖候選（ref_candidates）＋並排圖。不複製、不改參考圖。"""
+    from PIL import Image, ImageDraw
+    rc = cfg["ref_candidates"]
+    char, _ = load(cfg["character"])
+    fs = read_json(rd / "eval" / "face_shape.json", None)
+    if not fs:
+        sys.exit("缺少 face_shape.json（先執行 shape）")
+    pool = {i: r for i, r in fs["images"].items() if r["label"] == rc["label"]}
+    for i, r in pool.items():
+        r["image_id"] = i
+        r["w_len"] = r["shape"]["img2d"][rc["width_metric"]]
+        r["chin"] = r["shape"]["img2d"][rc["chin_metric"]]
+
+    def rank(rs, key):   # 1 = 最小
+        order = sorted(rs, key=lambda r: (r[key], r["image_id"]))
+        return {r["image_id"]: k + 1 for k, r in enumerate(order)}
+    rows = list(pool.values())
+    rw, rch = rank(rows, "w_len"), rank(rows, "chin")
+    for r in rows:
+        r["rank_w_len"], r["rank_chin"] = rw[r["image_id"]], rch[r["image_id"]]
+        r["thin_score"] = (r["rank_w_len"] + r["rank_chin"]) / 2   # 兩個瘦臉指標名次平均（越小越瘦）
+        r["age_ok"] = r["est_age"] <= rc["max_age"]
+    key = lambda r: (r["thin_score"], -r["sim_ref1"], -r["blur"], r["image_id"])  # noqa: E731
+    elig = sorted([r for r in rows if r["age_ok"]], key=key)
+    backup = sorted([r for r in rows if not r["age_ok"]], key=lambda r: (r["est_age"],) + key(r))
+    pick = []
+    for s in rc["require_sets"]:   # 每個 set 至少 1 張：先取該 set 最前面的
+        c = [r for r in elig if r["set"] == s and r not in pick]
+        if c:
+            pick.append(c[0])
+    for r in elig:
+        if len(pick) >= rc["n"]:
+            break
+        if r not in pick:
+            pick.append(r)
+    pick.sort(key=key)
+    missing_sets = [s for s in rc["require_sets"] if not any(r["set"] == s for r in pick)]
+    thinnest = min(rows, key=key)["image_id"]
+    youngest_age = min(r["est_age"] for r in rows)
+    youngest = sorted(r["image_id"] for r in rows if r["est_age"] == youngest_age)
+    out = {"proposed_at": now_iso(), "rules": rc, "pool": sorted(rows, key=key),
+           "picked": [r["image_id"] for r in pick], "short": max(rc["n"] - len(pick), 0),
+           "missing_sets": missing_sets,
+           "backup_age_over": [r["image_id"] for r in backup] if len(pick) < rc["n"] else [],
+           "thinnest_in_pool": thinnest, "youngest_in_pool": youngest,
+           "thinnest_is_youngest": thinnest in youngest}
+    od = rd / "eval" / "ref_candidates"
+    od.mkdir(parents=True, exist_ok=True)
+    write_json(od / "proposal.json", out)
+    ref = Image.open(ref_path(char, cfg["input_reference"])).convert("RGB")
+    h, bar = 768, 48
+    for r in rows:
+        im = Image.open(rd / "candidates" / f"{r['image_id']}.png").convert("RGB")
+        a = ref.resize((round(ref.width * h / ref.height), h))
+        b = im.resize((round(im.width * h / im.height), h))
+        o = Image.new("RGB", (a.width + b.width, h + bar), "white")
+        o.paste(a, (0, bar))
+        o.paste(b, (a.width, bar))
+        d = ImageDraw.Draw(o)
+        d.text((8, 6), "Ref1", fill="black")
+        tag = "PICK" if r in pick else "pool"
+        d.text((a.width + 8, 6), f"{r['image_id']} [{tag}]  age {r['est_age']}  w/len {r['w_len']}  chin {r['chin']}  "
+                                 f"Ref1 {r['sim_ref1']}  blur {r['blur']}", fill="black")
+        o.save(od / f"{r['image_id']}.png")
+    print(json.dumps({k: v for k, v in out.items() if k != "pool"}, ensure_ascii=False, indent=1))
+    for r in out["pool"]:
+        print(r["image_id"], r["set"], r["est_age"], r["w_len"], r["rank_w_len"], r["chin"], r["rank_chin"],
+              r["thin_score"], r["sim_ref1"], r["blur"])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["preflight", "generate", "check-smoke", "score", "compare", "blind-build",
-                                     "blind-serve", "decide"])
+                                     "blind-serve", "decide", "shape", "ref-cands"])
     ap.add_argument("--scope", choices=["smoke", "full"], default="smoke")
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--run", help="覆蓋設定檔的 run（只用於測試程式路徑）")
@@ -384,7 +483,7 @@ def main():
     rd = run_dir(cfg)
     {"preflight": do_preflight, "generate": do_generate, "check-smoke": do_check_smoke, "score": do_score,
      "compare": do_compare, "blind-build": do_blind_build, "blind-serve": do_blind_serve,
-     "decide": do_decide}[args.mode](cfg, rd, args)
+     "decide": do_decide, "shape": do_shape, "ref-cands": do_ref_cands}[args.mode](cfg, rd, args)
 
 
 if __name__ == "__main__":

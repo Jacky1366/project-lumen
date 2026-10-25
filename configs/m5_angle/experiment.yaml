@@ -56,3 +56,15 @@ decision:
   max_age_mean: 27               # 平均估計年齡 ≤ 27
   min_age: 24                    # 沒有低於 24 的圖
   min_sim_ref1_mean: 0.60        # 對 Ref1 相似度平均 ≥ 0.60
+
+# ---- 以下為判定（不通過）之後的新決定（Jacky 2026-10-25），不是改上面的規則 ----
+# 正面參考圖候選（m5_angle.py ref-cands；只提案：不複製到 reference_derived、不改 CLAUDE.md，等 Jacky 確認）
+# 條件依序：1. 年齡 ≤ max_age（篩選）2. 臉較瘦 3. 對 Ref1 相似度 4. 清晰度（blur，越大越清晰）
+# 「臉較瘦」= 兩個指標在候選中的名次平均（越小越瘦）；同分再依 3、4。close-up 與 medium 各至少 1 張
+ref_candidates:
+  label: "yes"                   # 只從盲測「是」中選
+  n: 3
+  max_age: 26
+  width_metric: cheek_w_over_len # 臉寬（1–15）÷ 臉長（眼中點→下巴），v0_review.py
+  chin_metric: chin_angle_6_10   # 下巴角度（越小越尖），v0_review.py
+  require_sets: [front_cu, front_ms]
