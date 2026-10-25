@@ -1,0 +1,153 @@
+# v01_front：v0.1 正面題的參考圖／prompt 試點（Jacky 2026-10-25；只是試點，結果不進資料集，不改正式流程）
+# 背景：m5_angle 判定不通過（docs/m5-angle-results.md）；之後 Jacky 確認盲測「是」的 4 張為「正面參考圖候選」
+#   （front_cu_s1、front_cu_s5、front_cu_s6、front_ms_s6）。試點直接從 m5_angle 的資料夾讀取（唯讀）：
+#   不複製到 reference_derived、不改 CLAUDE.md；正式採用要等本試點通過（規則 4 的例外仍待 Jacky 決定）
+# 執行：scripts\run_v01_front.ps1（prepare → RAJ 擴寫 → dry-run → 冒煙 3 張 → 檢查 → 正式 48 張 → 評分 → 盲測頁）
+#   生成用 scripts\m1_generate.py（v0 資料集生成同一個 flux3_graph）；其他步驟 scripts\lumen\v01_front.py
+# 擴寫：CUR、RA 共用 v0 正式流程已產生的擴寫文字（從 source_run 的 plan\upsampled.json 複製，比對指令原文）；
+#   RAJ 在指令後加上 jaw_text 後，以 v0 同一個 upsampler 設定（luna.yaml models.upsampler）、同樣用 Ref1＋Ref2 重新擴寫
+# 模型、取樣、解析度與 luna.yaml 相同（Distilled int8，16 步，cfg 1.0，euler／simple，832×1216；dry-run 比對）
+
+comfy_url: http://127.0.0.1:8188
+experiment_root: L:\LumenData\experiments\v01_front
+run: 20261025_run001
+comfy_prefix: v01_front
+
+source_run: L:\LumenData\characters\luna\runs\20261021_v0full001   # 題目、擴寫文字、年齡下限（stage0）來源（唯讀）
+
+references:
+  dir: L:\LumenData\characters\luna\reference
+  ref1: ref1.png
+  ref2: ref2.png
+  # 正面參考圖候選（Jacky 2026-10-25 確認 4 張；m5_angle 20261024_run001 的生成圖，唯讀讀取）
+  paths:
+    fr_cu_s1: L:\LumenData\experiments\m5_angle\20261024_run001\candidates\front_cu_s1.png
+    fr_cu_s5: L:\LumenData\experiments\m5_angle\20261024_run001\candidates\front_cu_s5.png
+    fr_cu_s6: L:\LumenData\experiments\m5_angle\20261024_run001\candidates\front_cu_s6.png
+    fr_ms_s6: L:\LumenData\experiments\m5_angle\20261024_run001\candidates\front_ms_s6.png
+  upload_names: {ref1: lumen_v01f_ref1.png, ref2: lumen_v01f_ref2.png,
+                 fr_cu_s1: lumen_v01f_fr_cu_s1.png, fr_cu_s5: lumen_v01f_fr_cu_s5.png,
+                 fr_cu_s6: lumen_v01f_fr_cu_s6.png, fr_ms_s6: lumen_v01f_fr_ms_s6.png}
+  comfy_input_dir: L:\LumenData\comfy\input    # 冒煙確認上傳後的檔案 SHA-256
+  front_refs: [fr_cu_s1, fr_cu_s5, fr_cu_s6, fr_ms_s6]
+
+min_free_vram_mib: 9500
+min_free_ram_mib: 18432
+preflight_retry: {wait_seconds: 300, retries: 3}   # 不足就等 5 分鐘再查，最多重試 3 次
+poll_interval: 0.5
+timeouts:
+  upsample: 300
+  generate: 600
+
+width: 832
+height: 1216
+
+models:
+  flux3:
+    unet: flux3-image-klein-int8-convrot.safetensors
+    text_encoder: qwen3vl_4b_int8_convrot.safetensors
+    clip_type: flux3
+    vae: flux2-vae.safetensors
+    steps: 16
+    cfg: 1.0
+    sampler: euler
+    scheduler: simple
+
+# RAJ 加在指令後面的文字（只寫進生成 prompt，不寫進標註）。
+# Jacky：固定特徵加上「defined jawline, slim chin」。v0 指令的固定特徵是句尾的「Her hair: …」；
+# 下巴不是頭髮，所以另成一句加在它後面（Claude 的寫法，回報中標示）
+jaw_text: "Her face: defined jawline, slim chin."
+
+# 只改參考圖或生成 prompt 的固定特徵；擴寫一律用 Ref1＋Ref2
+conditions:
+  CUR: {model: flux3, refs: [ref1, ref2],      upsample_refs: [ref1, ref2], prompt: upsampled, blind: true}
+  RA:  {model: flux3, refs: [ref1, front_ref], upsample_refs: [ref1, ref2], prompt: upsampled, blind: true}
+  RAJ: {model: flux3, refs: [ref1, front_ref], upsample_refs: [ref1, ref2], prompt: upsampled, blind: true,
+        instruction_append: "Her face: defined jawline, slim chin.", upsample_tag: jaw}
+
+# 正面參考圖輪流（RA、RAJ 共用同一張表：同題同 seed 用同一張）：依題目順序與 seed，第 (2×題目序號＋seed) 個位置
+# 依 front_refs 順序輪流 → 每張用 4 次
+ref_rotation:
+  front_ref:
+    A003_s0: fr_cu_s1
+    A003_s1: fr_cu_s5
+    A010_s0: fr_cu_s6
+    A010_s1: fr_ms_s6
+    C088_s0: fr_cu_s1
+    C088_s1: fr_cu_s5
+    D113_s0: fr_cu_s6
+    D113_s1: fr_ms_s6
+    C091_s0: fr_cu_s1
+    C091_s1: fr_cu_s5
+    A024_s0: fr_cu_s6
+    A024_s1: fr_ms_s6
+    D110_s0: fr_cu_s1
+    D110_s1: fr_cu_s5
+    D111_s0: fr_cu_s6
+    D111_s1: fr_ms_s6
+
+model_order: [flux3]
+
+scales:
+  # 冒煙 3 張：每個條件 1 張（與正式是同一份工作，正式時跳過、計入 48 張）
+  smoke:
+    seed_index: [0]
+    blocks:
+      - {instructions: ["A003"], conditions: [CUR]}
+      - {instructions: ["A010"], conditions: [RA]}
+      - {instructions: ["C088"], conditions: [RAJ]}
+  # 正式 48 張：8 題 × 2 seed × 3 條件
+  full:
+    seed_index: [0, 1]
+    conditions: [CUR, RA, RAJ]
+    instructions: ["A003", "A010", "C088", "D113", "C091", "A024", "D110", "D111"]
+
+# 題目：v0 拍攝計畫（source_run 的 plan\shot_list.json）的正面題 8 題（同 m5_front），指令原文照抄；seed 為本試點新訂
+instructions:
+  - {id: "A003", group: front, scene: bookstore, lighting: window light, expression: calm, framing: close-up, makeup: natural, seeds: [54101, 54201],
+     text: "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing an oversized graphic tee with denim shorts, with a calm expression, natural makeup, between the shelves of a bookstore, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "A010", group: front, scene: hotel_lobby, lighting: warm indoor, expression: soft smile, framing: half body, makeup: natural, seeds: [54102, 54202],
+     text: "Waist-up photo of the woman in the image, facing the camera, wearing a black satin slip dress, with a soft smile, natural makeup, in a hotel lobby, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "C088", group: front, scene: city_street, lighting: golden hour, expression: laughing, framing: half body, makeup: soft glam, seeds: [54103, 54203],
+     text: "Waist-up photo of the woman in the image, facing the camera, wearing a light wash denim jacket, laughing, soft glam makeup, on a city street, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "D113", group: front, scene: park, lighting: overcast, expression: soft smile, framing: close-up, makeup: evening, seeds: [54104, 54204],
+     text: "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a white t-shirt with a cardigan, with a soft smile, evening makeup, in a park, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "C091", group: front, scene: home_living_room, lighting: window light, expression: thoughtful, framing: half body, makeup: evening, seeds: [54105, 54205],
+     text: "Waist-up photo of the woman in the image, facing the camera, wearing an oversized white button-up, with a thoughtful expression, evening makeup, in her living room at home, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "A024", group: front, scene: cafe, lighting: warm indoor, expression: soft smile, framing: close-up, makeup: natural, seeds: [54106, 54206],
+     text: "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a dusty pink satin camisole with high-waist jeans, with a soft smile, natural makeup, in a cozy café, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "D110", group: front, scene: hotel_lobby, lighting: window light, expression: thoughtful, framing: close-up, makeup: soft glam, seeds: [54107, 54207],
+     text: "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a beige trench coat, with a thoughtful expression, soft glam makeup, in a hotel lobby, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "D111", group: front, scene: park, lighting: golden hour, expression: laughing, framing: close-up, makeup: evening, seeds: [54108, 54208],
+     text: "Close-up head-and-shoulders photo of the woman in the image, facing the camera, wearing a floral off-the-shoulder sundress, laughing, evening makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+
+# 評分（v01_front.py score）：品質關卡逐張檢查（s3_gate.evaluate，與資料集相同的門檻與規則）＋ |yaw| < 10°
+#   ＋ 臉型指標（m5_angle 同一方法：scripts/v0_review.py，影像平面 2D）
+#   ＋ 對每張正面參考圖的相似度；照抄旗標 = 對「該張使用的」正面參考圖相似度 > sim_min 且 |Δyaw| < yaw_delta_max（只記錄）
+#   ＋ RA、RAJ 依使用的正面參考圖分組（只供之後挑參考圖參考，不用於判定）
+scoring:
+  yaw_abs_below: 10
+  front_ref_copy_flag: {sim_min: 0.85, yaw_delta_max: 5}
+  shape_width_metric: cheek_w_over_len   # 臉寬／臉長（判定規則 2 用的平均臉寬／臉長）
+  shape_chin_metric: chin_angle_6_10
+
+blind:
+  shuffle_seed: 20261027
+  port: 8773             # 與其他盲測頁（8766～8772）分開
+
+# 判定規則（Jacky 2026-10-25，開跑前寫入並 commit，跑完不改；v01_front.py decide 只套用、不做選擇）
+decision:
+  status: fixed
+  decided: "2026-10-25"
+  baseline: CUR
+  candidates: [RA, RAJ]
+  # 1. RA、RAJ 各自要採用於 v0.1 正面題，必須同時滿足：
+  min_blind_yes_gain_pp: 0.15     # 盲測「是」比例比 CUR 高 ≥ 15 個百分點（「是」比例 = 是／16；不確定、偵測不到臉都算「非是」）
+  min_yaw_abs_below_rate: 0.50    # |yaw| < 10° 的比例 ≥ 50%（分母 16；偵測不到臉算不符）
+  max_age_mean: 27                # 平均估計年齡（偵測到臉的圖）≤ 27
+  min_age_floor: 24               # 且沒有估計年齡低於 24 的圖
+  # 2. RA、RAJ 都成立：選盲測「是」較高者；差 < tie_below_pp 時選平均臉寬／臉長（shape_width_metric，偵測到臉的圖）
+  #    較小者，但前提是它的平均年齡不高於另一者。
+  #    （Claude 的補充，Jacky 未明說：前提不成立 → 選另一者；臉寬／臉長相同 → 選盲測「是」較高者；仍相同 → RA）
+  tie_below_pp: 0.15
+  # 3. 都不成立 → v0.1 正面題維持 CUR（正面問題留到下一版）

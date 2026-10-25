@@ -69,31 +69,44 @@ def blocks_of(cfg, scale):
 
 
 def jobs(cfg, scale):
-    """展開 (條件 × 指令 × seed) 工作清單（有 blocks 時依題組順序展開）。"""
+    """展開 (條件 × 指令 × seed) 工作清單（有 blocks 時依題組順序展開）。
+    v01_front 另有兩個選用設定（未設定時行為不變）：
+      ref_rotation.<代號>.<題目>_s<k>：條件 refs 裡的代號換成該題該 seed 指定的參考圖
+      條件的 instruction_append／upsample_tag：指令後面加一段文字再擴寫，擴寫結果以 tag 區分"""
     out = []
+    rot = cfg.get("ref_rotation", {})
     for conds, instructions, seed_index in blocks_of(cfg, scale):
         for cond in conds:
             c = cfg["conditions"][cond]
             for ins in instructions:
                 for k in seed_index:
+                    slot = f"{ins['id']}_s{k}"
+                    refs = [rot[r][slot] if r in rot else r for r in c["refs"]]
                     out.append({
                         "image_id": f"{cond}_{ins['id']}_s{k}",
-                        "condition": cond, "model": c["model"], "refs": c["refs"],
+                        "condition": cond, "model": c["model"], "refs": refs,
                         # 擴寫用的參考圖組合（m5_front：三個條件共用 Ref1＋Ref2 的擴寫）；未設定時與 refs 相同
-                        "upsample_refs": c.get("upsample_refs", c["refs"]),
+                        "upsample_refs": c.get("upsample_refs", refs),
+                        "upsample_tag": c.get("upsample_tag"),
                         "prompt_kind": c["prompt"], "blind": c["blind"],
                         "instruction_id": ins["id"], "group": ins["group"], "scene": ins["scene"],
-                        "instruction": ins["text"], "seed_index": k, "seed": ins["seeds"][k],
+                        "instruction": ins["text"] + (" " + c["instruction_append"] if c.get("instruction_append") else ""),
+                        "seed_index": k, "seed": ins["seeds"][k],
                     })
     return out
 
 
+def upsample_key(job):
+    key = f"{job['instruction_id']}|{refset_key(job.get('upsample_refs', job['refs']))}"
+    return f"{key}|{job['upsample_tag']}" if job.get("upsample_tag") else key
+
+
 def upsample_keys(cfg, scale):
-    """需要擴寫的 (指令, 參考圖組合)；每道指令每種組合只擴寫一次，兩個 seed 共用。"""
+    """需要擴寫的 (指令, 參考圖組合[, tag])；每道指令每種組合只擴寫一次，兩個 seed 共用。"""
     keys = {}
     for j in jobs(cfg, scale):
         if j["prompt_kind"] == "upsampled":
-            keys[f"{j['instruction_id']}|{refset_key(j['upsample_refs'])}"] = {**j, "refs": j["upsample_refs"]}
+            keys[upsample_key(j)] = {**j, "refs": j["upsample_refs"]}
     return keys
 
 

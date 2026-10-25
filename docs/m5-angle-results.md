@@ -98,6 +98,10 @@ close-up、medium 各至少 1 張。
 - 兩個瘦臉指標的名次不一致（例如 cu_s6 下巴最尖、臉寬／臉長第 5）；合併方式（名次平均）是 Claude 定的，見設定檔註解
 - blur 是整張圖的值，close-up 與 medium 構圖不同，不能直接互比
 
+**Jacky 確認（2026-10-25）**：正面參考圖候選 = front_cu_s1、front_cu_s5、front_cu_s6、front_ms_s6（4 張；不同於上面的提案）。
+不複製到 reference_derived、不改 CLAUDE.md；v01_front 試點直接從本 run 的 candidates\ 讀取（唯讀）。
+正式採用要等試點通過（`configs/v01_front/experiment.yaml`）。
+
 ## Jacky 的觀察（2026-10-25）
 
 - 正面臉偏圓、臉頰偏鼓
