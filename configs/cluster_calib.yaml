@@ -1,0 +1,35 @@
+# 分群選圖的參數校正（可選部分的小測試；Jacky 2026-10-26；docs/v01-plan.md 第 2.1 節）
+# scripts\lumen\cluster_calib.py：只用既有盲測資料，不接進品質關卡、不移動任何檔案；結果寫到 out_dir
+out_dir: L:\LumenData\experiments\cluster_calib\20261026_run001
+
+# 資料（全部唯讀）：各資料集的盲測標記＋ArcFace 向量（v0 用品質關卡已算好的；其他用 FaceScorer 重算，快取到 out_dir）
+datasets:
+  v0_all:          # v0 正式資料集盲測 130 張（品質關卡入選、淘汰、pending 都有；多角度）
+    kind: v0
+    run: L:\LumenData\characters\luna\runs\20261021_v0full001
+  v0_gate_pass:    # 同上，只取品質關卡通過的（selected＋pending）= 分群實際會看到的輸入
+    kind: v0
+    run: L:\LumenData\characters\luna\runs\20261021_v0full001
+    status: [selected, pending]
+  front_96:        # m5_front 48 ＋ v01_front 48（只有正面題）
+    kind: experiments
+    runs:
+      - L:\LumenData\experiments\m5_front\20261023_run001
+      - L:\LumenData\experiments\v01_front\20261025_run001
+
+# 角度類別（依實測 |yaw|，同 pipeline.yaml scoring.threshold_class_by_yaw）
+yaw_classes: {front: [0, 17.5], three_quarter: [17.5, 57.5], profile: [57.5, 180]}
+# pair_offset：v0 盲測「是」的圖之間，各角度配對相似度中位數與正面–正面中位數的差（正面–正面 = 0）
+offset_source: v0_all
+offset_min_pairs: 3        # 配對數不足時該格 offset 用 0（並在結果標明）
+
+# 掃描範圍（平均連結階層式分群；S′ = S ＋ offset，距離 = 1 − S′）
+sweep:
+  cut_distance: [0.20, 0.225, 0.25, 0.275, 0.30, 0.325, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60]   # 0.20～0.325 在第一次掃描後加入（0.35 以上 v0_gate_pass 只有 1 群）
+  w_cohesion: [0.3, 0.5, 0.7]          # 選群分數 = w × 群內一致性 ＋ (1 − w) × 對 Ref1 平均相似度（考慮與 Ref1 的距離）
+  min_cluster_size: 5
+  # admit_min = 1 − cut_distance（群外的圖對選中群成員平均 S′ ≥ 此值就補入）
+
+# 建議值的選法（Claude 定的準則，回報中標示）：主資料集 primary 上，保留比例 ≥ min_keep_frac 的組合中
+# 「是」比例（是／保留張數）最高者；同分取保留張數多者，再同分取 cut_distance 大者（較寬鬆）
+suggest: {primary: v0_gate_pass, min_keep_frac: 0.5}
