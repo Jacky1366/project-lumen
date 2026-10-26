@@ -1,0 +1,30 @@
+# 皮膚修飾的強度預覽（Jacky 2026-10-26；docs/skin-retouch-plan.md）。scripts\lumen\skin_retouch.py preview（qc 環境，CPU）
+# 不使用生成模型；原圖不動；輸出到 out_dir
+out_dir: L:\LumenData\experiments\skin_retouch\20261026_preview
+inputs:   # front_cu_s6 的原圖、W 4%、W 6%（v01_frontfix run）
+  O: L:\LumenData\experiments\v01_frontfix\20261026_run001\input\front_cu_s6.png
+  W4: L:\LumenData\experiments\v01_frontfix\20261026_run001\W\front_cu_s6.png
+  W6: L:\LumenData\experiments\v01_frontfix\20261026_run001\preview\front_cu_s6_W6pct.png
+
+# 強度：頻率分離 → 區域內的低頻再柔化（smooth_sigma × 臉寬），以 alpha 混合；高頻（< split_sigma × 臉寬）保留
+strengths:
+  weak:   {alpha: 0.45, smooth_sigma: 0.035}
+  medium: {alpha: 0.70, smooth_sigma: 0.045}
+  strong: {alpha: 0.95, smooth_sigma: 0.055}
+split_sigma: 0.012
+
+# 區域（106 點 landmark；長度單位 = 臉寬）
+regions:
+  nasolabial: {ala: [77, 83], corner: [52, 61], width: 0.075, outward: 0.02}   # 鼻翼 → 嘴角的帶狀，往外側偏
+  marionette: {corner: [52, 61], down: 0.16, width: 0.07, outward: 0.01}       # 嘴角往下
+  smile:      {corner: [52, 61], outward: 0.09, radius: [0.06, 0.08]}          # 嘴角外側頰部的橢圓
+# 不得修改（遮罩扣除，再往外留 protect_margin × 臉寬）：眼、眉、鼻、嘴唇、臉部輪廓
+protect:
+  eyes_brows: [33, 52]      # 106 點 33～51（左）
+  eyes_brows_r: [87, 106]   # 87～105（右）
+  nose: [72, 87]            # 72～86
+  lips: [52, 72]            # 52～71
+  contour_inset: 0.03       # 臉部輪廓往內縮這個距離以外的部分不修改
+  protect_margin: 0.012
+feather: 0.025
+identity_guard_max_drop: 0.02   # 修飾後對 Ref1 相似度下降超過此值 → 退回原圖（預覽只標示）
