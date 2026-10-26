@@ -244,3 +244,15 @@ nvidia-smi
 - Jacky 只做：一開始確認標準臉、最後看報告選 LoRA、批准 AI 的調整建議。
 - 產出：LunaV1 LoRA（觸發詞＋場景 prompt 即可生成 Luna），連同資料集與報告備份到雲端。
 - 新角色：新增角色資料夾與設定檔即可，流水線不用改。
+
+---
+
+## 12. 2026-10-26 新決定（Claude Code 依 Jacky 指示追加；細節見 docs/v01-front-results.md）
+
+- **年齡與臉型以 Jacky 的盲測為主要標準**：年齡看 old 比例、臉型看「是」比例；估計年齡與 landmark 臉型只記錄、作輔助。
+  年齡下限 24 維持不變。CLAUDE.md 未修改；規則 14(d) 修改建議草稿在 docs/v01-front-results.md，待 Jacky 決定。
+- **m5_angle 方向保留**：正面有抓到 Luna，問題是經 FLUX 生成後顯老。下一版正面方案 = m5_angle 參考圖＋解決 FLUX 老化；
+  新判定規則依 v01_front 的 CUR old 比例基準來定。
+- **v0.1 計畫改為必要／可選**（docs/v01-plan.md）：必要 = 正面題參考圖依 v01_front 判定（不通過則 Ref1＋Ref2）、
+  訓練 rank 32／alpha 32（其他 v0）、約 500 張候選＋現有品質關卡、先小後大；可選 = 分群選圖、遮罩訓練（BiRefNet 先不下載）。
+- 教訓：定門檻前先看基準數字（v01_front 年齡門檻 ≤ 27，基準 CUR 為 32.7）。
