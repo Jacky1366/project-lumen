@@ -2,6 +2,13 @@
 
     prepare   從 m5_angle run 複製 5 張輸入到 input\\（原檔不動，記錄 SHA-256）＋C 槽基準
     preview   W 幅度預覽：preview_input 以 preview_amounts 各變形一次 → preview\\（臉部並排、格線疊圖、指標），停下等 Jacky 選定
+    warp      （qc）以選定的 warp.amount 變形 5 張 → W\\（位移與扭曲指標 → W\\warp.json）
+    preflight （comfy）Qwen 生成前檢查 VRAM／RAM（不足就等 5 分鐘再查，最多 3 次）
+    generate  （comfy，ComfyUI 已啟動）Y：input\\ → Qwen 年輕化 → Y\\；WY：W\\ → Qwen 年輕化 → WY\\（已有的跳過）
+    score     （qc）20 張（O、W、Y、WY）：對 Ref1 相似度、估計年齡、臉寬／臉長、下巴角度、模糊度 → eval\\scores.json
+    blind-build  20 張臉部裁切打亂、隱藏條件，只放 Ref1；每張多一個「too young」勾選 → eval\\blind\\
+    blind-serve  本機伺服器（blind.port）
+由 scripts\\run_v01_frontfix.ps1 以獨立程序執行 warp → preflight → ComfyUI → generate → score → blind-build → C 槽檢查
 
 用法（qc 環境）：
     C:\\Lumen\\envs\\qc\\Scripts\\python.exe -X utf8 scripts\\lumen\\v01_frontfix.py preview
@@ -193,13 +200,199 @@ def do_preview(cfg, rd, args):
     print(f"預覽：{rd / 'preview' / (name + '_preview.png')}")
 
 
+def image_path(rd, treatment, name):
+    return rd / ("input" if treatment == "O" else treatment) / f"{name}.png"
+
+
+def do_warp(cfg, rd, args):
+    import cv2
+    from m1_score import main_face, read_image
+    _, pipe = load(cfg["character"])
+    wc = cfg["warp"]
+    if wc["amount"] is None:
+        sys.exit("warp.amount 尚未選定")
+    app = landmark_app(pipe)
+    infos = read_json(rd / "W" / "warp.json", {}).get("images", {})
+    for name in cfg["inputs"]:
+        dest = image_path(rd, "W", name)
+        if dest.exists():
+            continue
+        img = read_image(image_path(rd, "O", name))
+        f = main_face(app.get(img))
+        if f is None:
+            sys.exit(f"{name}：偵測不到臉")
+        out, info, _ = warp(img, f.landmark_2d_106.astype(float), wc, wc["amount"])
+        cv2.imwrite(str(dest), out)
+        infos[name] = info
+        print(f"{name}：{info}", flush=True)
+    write_json(rd / "W" / "warp.json", {"amount": wc["amount"], "made_at": now_iso(), "images": infos})
+
+
+def qwen_cfg(cfg):
+    """m5_angle 同一組模型與取樣，LoRA 換成 young.loras（不掛 Multiple-Angles）。"""
+    import m5_angle
+    base = m5_angle.load_cfg()
+    return {**base, "models": {**base["models"], "loras": cfg["young"]["loras"]}}
+
+
+def do_preflight(cfg, rd, args):
+    import m5_angle
+    m5_angle.do_preflight({"preflight": cfg["young"]["preflight"], "preflight_retry": cfg["young"]["preflight_retry"]},
+                          rd, args)
+
+
+def do_generate(cfg, rd, args):
+    import time
+    import m5_angle
+    from comfy_api import Comfy, VramSampler, exec_seconds
+    _, pipe = load(cfg["character"])
+    qc = qwen_cfg(cfg)
+    comfy = Comfy(pipe["comfy"]["url"], pipe["comfy"]["poll_interval"])
+    if not comfy.alive():
+        sys.exit("ComfyUI 未啟動")
+    y = cfg["young"]
+    log = rd / "logs" / "generation.jsonl"
+    for tr, src_tr in (("Y", "O"), ("WY", "W")):
+        for name in cfg["inputs"]:
+            dest = image_path(rd, tr, name)
+            if dest.exists():
+                continue
+            src = image_path(rd, src_tr, name)
+            if not src.exists():
+                sys.exit(f"缺少輸入 {src}")
+            up_name = comfy.upload_image(src, f"lumen_v01ff_{src_tr}_{name}.png")
+            up = Path(pipe["comfy"]["input_dir"]) / up_name
+            if sha256(up) != sha256(src):
+                sys.exit(f"上傳的 {up} 與 {src} 的 SHA-256 不同")
+            job = {"id": f"{tr}_{name}", "prompt": y["prompt"], "seed": y["seed"]}
+            graph = m5_angle.build_graph(qc, job, up_name, f"v01_frontfix/{cfg['run']}/{job['id']}")
+            s = VramSampler(0.5)
+            s.start()
+            t0 = time.perf_counter()
+            entry = comfy.run(graph, y["timeout_seconds"])
+            secs = round(time.perf_counter() - t0, 1)
+            vram = s.stop()
+            imgs = entry["outputs"]["15"]["images"]
+            comfy.fetch_image(imgs[0], dest)
+            rec = {"at": now_iso(), **job, "treatment": tr, "input": str(src), "input_sha256": sha256(src),
+                   "file": str(dest), "loras": [lo["name"] for lo in qc["models"]["loras"]], "seconds": secs,
+                   "exec_seconds": exec_seconds(entry), "vram_peak_mib": vram, "ram_peak_mib": s.ram_peak}
+            with open(log, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            print(f"[{now_iso()}] {job['id']}：{secs} s，VRAM 峰值 {vram} MiB，RAM 峰值 {s.ram_peak} MiB", flush=True)
+    comfy.free()
+
+
+def do_score(cfg, rd, args):
+    import statistics as st
+    import v0_review as vr
+    from scoring import FaceScorer
+    char, pipe = load(cfg["character"])
+    scorer, shaper = FaceScorer(char, pipe), vr.Shaper(pipe)
+    primary = char["references"]["primary_reference"]
+    smc = cfg["scoring"]
+    gen = {}
+    if (rd / "logs" / "generation.jsonl").exists():
+        for line in (rd / "logs" / "generation.jsonl").read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                gen[r["id"]] = r
+    rows = {}
+    for tr in cfg["treatments"]:
+        for name in cfg["inputs"]:
+            p = image_path(rd, tr, name)
+            if not p.exists():
+                sys.exit(f"缺少 {p}")
+            s = scorer.score(p)
+            sh = shaper.measure(p)
+            m = s["face"] or {}
+            iid = f"{tr}_{name}"
+            g = gen.get(iid) or {}
+            rows[iid] = {"image_id": iid, "treatment": tr, "input": name, "file": str(p), "face": bool(m),
+                         "bbox": m.get("bbox"), "sim_ref1": s["sim"][primary] if m else None, "est_age": m.get("age"),
+                         "blur": m.get("blur"), "yaw": m.get("yaw"),
+                         "width": sh["img2d"][smc["width_metric"]] if sh else None,
+                         "chin": sh["img2d"][smc["chin_metric"]] if sh else None,
+                         "seconds": g.get("seconds"), "ram_peak_mib": g.get("ram_peak_mib")}
+            print(iid, {k: rows[iid][k] for k in ("sim_ref1", "est_age", "blur", "width", "chin", "yaw")}, flush=True)
+
+    def mean(v):
+        v = [x for x in v if x is not None]
+        return round(st.mean(v), 4) if v else None
+    summary = {}
+    for tr in cfg["treatments"]:
+        rs = [r for r in rows.values() if r["treatment"] == tr]
+        summary[tr] = {"n": len(rs), "faces": sum(r["face"] for r in rs),
+                       **{f"{k}_mean": mean(r[k] for r in rs) for k in ("sim_ref1", "est_age", "blur", "width", "chin")}}
+    write_json(rd / "eval" / "scores.json", {"scored_at": now_iso(), "summary": summary, "images": rows,
+                                             "ref1_bbox": scorer.refs[primary]["metrics"]["bbox"]})
+    print(json.dumps(summary, ensure_ascii=False, indent=1))
+
+
+TOO_YOUNG_INPUT = '<input placeholder="備註（可選）" value="${(s.note || "").replace(/"/g, "&quot;")}">'
+TOO_YOUNG_HANDLER = ('card.querySelector("input").oninput = e => { state[id] = {...(state[id] || {}), '
+                     'note: e.target.value}; persist(true); };')
+TOO_YOUNG_BOX = ('<label class="ty" style="display:block;margin-top:4px">'
+                 '<input type="checkbox" ${s.too_young ? "checked" : ""}> too young</label>')
+TOO_YOUNG_ON = ('\n  card.querySelector(".ty input").onchange = e => { state[id] = {...(state[id] || {}), '
+                'too_young: e.target.checked}; persist(true); };')
+
+
+def blind_page(m1b, items, run_name):
+    """M1 盲測頁＋每張一個「too young」勾選（state[id].too_young；與是／不是／不確定分開記錄）。"""
+    page = m1b.PAGE
+    if page.count(TOO_YOUNG_INPUT) != 1 or page.count(TOO_YOUNG_HANDLER) != 1:
+        sys.exit("m1_blind_page 的頁面格式不同，無法加入 too young 勾選")
+    page = page.replace(TOO_YOUNG_INPUT, TOO_YOUNG_INPUT + TOO_YOUNG_BOX).replace(TOO_YOUNG_HANDLER,
+                                                                                  TOO_YOUNG_HANDLER + TOO_YOUNG_ON)
+    return page.replace("__ITEMS__", json.dumps(items)).replace("__RUN__", run_name)
+
+
+def do_blind_build(cfg, rd, args):
+    import random
+    import m1_blind_page as m1b
+    from common import ref_path
+    char, pipe = load(cfg["character"])
+    sc = read_json(rd / "eval" / "scores.json", None)
+    bd, key_path = rd / "eval" / "blind", rd / "eval" / "blind_key.json"
+    if key_path.exists():
+        sys.exit(f"{bd} 已有盲測頁；為避免覆蓋既有結果，停止")
+    rows = sorted(sc["images"].values(), key=lambda r: r["image_id"])
+    (bd / "img").mkdir(parents=True, exist_ok=True)
+    rng = random.Random(cfg["blind"]["shuffle_seed"])
+    rng.shuffle(rows)
+    ids = rng.sample(range(100000, 999999), len(rows))
+    fc = pipe["face_crop"]
+    key, items = {}, []
+    for r, n in zip(rows, ids):
+        bid = f"b{n}"
+        if r["face"]:
+            m1b.face_crop(r["file"], r["bbox"], fc["expand"], fc["size"], bd / "img" / f"{bid}.png")
+        key[bid] = {k: r[k] for k in ("image_id", "treatment", "input", "file", "sim_ref1")}
+        key[bid]["face_detected"] = r["face"]
+        items.append({"id": bid, "face": r["face"]})
+    m1b.face_crop(ref_path(char, char["references"]["primary_reference"]), sc["ref1_bbox"], fc["expand"], fc["size"],
+                  bd / "ref1.png")
+    write_json(key_path, {"shuffle_seed": cfg["blind"]["shuffle_seed"], "built_at": now_iso(), "order": list(key),
+                          "key": key})
+    (bd / "index.html").write_text(blind_page(m1b, items, f"v01_frontfix_{rd.name}"), encoding="utf-8")
+    print(f"盲測頁：{bd / 'index.html'}（{len(key)} 張；偵測不到臉 {sum(not i['face'] for i in items)} 張；含 too young 勾選）")
+
+
+def do_blind_serve(cfg, rd, args):
+    import m1_blind_page as m1b
+    m1b.serve({"blind": {"server_port": cfg["blind"]["port"]}}, rd, open_browser=False, folder=rd / "eval" / "blind")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["prepare", "preview"])
+    ap.add_argument("mode", choices=["prepare", "preview", "warp", "preflight", "generate", "score", "blind-build",
+                                     "blind-serve"])
     args = ap.parse_args()
     cfg = load_cfg()
     rd = run_dir(cfg)
-    {"prepare": do_prepare, "preview": do_preview}[args.mode](cfg, rd, args)
+    {"prepare": do_prepare, "preview": do_preview, "warp": do_warp, "preflight": do_preflight, "generate": do_generate,
+     "score": do_score, "blind-build": do_blind_build, "blind-serve": do_blind_serve}[args.mode](cfg, rd, args)
 
 
 if __name__ == "__main__":

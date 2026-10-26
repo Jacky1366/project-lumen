@@ -32,7 +32,7 @@ warp:
   grid_step: 4               # 位移場先在 1/4 解析度計算再放大（平滑；速度）
   preview_input: front_cu_s6
   preview_amounts: [0.03, 0.04, 0.06]
-  amount: null               # Jacky 選定後填入（2026-10-26 待定）
+  amount: 0.04               # Jacky 2026-10-26 選定 4%（6% 看起來像整過下巴，不自然）
 
 # Y：Qwen-Image-Edit-2511（m5_angle 同一組模型與取樣：int8_convrot、Lightning 8 步 1.0、shift 3.1、CFGNorm 1、euler／simple、cfg 1、
 #   index_timestep_zero、負面空字串），不掛 Multiple-Angles LoRA。seed 每張固定（同一張的 Y 與 WY 用同一個 seed）
