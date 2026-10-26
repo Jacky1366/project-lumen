@@ -195,6 +195,17 @@ def main():
         targets = targets_record(char, args.scale, counts)
         rng = random.Random(char["shot_plan"]["seed"])
         shots = sample(char, tpl, counts, rng, 0, Counter(), 0, oversample=targets["oversample"])
+        # record_only（v01，Jacky 2026-10-26）：只生成留紀錄的候選數（不放大、不列入入選目標、不補圖）；
+        # 品質關卡通過也只會是 pending（目標 0），不入選
+        rec = char["scales"][args.scale].get("record_only") if isinstance(char["scales"][args.scale], dict) else None
+        if rec:
+            used = Counter(s["outfit"] for s in shots)
+            extra = sample(char, tpl, {g: dict(v) for g, v in rec.items()}, rng, max(s["index"] for s in shots),
+                           used, 0, oversample=False)
+            for s in extra:
+                s["record_only"] = True
+            shots += extra
+            targets["record_only"] = rec
         write_json(targets_path, targets)
 
     write_json(plan_path, shots)

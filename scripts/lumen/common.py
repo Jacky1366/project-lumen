@@ -65,14 +65,19 @@ def validate(char, pipe):
     for name, sc in char["scales"].items():
         if not isinstance(sc, dict) or "groups" not in sc:
             continue  # 舊格式（{組: 張數}、from_quotas）
-        for g, counts in sc["groups"].items():
-            if g not in char["groups"]:
-                errs.append(f"scales.{name}.groups.{g} 不在 groups")
-                continue
-            allowed = char["groups"][g].get("angle", layers["angle"])
-            bad = [a for a, n in counts.items() if a not in allowed or not isinstance(n, int) or n < 1]
-            if bad:
-                errs.append(f"scales.{name}.groups.{g} 有不在該組 angle 的角度或張數不合法：{bad}")
+        for part in ("groups", "record_only"):   # record_only：只生成留紀錄的候選數（v01）
+            for g, counts in (sc.get(part) or {}).items():
+                if g not in char["groups"]:
+                    errs.append(f"scales.{name}.{part}.{g} 不在 groups")
+                    continue
+                allowed = char["groups"][g].get("angle", layers["angle"])
+                bad = [a for a, n in counts.items() if a not in allowed or not isinstance(n, int) or n < 1]
+                if bad:
+                    errs.append(f"scales.{name}.{part}.{g} 有不在該組 angle 的角度或張數不合法：{bad}")
+                if part == "record_only":
+                    both = [a for a in counts if a in (sc["groups"].get(g) or {})]
+                    if both:
+                        errs.append(f"scales.{name}.record_only.{g} 與 groups 重複的角度：{both}")
         if sc.get("oversample"):
             factors = char["shot_plan"].get("oversample_by_angle", {})
             miss = sorted({a for c in sc["groups"].values() for a in c if not factors.get(a)})

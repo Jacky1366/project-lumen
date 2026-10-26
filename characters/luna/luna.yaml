@@ -272,15 +272,24 @@ scales:
     oversample: false
   # 試點的三個待定點（Jacky 2026-10-26：試點用最保守的值）：groups = 候選數（oversample: false，只生成 20 張）；
   # copy_quota 名額 0（dataset_target 8，姿勢照抄圖一律不入選）；補圖 0 輪（pipeline.yaml gate.max_refill_rounds）
-  # 正式 v01 的這三項尚未決定（早上由 Jacky 決定）；下面 v01 的值只是候選，不執行
-  v01:         # 正式 500 張候選
+  # 正式 v01（Jacky 2026-10-26 第二次修改：正面改由 Qwen 負責，入選目標配合「盲測約 60～70、資料集 40～50」）：
+  # 非正面入選目標 70：3/4 朝左 25（A／C 依 v0 正式的 9：3 → 19／6）、3/4 朝右 15、低頭 15、側臉 15；oversample: true
+  # → 候選 35＋11＋15＋26＋39 = 126；補圖最多 2 輪（pipeline.yaml；只補非正面：正面不在 groups）
+  # copy_quota 10%、只給 3/4 朝右（thresholds.copy_flag.copy_quota）→ 名額 floor(0.10 × 70) = 7
+  # 正面：record_only 只生成 10 張留紀錄（A 7、C 2、D 1，依 v0 正式的正面 11：3：2），入選目標 0（通過也只會是 pending）、不補圖
+  # 盲測頁：只放入選的非正面圖（blind_page）
+  v01:
     groups:
-      A: {front: 138, three-quarter left: 112, three-quarter right: 50}
-      B: {looking down: 63, profile: 37}
-      C: {front: 38, three-quarter left: 37}
-      D: {front: 25}
-    dataset_target: 196
-    oversample: false
+      A: {three-quarter left: 19, three-quarter right: 15}
+      B: {looking down: 15, profile: 15}
+      C: {three-quarter left: 6}
+    record_only:
+      A: {front: 7}
+      C: {front: 2}
+      D: {front: 1}
+    dataset_target: 70
+    oversample: true
+    blind_page: {statuses: [selected], exclude_angles: [front]}
 rounding_priority: [A, B, C, D]   # 舊格式 from_quotas 用
 
 ai:

@@ -74,8 +74,8 @@ gate:
     #   不同題目的圖兩兩最高 0.937；同題不同 seed 中位數 0.913、前 10% ≥ 0.957
     duplicate_clip_sim: 0.95
   # 配額未滿時回到階段 2 補圖的輪數上限（各規模）
-  # v01_pilot：0（Jacky 2026-10-26 指示試點用最保守的值：試點只為人工檢查，不多生成）；v01（正式 500 張）未定，早上由 Jacky 決定
-  max_refill_rounds: {smoke: 1, pilot: 2, full: 3, v01_pilot: 0}
+  # v01_pilot：0（Jacky 2026-10-26 指示試點用最保守的值：試點只為人工檢查，不多生成）；v01：2（Jacky 2026-10-26 選定）
+  max_refill_rounds: {smoke: 1, pilot: 2, full: 3, v01_pilot: 0, v01: 2}
 
 # ---- 指令與標註的文字模板 ----
 instruction_templates_file: configs/pipeline/instruction_templates.yaml

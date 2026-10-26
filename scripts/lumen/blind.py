@@ -28,6 +28,13 @@ PORT = 8766
 def build(char, pipe, rd, args):
     store = read_json(rd / "eval" / "gate_scores.json", {})
     rows = sorted((r for r in store.values() if r["face"]), key=lambda r: r["image_id"])
+    # 規模的 blind_page（v01，Jacky 2026-10-26）：只放指定狀態、排除指定角度；未設定 = 全部候選（同 M3）
+    scale = (read_json(rd / "plan" / "targets.json", {}) or {}).get("scale")
+    bp = (char["scales"].get(scale) or {}).get("blind_page") if isinstance(char["scales"].get(scale), dict) else None
+    if bp:
+        rows = [r for r in rows if r.get("status") in bp.get("statuses", [r.get("status")])
+                and r.get("angle") not in bp.get("exclude_angles", [])]
+        print(f"blind_page {bp}：{len(rows)} 張")
     out, key_path = rd / "eval" / "blind", rd / "eval" / "blind_key.json"
     if key_path.exists():
         sys.exit(f"{out} 已有盲測頁；為避免覆蓋既有結果，請先確認後再處理")
