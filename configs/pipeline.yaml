@@ -74,7 +74,8 @@ gate:
     #   不同題目的圖兩兩最高 0.937；同題不同 seed 中位數 0.913、前 10% ≥ 0.957
     duplicate_clip_sim: 0.95
   # 配額未滿時回到階段 2 補圖的輪數上限（各規模）
-  max_refill_rounds: {smoke: 1, pilot: 2, full: 3}
+  # v01_pilot：0（Jacky 2026-10-26 指示試點用最保守的值：試點只為人工檢查，不多生成）；v01（正式 500 張）未定，早上由 Jacky 決定
+  max_refill_rounds: {smoke: 1, pilot: 2, full: 3, v01_pilot: 0}
 
 # ---- 指令與標註的文字模板 ----
 instruction_templates_file: configs/pipeline/instruction_templates.yaml
@@ -162,6 +163,24 @@ training:
     max_step_saves_to_keep: 8
     # 以下只用於試點（pilot_queue.py；2026-10-23 新增，不影響 v0 本身）：
     # null = dataset\ 全部；blind_yes = 資料集盲測標為「是」的圖。resolution 可改為清單（多尺度，例如 [768, 1024]）
+    dataset_subset: null
+  v01:                         # v0.1 LoRA（Jacky 2026-10-26 同意）：rank 32、alpha 32（2026-10-23 試點 rank32「有改善」）；其他同 v0
+    rank: 32
+    alpha: 32
+    steps: 2000
+    resolution: 768
+    batch_size: 1
+    lr: 0.0001
+    optimizer: adamw8bit
+    qtype: convrot8
+    caption_dropout_rate: 0.05
+    gradient_checkpointing: true
+    cache_text_embeddings: true
+    cache_latents_to_disk: true
+    low_vram: true
+    save_dtype: bf16
+    save_every: 250
+    max_step_saves_to_keep: 8
     dataset_subset: null
   # 試點佇列（scripts\lumen\pilot_queue.py；Jacky 2026-10-23，docs/m5-infra-plan.md 第 4 節）
   # 佇列設定在 configs\pilots\<佇列>.yaml：每個試點只比基準多改一項，全部和同一個基準比較

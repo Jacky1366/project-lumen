@@ -259,6 +259,28 @@ scales:
       D: {front: 2}
     dataset_target: 40
     oversample: true
+  # v0.1（Jacky 2026-10-26 同意；docs/v01-plan.md 第 1.3、1.4 節）：groups = 候選張數（oversample: false，不再放大）。
+  # 候選數 = v0 正式角度比例 × 12.5（合計 500）；入選 = 通過品質關卡的圖（預估約 196，配額不會「滿」）。
+  # dataset_target = 預估通過數（copy_quota 名額 floor(0.10 × 196) = 19）。補圖輪數：pipeline.yaml 未列 = 0（不補圖）
+  v01_pilot:   # 試點 20 張（先小後大）：同 v01 比例 → 正面 8、3/4 朝左 5、3/4 朝右 2、低頭 3、側臉朝左 2
+    groups:
+      A: {front: 5, three-quarter left: 4, three-quarter right: 2}
+      B: {looking down: 3, profile: 2}
+      C: {front: 2, three-quarter left: 1}
+      D: {front: 1}
+    dataset_target: 8          # 20 × 196／500 ≈ 8（copy_quota 名額 0）
+    oversample: false
+  # 試點的三個待定點（Jacky 2026-10-26：試點用最保守的值）：groups = 候選數（oversample: false，只生成 20 張）；
+  # copy_quota 名額 0（dataset_target 8，姿勢照抄圖一律不入選）；補圖 0 輪（pipeline.yaml gate.max_refill_rounds）
+  # 正式 v01 的這三項尚未決定（早上由 Jacky 決定）；下面 v01 的值只是候選，不執行
+  v01:         # 正式 500 張候選
+    groups:
+      A: {front: 138, three-quarter left: 112, three-quarter right: 50}
+      B: {looking down: 63, profile: 37}
+      C: {front: 38, three-quarter left: 37}
+      D: {front: 25}
+    dataset_target: 196
+    oversample: false
 rounding_priority: [A, B, C, D]   # 舊格式 from_quotas 用
 
 ai:
