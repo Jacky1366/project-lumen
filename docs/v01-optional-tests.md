@@ -69,3 +69,22 @@ front_96：
 cut_distance 0.30、w_cohesion 0.3（本資料 0.3～0.7 結果相同）、min_cluster_size 5、admit_min 0.70、pair_offset 如上表。
 此組合在 v0_gate_pass 的結果：保留 27／54，「是」37.0%（全部 29.6%；同張數依 Ref1 排序 40.7%）。
 樣本小（v0_gate_pass「是」16 張；側臉–側臉配對 3、正面–正面 10），各數字變動大。
+
+## 2. 遮罩訓練 20 步冒煙
+
+`scripts/lumen/mask_smoke.py`（設定 `configs/mask_smoke.yaml`，執行器 `scripts/run_mask_smoke.ps1`）→
+`L:\LumenData\experiments\mask_smoke\20261026_run001\`。
+
+**結果：未訓練（2026-10-26 02:12 停止）**：訓練前 RAM 檢查（`training.preflight`：可用 RAM ≥ 20480 MiB）
+4 次都不足（可用 20090、20100、20103、20017 MiB；每次間隔 5 分鐘，最多重試 3 次）；VRAM 都通過（10729～10758 MiB ≥ 10500）。
+依規則停止，未修改門檻。佔用最多的程式：Chrome、Antigravity IDE、Claude（未關閉任何程式）。
+
+已完成的部分（prepare，qc 環境）：
+- v0 資料集 23 張（圖片＋標註）複製到 `dataset\`（v0 run 的 dataset\ 未修改）
+- InsightFace 106 點 landmark 遮罩 23 張（偵測不到臉 0 張）→ `masks\`；遮罩面積比例 0.132～0.310；疊圖 `overlay\`
+  （臉＝landmark 凸包；頭髮＝臉框上方的橢圓；長髮垂到肩膀以下的部分沒有涵蓋）
+- AI Toolkit 設定 `lora\train_config.yaml`：v0 訓練設定＋steps 20、`mask_path`、`mask_min_value` 0.3、`performance_log_every` 10
+
+判斷遮罩路徑有執行的方式（尚未實測）：AI Toolkit 計時報告出現 `get_mask_multiplier`（SDTrainer 只在
+`batch.mask_tensor is not None and self.sd.do_masked_loss` 時計時）、log 沒有遮罩讀取錯誤、步數完成、loss 有限。
+可用 RAM 足夠時執行 `powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\run_mask_smoke.ps1` 即可（不需重新 prepare）。

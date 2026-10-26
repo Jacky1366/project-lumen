@@ -1,0 +1,19 @@
+# 遮罩訓練的 20 步冒煙（可選部分的小測試；Jacky 2026-10-26；docs/v01-plan.md 第 2.2 節）
+# scripts\lumen\mask_smoke.py：確認 AI Toolkit 對 FLUX 3 Klein 的 mask_path 路徑能正常運作。不接進正式流程、不下載模型
+# 資料集：v0 資料集（20261021_v0full001\dataset，唯讀）複製到本實驗的 dataset\（AI Toolkit 的快取寫在複本裡）
+out_dir: L:\LumenData\experiments\mask_smoke\20261026_run001
+source_dataset: L:\LumenData\characters\luna\runs\20261021_v0full001\dataset
+
+# 訓練設定 = pipeline.yaml training.<base> ＋ overrides（只為冒煙縮短步數）
+base: v0
+overrides: {steps: 20, save_every: 20, max_step_saves_to_keep: 1}
+performance_log_every: 10        # AI Toolkit 計時報告；出現 get_mask_multiplier = 遮罩 loss 的程式路徑有執行
+mask_min_value: 0.3              # 遮罩黑色區域（臉＋頭髮以外）的 loss 最低權重（docs/v01-plan.md 第 2.2 節）
+
+# 遮罩（方式 A：InsightFace 106 點 landmark，本機已有，qc 環境 CPU）：
+#   臉 = 106 點的凸包；頭髮 = 以臉框為準的橢圓（中心往上 hair_center_up × 臉高，半軸 hair_axes × 臉寬／臉高）；
+#   兩者聯集後高斯羽化（feather × 臉寬）。長髮垂到肩膀以下的部分不一定涵蓋
+mask:
+  hair_center_up: 0.15
+  hair_axes: [0.95, 0.85]
+  feather: 0.06
