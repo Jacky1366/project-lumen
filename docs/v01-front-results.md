@@ -50,7 +50,7 @@ run：`L:\LumenData\experiments\v01_front\20261025_run001`（評分 `eval\scores
 2. **m5_angle 的方向保留**：Jacky 認為 m5_angle 的正面有抓到 Luna，問題是經過 FLUX 生成後顯老。
    下一版正面方案列為「m5_angle 參考圖＋解決 FLUX 老化」；新的判定規則之後依本次 CUR 的 old 比例基準來定。
 
-## 規則 14(d) 修改建議（草稿，由 Jacky 決定；CLAUDE.md 未修改）
+## 規則 14(d) 修改建議（Jacky 2026-10-26 接受；CLAUDE.md 等 v0.1 開始前一起改，目前未修改）
 
 現行：
 > d. 每一輪記錄估計年齡分布（整體與各角度的最小、最大、平均）；平均比參考臉估計年齡（Ref1 24）高 5 歲以上時，

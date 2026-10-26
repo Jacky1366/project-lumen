@@ -78,6 +78,10 @@
 | 長時間工作 | 一律以獨立程序（Start-Process）執行，Claude Code 只讀 log | 背景工作曾被記憶體保護結束 |
 | 服裝 | 指令明寫、符合場景、要有變化；不得遮臉或頭髮（帽、兜帽、墨鏡、口罩、高領、圍巾） | 防止 LoRA 學到服裝 |
 | 眼線 | 指令不要求移除眼線 | 移除後反而更老、更不像 |
+| 年齡與臉型的主要標準（2026-10-26） | Jacky 盲測為主：年齡看 old 比例、臉型看「是」比例；估計年齡與 landmark 臉型只記錄、作輔助；年齡下限 24 不變 | v01_front：參考圖 25～28 歲經 FLUX 生成後約 30 歲；下巴描述對臉型無影響；細節 `docs/v01-front-results.md` |
+| 規則 14(d) 修改（2026-10-26） | 接受草案（old 比例為主、估計年齡為輔、門檻先對照基準）；CLAUDE.md 等 v0.1 開始前一起改 | `docs/v01-front-results.md` |
+| 下一版正面方案（2026-10-26） | m5_angle 參考圖＋解決 FLUX 老化；判定規則依 v01_front CUR 的 old 比例基準來定 | Jacky：m5_angle 正面有抓到 Luna，問題是 FLUX 生成後顯老 |
+| v0.1 計畫（2026-10-26） | 必要：正面參考圖依 v01_front 判定、rank 32／alpha 32（其他 v0）、約 500 張候選＋現有品質關卡、先小後大；可選：分群選圖、遮罩訓練（BiRefNet 先不下載） | `docs/v01-plan.md` |
 
 ---
 
@@ -187,6 +191,8 @@
 | M6 | 原生 Windows 訓練是否可行（無 triton）；不行改 WSL2；本機或租雲端 |
 | 授權 | FLUX Kommunity License 4.a.(iv) biometric processing 未定義，ArcFace 用於虛構角色生成圖是否適用有解讀空間；Jacky 決定暫不寄信詢問 BFL。摘錄在 `docs/license-notes.md` |
 | 備份 | M2 後設定雲端備份：參考圖（已備份）、最終資料集、LoRA |
+| v0.1 開始前 | CLAUDE.md 規則 14(d) 依已接受的草案修改；v01_front 判定（盲測後 decide）決定正面題參考圖 |
+| 教訓（2026-10-26） | 定門檻前先看基準數字（v01_front 年齡門檻 ≤ 27，基準 CUR 為 32.7） |
 
 ---
 
@@ -245,14 +251,3 @@ nvidia-smi
 - 產出：LunaV1 LoRA（觸發詞＋場景 prompt 即可生成 Luna），連同資料集與報告備份到雲端。
 - 新角色：新增角色資料夾與設定檔即可，流水線不用改。
 
----
-
-## 12. 2026-10-26 新決定（Claude Code 依 Jacky 指示追加；細節見 docs/v01-front-results.md）
-
-- **年齡與臉型以 Jacky 的盲測為主要標準**：年齡看 old 比例、臉型看「是」比例；估計年齡與 landmark 臉型只記錄、作輔助。
-  年齡下限 24 維持不變。CLAUDE.md 未修改；規則 14(d) 修改建議草稿在 docs/v01-front-results.md，待 Jacky 決定。
-- **m5_angle 方向保留**：正面有抓到 Luna，問題是經 FLUX 生成後顯老。下一版正面方案 = m5_angle 參考圖＋解決 FLUX 老化；
-  新判定規則依 v01_front 的 CUR old 比例基準來定。
-- **v0.1 計畫改為必要／可選**（docs/v01-plan.md）：必要 = 正面題參考圖依 v01_front 判定（不通過則 Ref1＋Ref2）、
-  訓練 rank 32／alpha 32（其他 v0）、約 500 張候選＋現有品質關卡、先小後大；可選 = 分群選圖、遮罩訓練（BiRefNet 先不下載）。
-- 教訓：定門檻前先看基準數字（v01_front 年齡門檻 ≤ 27，基準 CUR 為 32.7）。
