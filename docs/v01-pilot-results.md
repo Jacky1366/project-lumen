@@ -41,3 +41,29 @@ groups = 候選數（只生成 20 張）、copy_quota 名額 0（dataset_target 
 | copy_quota 名額 | 0 | 姿勢照抄圖一律不入選（試點：3/4 的 7 張中 5 張因此淘汰） |
 | | floor(0.10 × dataset_target) | 目前 `scales.v01` 的 dataset_target 196 → 19 張（v0 同比例） |
 | | 其他比例 | `luna.yaml` 的 `copy_quota.max_ratio` |
+
+## 正式 v0.1（run `20261026_v01full001`，seed 20261030；2026-10-26，只到品質關卡＋盲測頁，未訓練）
+
+設定（Jacky 2026-10-26 核准，commit `5196db7`）：非正面入選目標 70（3/4 朝左 A 19＋C 6、3/4 朝右 15、低頭 15、側臉 15）＋oversample；
+正面 record_only 10 張（A 7、C 2、D 1；目標 0、不補圖）；copy_quota 10%、只給 3/4 朝右（名額 7）；補圖最多 2 輪；不套用皮膚修飾。
+
+- 階段 1 先單獨執行確認：136 項（非正面 126＋正面 record_only 10，正面全部標記 record_only）
+- 生成：第 0 輪 136 張 3306.6 秒、第 1 輪 36 張 982.2 秒、第 2 輪 21 張 649.9 秒（失敗 0；約 15.2 秒／張）；
+  品質關卡 295.1＋106.9＋83.4 秒
+- C 槽（含 C:\Stable Diffusion）無新圖
+
+**入選 61／目標 70**（候選 193；淘汰 129、pending 3）：
+
+| 組／角度 | 候選 | 入選／目標 | 入選平均估計年齡 | 對 Ref1 平均（全部候選） | 淘汰原因（一張可有多個） |
+|---|---|---|---|---|---|
+| A 3/4 朝左 | 45 | 19／19 | 29.8 | 0.838 | copy_quota 24、angle_mismatch 1、ref2_lean 1、low_similarity 1 |
+| A 3/4 朝右 | 28 | 9／15 | 30.0 | 0.819 | copy_quota 15、low_similarity 2、duplicate 2 |
+| B 低頭 | 26 | 15／15 | 29.3 | 0.684 | low_similarity 7、angle_mismatch 3、ref2_lean 1 |
+| B 側臉 | 73 | 12／15 | 27.8 | 0.592 | angle_mismatch 52、low_similarity 13、ref2_lean 5、scene_mismatch 2、age_below_min 2 |
+| C 3/4 朝左 | 11 | 6／6 | 28.5 | 0.768 | copy_quota 3、low_similarity 2、ref2_lean 1 |
+| 正面 record_only（A 7、C 2、D 1） | 10 | 0／0（pending 2） | — | 0.71～0.75 | ref2_lean 5、angle_mismatch 4 |
+| 合計 | 193 | **61／70** | 29.2（24～38） | | angle_mismatch 60、copy_quota 42、low_similarity 25、ref2_lean 13、scene_mismatch 2、duplicate 2、age_below_min 2 |
+
+- 補圖：第 1 輪缺額 3/4 朝左 4、3/4 朝右 7、側臉 8 → 36 張；第 2 輪 21 張；2 輪後仍缺 3/4 朝右 6、側臉 3（已達上限）
+- copy_quota：名額 7 全部用完（3/4 朝右）
+- 盲測頁：入選的非正面 61 張（`eval\blind\`）；伺服器 `blind.py serve --run 20261026_v01full001` → http://127.0.0.1:8766/index.html
