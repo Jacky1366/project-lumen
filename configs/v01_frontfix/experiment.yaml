@@ -1,0 +1,66 @@
+# v01_frontfix：正面修正實驗（Jacky 2026-10-26）。Qwen 只負責正面：修正 m5_angle 的 Qwen 正面圖後直接進資料集（方式 A 重新採用）；
+# 本實驗只回答「修正後的圖是否夠好」。修正後的圖只進資料集，不得當參考圖（規則 14a）；相似度一律對 Ref1（規則 14b）
+# scripts\lumen\v01_frontfix.py；Qwen 編輯由 scripts\run_v01_frontfix.ps1 以獨立程序執行（RAM 峰值約 30.7 GB，開跑前其他程式全關；
+# 不可與 v0.1 正式 500 張同時執行）
+experiment_root: L:\LumenData\experiments\v01_frontfix
+run: 20261026_run001
+character: luna
+
+# 輸入：m5_angle 盲測 Jacky 標「是」的 5 張（從 m5_angle run 複製到本實驗的 input\，原檔不動；prepare 比對 SHA-256）
+source_run: L:\LumenData\experiments\m5_angle\20261024_run001
+inputs: [front_cu_s1, front_cu_s5, front_cu_s6, front_ms_s3, front_ms_s6]
+
+# 處理（4 種 × 5 張 = 20 張）
+#   O：原圖；W：幾何變形；Y：Qwen-Image-Edit 年輕化（不掛 Multiple-Angles LoRA）；WY：先 W 再 Y
+treatments: [O, W, Y, WY]
+
+# W：InsightFace 106 點 landmark，只把下巴與兩頰下半部往臉中線收（臉部輪廓），五官、頭髮、背景不動
+#   臉中線 x = 鼻樑點（72、73、74、80）的平均。輪廓點 x′ = 中線 + (x − 中線) × (1 − amount × w)，
+#   w 依高度從 0（ramp_start：眼睛高度 + ramp_start × (下巴 − 眼睛)）線性升到 1（ramp_full）
+#   位移以薄板樣條內插到整張圖；五官點（眼、眉、鼻、嘴）與臉外圍一圈（輪廓往外 outer_ring 倍）固定不動
+#   amount：先用 preview_input 做 preview_amounts 三種預覽，Jacky 選定後填入 amount（之後才批次）
+warp:
+  contour_left: [1, 9, 10, 11, 12, 13, 14, 15, 16, 2, 3, 4, 5, 6, 7, 8]
+  contour_right: [17, 25, 26, 27, 28, 29, 30, 31, 32, 18, 19, 20, 21, 22, 23, 24]
+  chin: 0
+  midline: [72, 73, 74, 80]
+  ramp_start: 0.35
+  ramp_full: 0.62
+  outer_ring: 1.35
+  falloff_ring: 1.08          # 位移只在輪廓往外 1.08 倍以內，再向外羽化（falloff_feather × 臉寬）到 0：頭髮、背景不動
+  falloff_feather: 0.06
+  grid_step: 4               # 位移場先在 1/4 解析度計算再放大（平滑；速度）
+  preview_input: front_cu_s6
+  preview_amounts: [0.03, 0.04, 0.06]
+  amount: null               # Jacky 選定後填入（2026-10-26 待定）
+
+# Y：Qwen-Image-Edit-2511（m5_angle 同一組模型與取樣：int8_convrot、Lightning 8 步 1.0、shift 3.1、CFGNorm 1、euler／simple、cfg 1、
+#   index_timestep_zero、負面空字串），不掛 Multiple-Angles LoRA。seed 每張固定（同一張的 Y 與 WY 用同一個 seed）
+young:
+  prompt: "make her look a few years younger, keep the same person, same face shape, pose, hair, makeup, clothing and background"
+  seed: 20261028
+  loras:
+    - {name: qwen\Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors, strength: 1.0}
+  timeout_seconds: 1800
+  preflight: {min_free_vram_mib: 9500, min_free_ram_mib: 18432}
+  preflight_retry: {wait_seconds: 300, retries: 3}
+
+# 每張記錄：對 Ref1 相似度、估計年齡（只記錄）、landmark 臉寬／臉長（cheek_w_over_len）、下巴角度（chin_angle_6_10）、模糊度
+scoring: {width_metric: cheek_w_over_len, chin_metric: chin_angle_6_10}
+
+# 盲測：20 張打亂、隱藏條件，只看臉部裁切並與 Ref1 對照；多一個「too young」選項
+blind: {port: 8774, shuffle_seed: 20261029}
+
+# 判定規則（Jacky 2026-10-26；開跑前寫入並 commit，跑完不改；v01_frontfix.py decide 只套用）
+#   「是」比例 = 是／5；old 比例 = 備註 old（同 v0_review.py：old、a bit old）／5
+decision:
+  status: fixed
+  decided: "2026-10-26"
+  baseline: O
+  candidates: [W, Y, WY]
+  # 某個處理「有效」＝ 三項都成立：
+  yes_rate_not_below_baseline: true   # 「是」比例 ≥ O 的「是」比例
+  old_rate_below_baseline: true       # old 比例 < O 的 old 比例（嚴格小於）
+  min_sim_ref1_mean: 0.70             # 對 Ref1 相似度平均 ≥ 0.70（偵測得到臉的圖）
+  # 有效處理中「是」最高者為建議處理；平手時選 old 較低者（仍平手：依 candidates 順序，Claude 補充）
+  # 年齡下限 24 照舊：Jacky 標「too young」的圖一律不採用（逐張；不影響處理的判定）
