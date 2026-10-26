@@ -8,6 +8,7 @@
     score     （qc）20 張（O、W、Y、WY）：對 Ref1 相似度、估計年齡、臉寬／臉長、下巴角度、模糊度 → eval\\scores.json
     blind-build  20 張臉部裁切打亂、隱藏條件，只放 Ref1；每張多一個「too young」勾選 → eval\\blind\\
     blind-serve  本機伺服器（blind.port）
+    decide    盲測後套用 decision（事先定好，跑完不改）＋比較表（依處理、依原圖；備註與 old、紋路的對照）→ eval\\decision.json
 由 scripts\\run_v01_frontfix.ps1 以獨立程序執行 warp → preflight → ComfyUI → generate → score → blind-build → C 槽檢查
 
 用法（qc 環境）：
@@ -384,15 +385,89 @@ def do_blind_serve(cfg, rd, args):
     m1b.serve({"blind": {"server_port": cfg["blind"]["port"]}}, rd, open_browser=False, folder=rd / "eval" / "blind")
 
 
+LINE_WORDS = ("line", "wrinkle", "crease", "fold", "紋", "皺")   # 備註中提到紋路的字（大小寫不分）
+
+
+def do_decide(cfg, rd, args):
+    """盲測後：套用 decision（事先定好，跑完不改）＋比較表（依處理、依原圖）→ eval\\decision.json。"""
+    import statistics as st
+    import v0_review as vr
+    dec = cfg["decision"]
+    sc = read_json(rd / "eval" / "scores.json", None)
+    key = read_json(rd / "eval" / "blind_key.json", None)
+    res = read_json(rd / "eval" / "blind" / "results.json", None)
+    if not sc or not key or not res:
+        sys.exit("缺少 scores.json、blind_key.json 或 blind\\results.json")
+    rows = []
+    for bid, k in key["key"].items():
+        got = res["results"].get(bid) or {}
+        if k["face_detected"] and got.get("label") not in ("yes", "no", "unsure"):
+            sys.exit(f"{k['image_id']} 沒有標記")
+        note = got.get("note") or ""
+        s = sc["images"][k["image_id"]]
+        rows.append({"image_id": k["image_id"], "treatment": k["treatment"], "input": k["input"], "label": got.get("label"),
+                     "note": note, "old": vr.note_set(note)["old"], "too_young": bool(got.get("too_young")),
+                     "lines_note": any(w in note.lower() for w in LINE_WORDS),
+                     **{x: s[x] for x in ("sim_ref1", "est_age", "blur", "width", "chin")}})
+
+    def tab(rs):
+        n = len(rs)
+        out = {"n": n, **{k: sum(r["label"] == k for r in rs) for k in ("yes", "no", "unsure")},
+               "old": sum(r["old"] for r in rs), "too_young": sum(r["too_young"] for r in rs),
+               "lines_note": sum(r["lines_note"] for r in rs)}
+        for k in ("yes", "no", "unsure", "old", "too_young"):
+            out[f"{k}_rate"] = round(out[k] / n, 4) if n else None
+        for k in ("sim_ref1", "est_age", "blur", "width", "chin"):
+            v = [r[k] for r in rs if r[k] is not None]
+            out[f"{k}_mean"] = round(st.mean(v), 4) if v else None
+        return out
+    by_tr = {t: tab([r for r in rows if r["treatment"] == t]) for t in cfg["treatments"]}
+    by_in = {i: tab([r for r in rows if r["input"] == i]) for i in cfg["inputs"]}
+    by_in_tr = {i: {t: next(({"label": r["label"], "old": r["old"], "too_young": r["too_young"], "note": r["note"],
+                              "sim_ref1": r["sim_ref1"], "est_age": r["est_age"]} for r in rows
+                             if r["input"] == i and r["treatment"] == t), None) for t in cfg["treatments"]}
+                for i in cfg["inputs"]}
+    base = by_tr[dec["baseline"]]
+    checks = {}
+    for t in dec["candidates"]:
+        x = by_tr[t]
+        c = {"yes_rate_not_below_baseline": {"value": x["yes_rate"], "baseline": base["yes_rate"],
+                                             "ok": x["yes_rate"] >= base["yes_rate"]},
+             "old_rate_below_baseline": {"value": x["old_rate"], "baseline": base["old_rate"],
+                                         "ok": x["old_rate"] < base["old_rate"]},
+             "min_sim_ref1_mean": {"value": x["sim_ref1_mean"], "min": dec["min_sim_ref1_mean"],
+                                   "ok": x["sim_ref1_mean"] is not None and x["sim_ref1_mean"] >= dec["min_sim_ref1_mean"]}}
+        checks[t] = {"checks": c, "effective": all(v["ok"] for v in c.values())}
+    eff = [t for t in dec["candidates"] if checks[t]["effective"]]
+    if eff:
+        rec = sorted(eff, key=lambda t: (-by_tr[t]["yes_rate"], by_tr[t]["old_rate"], dec["candidates"].index(t)))[0]
+        why = f"有效處理 {eff}；「是」最高（平手看 old 較低）→ {rec}"
+    else:
+        rec, why = None, "沒有有效的處理"
+    out = {"decided_at": now_iso(), "rules": dec, "by_treatment": by_tr, "by_input": by_in, "by_input_treatment": by_in_tr,
+           "checks": checks, "effective": eff, "recommended": rec, "reason": why,
+           "too_young_images": [r["image_id"] for r in rows if r["too_young"]],
+           "notes": sorted(({"image_id": r["image_id"], "label": r["label"], "note": r["note"], "old": r["old"],
+                             "lines_note": r["lines_note"]} for r in rows if r["note"]), key=lambda x: x["image_id"])}
+    write_json(rd / "eval" / "decision.json", out)
+    print(json.dumps({k: out[k] for k in ("checks", "effective", "recommended", "reason", "too_young_images", "notes")},
+                     ensure_ascii=False, indent=1))
+    for name, tb in (("處理", by_tr), ("原圖", by_in)):
+        for k, v in tb.items():
+            print(name, k, {x: v[x] for x in ("yes_rate", "no_rate", "unsure_rate", "old_rate", "too_young_rate",
+                                             "sim_ref1_mean", "est_age_mean")})
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["prepare", "preview", "warp", "preflight", "generate", "score", "blind-build",
-                                     "blind-serve"])
+                                     "blind-serve", "decide"])
     args = ap.parse_args()
     cfg = load_cfg()
     rd = run_dir(cfg)
     {"prepare": do_prepare, "preview": do_preview, "warp": do_warp, "preflight": do_preflight, "generate": do_generate,
-     "score": do_score, "blind-build": do_blind_build, "blind-serve": do_blind_serve}[args.mode](cfg, rd, args)
+     "score": do_score, "blind-build": do_blind_build, "blind-serve": do_blind_serve,
+     "decide": do_decide}[args.mode](cfg, rd, args)
 
 
 if __name__ == "__main__":
