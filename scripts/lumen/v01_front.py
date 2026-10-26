@@ -541,10 +541,64 @@ def do_decide(cfg, rd, args):
     print(json.dumps(out, ensure_ascii=False, indent=1))
 
 
+def do_blind_tables(cfg, rd, args):
+    """判定後的比較表（Jacky 2026-10-26；只記錄，不影響判定）→ eval\\blind_tables.json。
+    備註分類同 v0_review.py（old、same、ref2）。"""
+    import numpy as np
+    import v0_review as vr
+    scores = read_json(rd / "eval" / "scores.json", None)
+    blind = read_json(rd / "eval" / "blind_summary.json", None)
+    if not scores or not blind or blind["unlabeled"]:
+        sys.exit("缺少 scores.json／blind_summary.json，或盲測未標完")
+    wm, cm = cfg["scoring"]["shape_width_metric"], cfg["scoring"]["shape_chin_metric"]
+    rows = []
+    for iid, s in scores["images"].items():
+        b = blind["images"][iid]
+        rows.append({"image_id": iid, "condition": s["condition"], "front_ref": s["front_ref"], "label": b["label"],
+                     **vr.note_set(b["note"]), "age": s["est_age"], "sim_ref1": s["sim_ref1"],
+                     "width": (s.get("shape") or {}).get(wm), "chin": (s.get("shape") or {}).get(cm)})
+
+    def tab(rs):
+        n = len(rs)
+        f = lambda k: sum(r["label"] == k for r in rs)  # noqa: E731
+        out = {"n": n, "yes": f("yes"), "no": f("no"), "unsure": f("unsure"),
+               "same": sum(r["same"] for r in rs), "old": sum(r["old"] for r in rs), "ref2": sum(r["ref2"] for r in rs)}
+        for k in ("yes", "no", "unsure", "same", "old", "ref2"):
+            out[f"{k}_rate"] = round(out[k] / n, 4) if n else None
+        ages = [r["age"] for r in rs]
+        out["age_mean"] = round(st.mean(ages), 1) if ages else None
+        for grp, sel in (("old", [r for r in rs if r["old"]]), ("not_old", [r for r in rs if not r["old"]])):
+            out[f"age_mean_{grp}"] = round(st.mean(r["age"] for r in sel), 1) if sel else None
+        for grp, sel in (("yes", [r for r in rs if r["label"] == "yes"]), ("not_yes", [r for r in rs if r["label"] != "yes"])):
+            out[f"width_mean_{grp}"] = mean(r["width"] for r in sel)
+            out[f"chin_mean_{grp}"] = mean(r["chin"] for r in sel)
+        out["width_mean"], out["chin_mean"] = mean(r["width"] for r in rs), mean(r["chin"] for r in rs)
+        return out
+
+    def corr(x, y):
+        x, y = np.array(x, float), np.array(y, float)
+        return round(float(np.corrcoef(x, y)[0, 1]), 3) if len(x) > 2 and x.std() and y.std() else None
+    conds = list(cfg["conditions"])
+    out = {"made_at": now_iso(), "note_sets": {"old": sorted(vr.OLD), "same": sorted(vr.SAME), "ref2": sorted(vr.REF2)},
+           "by_condition": {c: tab([r for r in rows if r["condition"] == c]) for c in conds},
+           "by_front_ref": {f: tab([r for r in rows if r["front_ref"] == f]) for f in cfg["references"]["front_refs"]},
+           "by_condition_front_ref": {c: {f: tab([r for r in rows if r["condition"] == c and r["front_ref"] == f])
+                                          for f in cfg["references"]["front_refs"]} for c in ("RA", "RAJ")},
+           # 全部 48 張的相關（點二列）：估計年齡 vs old 備註；臉寬／臉長、下巴角度 vs 盲測「是」
+           "corr_all": {"age_vs_old": corr([r["age"] for r in rows], [r["old"] for r in rows]),
+                        "width_vs_yes": corr([r["width"] for r in rows], [r["label"] == "yes" for r in rows]),
+                        "chin_vs_yes": corr([r["chin"] for r in rows], [r["label"] == "yes" for r in rows]),
+                        "sim_ref1_vs_yes": corr([r["sim_ref1"] for r in rows], [r["label"] == "yes" for r in rows])},
+           "images": sorted(rows, key=lambda r: r["image_id"])}
+    write_json(rd / "eval" / "blind_tables.json", out)
+    print(json.dumps({k: out[k] for k in ("by_condition", "by_front_ref", "by_condition_front_ref", "corr_all")},
+                     ensure_ascii=False, indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["preflight", "prepare", "upsample", "dry-run", "score", "check-smoke", "compare",
-                                     "blind-build", "blind-serve", "blind-merge", "decide"])
+                                     "blind-build", "blind-serve", "blind-merge", "decide", "blind-tables"])
     ap.add_argument("--run", help="預設為設定檔的 run")
     ap.add_argument("--config", default=DEFAULT_CONFIG)
     ap.add_argument("--scale", default="smoke")
@@ -554,7 +608,8 @@ def main():
     rd = run_dir(cfg, args.run or cfg["run"])
     {"preflight": do_preflight, "prepare": do_prepare, "upsample": do_upsample, "dry-run": do_dry_run,
      "score": do_score, "check-smoke": do_check_smoke, "compare": do_compare, "blind-build": do_blind_build,
-     "blind-serve": do_blind_serve, "blind-merge": do_blind_merge, "decide": do_decide}[args.mode](cfg, rd, args)
+     "blind-serve": do_blind_serve, "blind-merge": do_blind_merge, "decide": do_decide,
+     "blind-tables": do_blind_tables}[args.mode](cfg, rd, args)
 
 
 if __name__ == "__main__":
