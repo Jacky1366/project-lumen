@@ -1,0 +1,39 @@
+# 嘴角外側摺痕（cheek_crease）預覽（Jacky 2026-10-31）：v01_skinfix run001 的盲測頁上，嘴角兩側往臉頰外側延伸的弧形摺痕
+# （笑時臉頰鼓起擠出、像括號框住嘴巴）沒有被修飾到 → 新增區域，允許各區域不同強度；整張對 Ref1 相似度下降仍須 ≤ 0.02。
+# scripts\lumen\skin_retouch.py crease-preview --config 本檔（qc 環境，CPU）；不使用生成模型，原圖不動
+out_dir: L:\LumenData\experiments\skin_retouch\20261031_preview_crease
+# 並排圖：front_cu_s6 與摺痕最明顯的 front_ms_s3（Claude 目視挑選）的原圖
+panel_inputs:
+  cu_s6: L:\LumenData\experiments\v01_skinfix\20261031_run001\input\front_cu_s6.png
+  ms_s3: L:\LumenData\experiments\v01_skinfix\20261031_run001\input\front_ms_s3.png
+# 相似度下降表：run001 的 18 張修飾前輸入（6 張 × O／W4／W6），供判斷各強度是否 ≤ 0.02
+number_dir: L:\LumenData\experiments\v01_skinfix\20261031_run001
+number_inputs: [front_cu_s1, front_cu_s5, front_cu_s6, front_ms_s3, front_ms_s6, front_ms_s8]
+number_tags: {O: input, W4: W4, W6: W6}
+
+# 強度：其他三區一律 mid_a；cheek_crease 依強度另設（mid_a、中、強）。run001 = 不含 cheek_crease 的 mid_a（對照）
+strengths:
+  run001:        {alpha: 0.55, smooth_sigma: 0.039, without: [cheek_crease]}
+  crease_mid_a:  {alpha: 0.55, smooth_sigma: 0.039, regions: {cheek_crease: {alpha: 0.55, smooth_sigma: 0.039}}}
+  crease_medium: {alpha: 0.55, smooth_sigma: 0.039, regions: {cheek_crease: {alpha: 0.70, smooth_sigma: 0.045}}}
+  crease_strong: {alpha: 0.55, smooth_sigma: 0.039, regions: {cheek_crease: {alpha: 0.95, smooth_sigma: 0.055}}}
+split_sigma: 0.012
+
+# 區域（106 點 landmark；長度單位 = 臉寬）。前三區同 preview.yaml
+regions:
+  nasolabial: {ala: [77, 83], corner: [52, 61], width: 0.075, outward: 0.02}
+  marionette: {corner: [52, 61], down: 0.16, width: 0.07, outward: 0.01}
+  smile:      {corner: [52, 61], outward: 0.09, radius: [0.06, 0.08]}
+  # 新：嘴角外側摺痕。嘴角 → 往外、往上到臉頰的折線，path 每點 = [往外, 往下]（負 = 往上）；寬 width
+  #   protect_margin：只用於這一區的保護區安全距離（其他區 0.012 會把嘴角外側整塊扣掉，正是摺痕所在）；嘴唇本身仍為 0
+  cheek_crease: {corner: [52, 61], path: [[0.025, 0.03], [0.06, -0.02], [0.10, -0.08], [0.13, -0.13]], width: 0.055,
+                 protect_margin: 0.004}
+protect:
+  eyes_brows: [33, 52]
+  eyes_brows_r: [87, 106]
+  nose: [72, 87]
+  lips: [52, 72]
+  contour_inset: 0.03
+  protect_margin: 0.012
+feather: 0.025
+identity_guard_max_drop: 0.02
