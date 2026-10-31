@@ -4,7 +4,8 @@
             eval\\blind\\img\\；頁面只放 Ref1。對照表 eval\\blind_key.json 在伺服器提供的資料夾之外
             （淘汰圖也放進來：門檻校正需要兩邊的人工判斷）
     serve ：本機伺服器（127.0.0.1），標記自動儲存到 eval\\blind\\results.json
-    merge ：→ eval\\blind_summary.json：入選圖的「是」比例（主要）、各狀態、各角度、各淘汰原因
+    merge ：→ eval\\blind_summary.json：入選圖的「是」比例（主要）、各狀態、各角度、各淘汰原因；
+            各組另列 old（備註含 old，common.note_flags）、紋路、same、too young 比例與平均估計年齡；入選但判「不是」的圖
 
 用法：
     C:\\Lumen\\envs\\qc\\Scripts\\python.exe -X utf8 scripts\\lumen\\blind.py build --run 20261021_pilot001
@@ -17,7 +18,8 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import SCRIPTS_DIR, add_common_args, load, now_iso, read_json, ref_path, run_dir, run_seed, write_json  # noqa: E402
+from common import (SCRIPTS_DIR, add_common_args, load, note_flags, now_iso, read_json, ref_path, run_dir,  # noqa: E402
+                    run_seed, write_json)
 
 sys.path.insert(0, str(SCRIPTS_DIR))
 import m1_blind_page as m1b  # noqa: E402
@@ -66,9 +68,18 @@ def build(char, pipe, rd, args):
 def rate(rows):
     labels = Counter(r["label"] for r in rows)
     n = len(rows)
-    return {"n": n, "yes": labels["yes"], "unsure": labels["unsure"], "no": labels["no"],
-            "unlabeled": n - labels["yes"] - labels["unsure"] - labels["no"],
-            "yes_rate": round(labels["yes"] / n, 4) if n else None}
+    out = {"n": n, "yes": labels["yes"], "unsure": labels["unsure"], "no": labels["no"],
+           "unlabeled": n - labels["yes"] - labels["unsure"] - labels["no"],
+           "yes_rate": round(labels["yes"] / n, 4) if n else None}
+    # 備註（common.note_flags：含 old 即算 old，2026-10-31 起）與 too young（頁面沒有此勾選時為 0）
+    for k in ("no", "unsure"):
+        out[f"{k}_rate"] = round(labels[k] / n, 4) if n else None
+    for k in ("old", "lines", "same", "too_young"):
+        out[k] = sum(r[k] for r in rows)
+        out[f"{k}_rate"] = round(out[k] / n, 4) if n else None
+    ages = [r["age"] for r in rows if r.get("age") is not None]
+    out["age_mean"] = round(sum(ages) / len(ages), 1) if ages else None
+    return out
 
 
 def merge(char, pipe, rd, args):
@@ -76,20 +87,28 @@ def merge(char, pipe, rd, args):
     res = read_json(rd / "eval" / "blind" / "results.json", None)
     if not key or not res:
         sys.exit("缺少 blind_key.json 或 results.json")
+    store = read_json(rd / "eval" / "gate_scores.json", {})
     rows = []
     for bid, k in key["key"].items():
         got = res["results"].get(bid) or {}
-        rows.append({**k, "blind_id": bid, "label": got.get("label"), "note": got.get("note", "")})
+        face = (store.get(k["image_id"]) or {}).get("face") or {}
+        rows.append({**k, "blind_id": bid, "label": got.get("label"), "note": got.get("note", ""),
+                     **note_flags(got.get("note")), "too_young": bool(got.get("too_young")), "age": face.get("age")})
     sel = [r for r in rows if r["status"] == "selected"]
-    out = {"merged_at": now_iso(), "selected": rate(sel), "all": rate(rows),
+    out = {"merged_at": now_iso(), "note_rule": "old = 備註含 old（common.note_flags，2026-10-31 起）",
+           "too_young_on_page": any("too_young" in (v or {}) for v in res["results"].values()),
+           "selected": rate(sel), "all": rate(rows),
            "by_status": {s: rate([r for r in rows if r["status"] == s]) for s in ("selected", "pending", "rejected")},
            "selected_by_angle": {a: rate([r for r in sel if r["angle"] == a]) for a in sorted({r["angle"] for r in sel})},
            "by_reason": {x: rate([r for r in rows if x in r["reasons"]])
                          for x in sorted({x for r in rows for x in r["reasons"]})},
-           "images": {r["image_id"]: {k: r[k] for k in ("blind_id", "label", "note", "status", "angle", "similarity")}
+           "selected_no": sorted(r["image_id"] for r in sel if r["label"] == "no"),
+           "images": {r["image_id"]: {k: r[k] for k in ("blind_id", "label", "note", "old", "lines", "same", "too_young",
+                                                         "status", "angle", "similarity", "age")}
                       for r in rows}}
     write_json(rd / "eval" / "blind_summary.json", out)
-    print(json.dumps({k: out[k] for k in ("selected", "all", "by_status", "selected_by_angle", "by_reason")},
+    print(json.dumps({k: out[k] for k in ("too_young_on_page", "selected", "all", "by_status", "selected_by_angle",
+                                          "by_reason", "selected_no")},
                      ensure_ascii=False, indent=1))
 
 

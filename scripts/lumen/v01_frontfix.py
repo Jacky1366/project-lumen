@@ -23,7 +23,8 @@ import numpy as np
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import APP_DIR, SCRIPTS_DIR, images_on_c_drive, load, now_iso, read_json, sha256, write_json  # noqa: E402
+from common import (APP_DIR, SCRIPTS_DIR, images_on_c_drive, load, note_flags, now_iso, read_json, sha256,  # noqa: E402
+                    write_json)
 
 sys.path.insert(0, str(SCRIPTS_DIR))
 CONFIG = APP_DIR / "configs" / "v01_frontfix" / "experiment.yaml"
@@ -393,6 +394,10 @@ def do_decide(cfg, rd, args):
     import statistics as st
     import v0_review as vr
     dec = cfg["decision"]
+    # old：decision.old_match = contains → 備註含 old（common.note_flags，2026-10-31 起的盲測）；
+    #   未設定 = 完全等於 old／a bit old（v0_review.note_set；已完成的判定照原規則保留）
+    old_of = ((lambda n: note_flags(n)["old"]) if dec.get("old_match") == "contains"
+              else (lambda n: vr.note_set(n)["old"]))
     sc = read_json(rd / "eval" / "scores.json", None)
     key = read_json(rd / "eval" / "blind_key.json", None)
     res = read_json(rd / "eval" / "blind" / "results.json", None)
@@ -406,7 +411,7 @@ def do_decide(cfg, rd, args):
         note = got.get("note") or ""
         s = sc["images"][k["image_id"]]
         rows.append({"image_id": k["image_id"], "treatment": k["treatment"], "input": k["input"], "label": got.get("label"),
-                     "note": note, "old": vr.note_set(note)["old"], "too_young": bool(got.get("too_young")),
+                     "note": note, "old": old_of(note), "too_young": bool(got.get("too_young")),
                      "lines_note": any(w in note.lower() for w in LINE_WORDS),
                      **{x: s[x] for x in ("sim_ref1", "est_age", "blur", "width", "chin")}})
 

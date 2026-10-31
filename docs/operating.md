@@ -93,6 +93,21 @@ powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\run_pipeline.ps1 -
   補齊 token 的平均 cos 不得比文字 token 低超過 0.02
 - 階段 7 的 `decision`：`continue`（建議補資料再訓練；M2 不執行）／`stop_target_met`／`stop_max_iterations`
 
+### 盲測（`blind.py serve` → `merge` → `eval\blind_summary.json`）
+
+- 標記：是／不確定／不是（只看臉部裁切，與 Ref1 比）；備註自由填寫；有些頁面有 too young 勾選（沒有時記為 0，`too_young_on_page: false`）
+- 備註統計（`scripts\lumen\common.py` 的 `note_flags`，大小寫不分）：
+  - **old**：備註中**包含**「old」即算（例如「old」、「a bit old」、「old 紋路」）。Jacky 2026-10-31 起適用於之後所有盲測。
+    注意：是字串包含，「bold」、「golden」這類字也會被算進去
+  - **紋路**：包含 line、wrinkle、crease、fold、紋、皺
+  - **same**：完全等於 same（或 sane）
+- 已完成的判定照當時規則（old 須完全等於 old／a bit old）保留，不重新計算：v0 整理（`blind_cleanup.py`，20261021_v0full001）、
+  v01_front、v01_frontfix、v01_skinfix run001／run002。實驗腳本的 decide（`v01_frontfix.py`、`v01_skinfix.py`）
+  只有在設定檔 `decision.old_match: contains` 時才用新規則；新實驗的設定檔要寫上這一行
+- `merge` 各組（全部、各狀態、各角度、各淘汰原因）列出：是／不是／不確定、old、紋路、same、too young 的張數與比例、平均估計年齡；
+  `selected_no` = 入選但判「不是」的圖
+- 盲測後的資料集整理：`blind_cleanup.py`（預設只列出，`--apply` 才移動；入選圖判「不是」或 old → 移到 `rejected\`，不刪除）
+
 ## 5. 出錯怎麼辦
 
 1. 看 `logs\pipeline_*.out.log` 最後幾行：會寫出哪個階段、結束代碼，以及該階段 log 的最後幾行

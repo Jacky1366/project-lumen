@@ -2,6 +2,7 @@
 
 依 eval\\blind_summary.json（blind.py merge）：
 - 入選圖判為「不是」→ 移出，原因 blind_no（備註 old 另加 blind_old）；只有備註 old → blind_old
+  （old：2026-10-31 起備註含 old 即算，common.note_flags）
 - --remove-unsure-angles 列出的角度：入選圖判為「不確定」→ 移出，原因 blind_unsure_<角度>
 - --fill：指定的 pending 圖遞補入選（必須是 pending、判為「是」、沒有 old 備註，否則停止）；
   標註用階段 4 的同一套模板（s4_caption.caption_for）
@@ -21,15 +22,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from captions import check_caption  # noqa: E402
-from common import (add_common_args, load, now_iso, read_json, read_manifest, run_dir, templates,  # noqa: E402
-                    write_json, write_manifest)
+from common import (add_common_args, load, note_flags, now_iso, read_json, read_manifest, run_dir,  # noqa: E402
+                    templates, write_json, write_manifest)
 from s4_caption import caption_for  # noqa: E402
 
-OLD = {"old", "a bit old"}
-
-
 def is_old(note):
-    return (note or "").strip().lower() in OLD
+    """2026-10-31 起：備註含 old 即算 old（common.note_flags）。v0（20261021_v0full001）依當時規則（完全等於 old／a bit old）
+    已整理完畢，dataset_cleanup.json 已存在，本程式不會重算。"""
+    return note_flags(note)["old"]
 
 
 def move(src, dst):
