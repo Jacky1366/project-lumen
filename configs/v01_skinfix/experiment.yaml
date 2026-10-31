@@ -1,0 +1,66 @@
+# v01_skinfix：正面皮膚修飾測試（Jacky 2026-10-31；docs/skin-retouch-plan.md 驗證第 1 步，取代原規劃的 6 處理 × 5 張）。
+# 不使用生成模型（變形＋頻率分離，CPU）；原圖不動。修飾後的圖只進資料集，不得當參考圖（規則 14a）；相似度一律對 Ref1（規則 14b）
+# scripts\lumen\v01_skinfix.py
+experiment_root: L:\LumenData\experiments\v01_skinfix
+run: 20261031_run001
+character: luna
+
+# 輸入：m5_angle 盲測 Jacky 標「是」的 6 張（從 m5_angle run 複製到本實驗的 input\，原檔不動；prepare 比對 SHA-256）
+source_run: L:\LumenData\experiments\m5_angle\20261024_run001
+inputs: [front_cu_s1, front_cu_s5, front_cu_s6, front_ms_s3, front_ms_s6, front_ms_s8]
+
+# 處理（4 種 × 6 張 = 24 張）
+#   O：原圖；S：只修飾；W4S：變形 4% → 修飾；W6S：變形 6% → 修飾
+#   W 單獨變形已在 v01_frontfix 測過，不重測
+treatments: [O, S, W4S, W6S]
+
+# 變形：沿用 v01_frontfix 的方法與參數（configs/v01_frontfix/experiment.yaml 的 warp），只換 amount
+warp:
+  method_from: configs/v01_frontfix/experiment.yaml
+  amounts: {W4S: 0.04, W6S: 0.06}
+
+# 皮膚修飾：Jacky 2026-10-31 選定 mid_a（configs/skin_retouch/preview_mid.yaml）；區域、保護區、羽化同 preview.yaml
+retouch:
+  strength: {alpha: 0.55, smooth_sigma: 0.039}
+  split_sigma: 0.012
+  regions:
+    nasolabial: {ala: [77, 83], corner: [52, 61], width: 0.075, outward: 0.02}
+    marionette: {corner: [52, 61], down: 0.16, width: 0.07, outward: 0.01}
+    smile:      {corner: [52, 61], outward: 0.09, radius: [0.06, 0.08]}
+  protect:
+    eyes_brows: [33, 52]
+    eyes_brows_r: [87, 106]
+    nose: [72, 87]
+    lips: [52, 72]
+    contour_inset: 0.03
+    protect_margin: 0.012
+  feather: 0.025
+  # 身份保護（Jacky 2026-10-31）：修飾後對 Ref1 相似度比「修飾前的輸入」下降超過 0.02 → 退回修飾前的輸入
+  #   S 退回 O；W4S 退回 W4（變形後、未修飾）；W6S 退回 W6
+  #   退回的圖仍留在原處理組計算（正式流程就是這樣運作）；盲測頁不標示退回
+  #   回報列出每組退回張數、哪幾張、退回前的相似度下降值（eval\scores.json 的 retouch_reverted、sim_drop）
+  identity_guard_max_drop: 0.02
+
+# 每張記錄：對 Ref1 相似度、估計年齡（只記錄）、landmark 臉寬／臉長（cheek_w_over_len）、下巴角度（chin_angle_6_10）、模糊度
+scoring: {width_metric: cheek_w_over_len, chin_metric: chin_angle_6_10}
+
+# 盲測：24 張打亂、隱藏條件，只看臉部裁切並與 Ref1 對照；「too young」勾選；備註欄提示可寫「紋路」
+blind: {port: 8775, shuffle_seed: 20261031, note_placeholder: "備註（可選；例：old、紋路）"}
+
+# 判定規則（Jacky 2026-10-31；開跑前寫入並 commit，跑完不改；v01_skinfix.py decide 只套用）
+#   比例的分母 = 該處理的張數（6）；old = 備註 old（同 v0_review.py：old、a bit old）；「不是」= 盲測標「不是」
+decision:
+  status: fixed
+  decided: "2026-10-31"
+  baseline: O
+  candidates: [S, W4S, W6S]     # 也是最後平手時的順序（較簡單的處理優先：S → W4S → W6S）
+  # 主要指標是 old。某個處理「有效」＝ 三項都成立：
+  old_rate_below_baseline: true       # old 比例 < O 的 old 比例（嚴格小於）
+  no_rate_not_above_baseline: true    # 「不是」比例 ≤ O 的「不是」比例
+  min_sim_ref1_mean: 0.70             # 對 Ref1 相似度平均 ≥ 0.70（偵測得到臉的圖；退回的圖以退回後的圖計算）
+  # 建議處理：有效處理中 old 比例最低者；平手選「是」比例較高者；再平手依 candidates 順序（S 優先）
+  # too young：Jacky 勾選 too young 的圖一律不採用（逐張；不影響處理的判定）
+  # 基準無顯老（Jacky 2026-10-31）：O 的 old 比例為 0% → 判定結果為「無法判定（基準無顯老）」，不是「無效」；
+  #   照常列出各處理的描述性數字（是／不是／不確定、old、too young、相似度），不選建議處理
+  #   （記錄意義：這 6 張 Qwen 正面在盲測中本來就不顯老，紋路問題可能主要在 FLUX 生成的圖）
+  undecidable_if_baseline_old_zero: true
