@@ -1,0 +1,75 @@
+# v01_skinfix run002：正面自動提亮（auto-dodge）測試（Jacky 2026-10-31；docs/skin-retouch-plan.md）。
+# run001（configs/v01_skinfix/experiment.yaml，低頻平滑 mid_a）的盲測暫停：修飾沒處理到嘴角外側的括號摺痕 → run001 與 8775 保留作紀錄。
+# 不使用生成模型（變形＋提亮，CPU）；原圖不動。處理後的圖只進資料集，不得當參考圖（規則 14a）；相似度一律對 Ref1（規則 14b）
+# scripts\lumen\v01_skinfix.py --config configs\v01_skinfix\experiment_run002.yaml
+experiment_root: L:\LumenData\experiments\v01_skinfix
+run: 20261031_run002
+character: luna
+
+# 輸入：同 run001（m5_angle 盲測 Jacky 標「是」的 6 張；從 m5_angle run 複製，原檔不動；prepare 比對 SHA-256）
+source_run: L:\LumenData\experiments\m5_angle\20261024_run001
+inputs: [front_cu_s1, front_cu_s5, front_cu_s6, front_ms_s3, front_ms_s6, front_ms_s8]
+
+# 處理（5 種 × 6 張 = 30 張）
+#   O：原圖；D65／D90：自動提亮 65%／90%；W4D65／W4D90：變形 4% → 提亮
+#   W6 不納入（Jacky：6% 不自然）
+treatments: [O, D65, D90, W4D65, W4D90]
+
+# 變形：沿用 v01_frontfix 的方法與參數（configs/v01_frontfix/experiment.yaml 的 warp），只換 amount
+warp:
+  method_from: configs/v01_frontfix/experiment.yaml
+  amounts: {W4: 0.04}
+
+# 自動提亮（skin_retouch.dodge；搜尋範圍與偵測參數同 configs/skin_retouch/preview_dodge.yaml 的預覽，Jacky 2026-10-31 選定）：
+#   下半臉兩側的搜尋範圍內，把比周圍皮膚暗的地方（暗線深度 d）提亮，補回 ratio × d；只提亮、不壓暗，高頻紋理不動
+retouch:
+  method: dodge
+  ratios: {D65: 0.65, D90: 0.90, W4D65: 0.65, W4D90: 0.90}
+  pre: {D65: O, D90: O, W4D65: W4, W4D90: W4}     # 提亮前的輸入（也是退回目標）
+  dodge:
+    fine_sigma: 0.008
+    surround_sigma: 0.05
+    floor: 1.0
+    area:
+      top: 0.06
+      bottom: 0.16
+      lateral: 0.9
+      contour_inset: 0.035
+      protect_margin: 0.004
+      feather: 0.02
+      skin_inset: 0.01
+      skin_margin: 0.01
+  protect:
+    eyes_brows: [33, 52]
+    eyes_brows_r: [87, 106]
+    nose: [72, 87]
+    lips: [52, 72]
+  # 身份保護（逐張）：對 Ref1 相似度比提亮前的輸入下降超過 0.04 → 退回提亮前的輸入（D 退回 O；W4D 退回 W4），仍留在原處理組計算；
+  #   盲測頁不標示退回；回報列出每組退回張數、哪幾張、下降值
+  # 放寬為 0.04（Jacky 2026-10-31；run001 為 0.02）：0.02 是沒有實驗依據的暫定值，ArcFace 對陰影變化敏感
+  #   （預覽 D90 在 ms_s3 已下降 0.029）；身份保護主要由判定規則（相似度平均 ≥ 0.70、「不是」≤ O）負責
+  identity_guard_max_drop: 0.04
+
+# 每張記錄：對 Ref1 相似度、估計年齡（只記錄）、landmark 臉寬／臉長（cheek_w_over_len）、下巴角度（chin_angle_6_10）、模糊度
+scoring: {width_metric: cheek_w_over_len, chin_metric: chin_angle_6_10}
+
+# 盲測：30 張打亂、隱藏條件，只看臉部裁切並與 Ref1 對照；「too young」勾選；備註欄提示可寫「old、紋路」
+blind: {port: 8776, shuffle_seed: 20261032, note_placeholder: "備註（可選；例：old、紋路）"}
+
+# 判定規則（Jacky 2026-10-31；結構沿用 a205ff3；開跑前寫入並 commit，跑完不改；v01_skinfix.py decide 只套用）
+#   比例的分母 = 該處理的張數（6）；old = 備註 old（同 v0_review.py：old、a bit old）；「不是」= 盲測標「不是」
+decision:
+  status: fixed
+  decided: "2026-10-31"
+  baseline: O
+  candidates: [D65, D90, W4D65, W4D90]   # 也是最後平手時的順序（較簡單的處理優先）
+  # 主要指標是 old。某個處理「有效」＝ 三項都成立：
+  old_rate_below_baseline: true       # old 比例 < O 的 old 比例（嚴格小於）
+  no_rate_not_above_baseline: true    # 「不是」比例 ≤ O 的「不是」比例
+  min_sim_ref1_mean: 0.70             # 對 Ref1 相似度平均 ≥ 0.70（偵測得到臉的圖；退回的圖以退回後的圖計算）
+  # 建議處理：有效處理中 old 比例最低者；平手選「是」比例較高者；再平手依 candidates 順序（D65 → D90 → W4D65 → W4D90）
+  # too young：Jacky 勾選 too young 的圖一律不採用（逐張；不影響處理的判定）
+  # 基準無顯老：O 的 old 比例為 0% → 判定結果為「無法判定（基準無顯老）」，不是「無效」；只列描述性數字，不選建議處理
+  undecidable_if_baseline_old_zero: true
+  # 兩兩比較（描述性，不影響判定）：D65 vs D90、W4D65 vs W4D90（提亮比例）；D65 vs W4D65、D90 vs W4D90（有無 W4）
+  pairwise: [[D65, D90], [W4D65, W4D90], [D65, W4D65], [D90, W4D90]]
