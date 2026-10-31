@@ -4,6 +4,7 @@
 - 入選圖判為「不是」→ 移出，原因 blind_no（備註 old 另加 blind_old）；只有備註 old → blind_old
   （old：2026-10-31 起備註含 old 即算，common.note_flags）
 - --remove-unsure-angles 列出的角度：入選圖判為「不確定」→ 移出，原因 blind_unsure_<角度>
+- --remove-copy：指定的入選照抄圖（pose_copy）→ 移出，原因 copy_quota（照抄上限以最終資料集計算時用；Jacky 2026-10-31）
 - --fill：指定的 pending 圖遞補入選（必須是 pending、判為「是」、沒有 old 備註，否則停止）；
   標註用階段 4 的同一套模板（s4_caption.caption_for）
 移出的圖：candidates\\<組>\\ 的原圖移到 rejected\\<組>\\，dataset\\ 的複本與標註移到 rejected\\dataset_removed\\
@@ -44,6 +45,8 @@ def main():
     add_common_args(ap)
     ap.add_argument("--remove-unsure-angles", nargs="*", default=[])
     ap.add_argument("--fill", nargs="*", default=[])
+    # 照抄上限（Jacky 2026-10-31，v0.1：最終資料集合計的 10%）：指定的入選照抄圖（pose_copy）移出，原因 copy_quota
+    ap.add_argument("--remove-copy", nargs="*", default=[])
     ap.add_argument("--apply", action="store_true")
     args = ap.parse_args()
     char, pipe = load(args.character)
@@ -72,6 +75,13 @@ def main():
             why.append("blind_old")
         if why:
             remove[iid] = why
+    for iid in args.remove_copy:
+        r = store.get(iid)
+        if not r or r["status"] != "selected" or not r.get("pose_copy"):
+            sys.exit(f"{iid} 不能以 copy_quota 移出：必須是入選的照抄圖（{r and r['status']}、{r and r.get('pose_copy')}）")
+        if iid in remove:
+            sys.exit(f"{iid} 已因盲測移出（{remove[iid]}），不需要 --remove-copy")
+        remove[iid] = ["copy_quota"]
     for iid in args.fill:
         r, b = store.get(iid), labels.get(iid)
         if not r or r["status"] != "pending" or b["label"] != "yes" or is_old(b["note"]):
@@ -102,6 +112,7 @@ def main():
                 "images": ids}
     angles = sorted({store[i]["angle"] for i in final} | {store[i]["angle"] for i in remove})
     out = {"run": rd.name, "applied_at": None, "remove_unsure_angles": args.remove_unsure_angles,
+           "remove_copy": args.remove_copy,
            "removed": {i: {"angle": store[i]["angle"], "reasons": remove[i], "label": labels[i]["label"],
                            "note": labels[i]["note"]} for i in remove},
            "filled": {i: {"angle": store[i]["angle"], "age": store[i]["face"]["age"], "caption": fill_caps[i]}

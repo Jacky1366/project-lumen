@@ -1,0 +1,19 @@
+# v0.1 資料集合併（Jacky 2026-10-31 確認；docs/v01-plan.md 第 8.2 節，方案 3）。scripts\lumen\dataset_merge.py 只套用本檔。
+# 前提：v0.1 run 已執行階段 4 標註與 blind_cleanup.py --apply（含 --remove-copy A042 A043 A049）
+# 合併：v0.1 run 的 dataset\ 內，v0.1 的圖改名為 v01_<id>；從 v0 run 複製 13 張（含標註）為 v0_<id>（v0 run 唯讀，不修改）；
+#       v0.1 的 manifest.csv 加入 v0 的 13 筆（image_id = v0_<id>，其他欄位照 v0 manifest）；紀錄 eval\dataset_merge.json（SHA-256）
+character: luna
+run: 20261026_v01full001
+prefix: v01
+# v0.1 整理後的 32 張（blind_cleanup 的 final 必須與此相同）
+ids: [A002, A003, A007, A016, A019, A020, A024, A028, A030, A034, A035, A036, A039, A045, A047, A048, A143, A149, A174,
+      B053, B055, B056, B057, B067, B069, B070, B098, B166, B190, C118, C120, C121]
+sources:
+  - run: 20261021_v0full001
+    prefix: v0
+    # v0 資料集中 Jacky 標「是」的 16 張，扣除照抄上限移除的 A066、A068、A127
+    ids: [A003, A018, A027, A035, A053, A058, A069, A118, A120, B077, B085, B130, C101]
+    require_label: "yes"
+expect:
+  total: 45
+  copies: 4          # pose_copy（照抄）：v01 A036、A045、A047、A048

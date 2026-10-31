@@ -56,7 +56,9 @@ def build_config(tc, s, dataset_dir, name, lora_dir):
         "train": {"batch_size": s["batch_size"], "steps": s["steps"], "gradient_accumulation": 1,
                   "train_unet": True, "train_text_encoder": False,
                   "gradient_checkpointing": s["gradient_checkpointing"], "noise_scheduler": "flowmatch",
-                  "optimizer": s["optimizer"], "lr": s["lr"], "dtype": "bf16",
+                  # lr_scheduler：AI Toolkit 的預設就是 constant（toolkit/config_modules.py）；明寫出來以便在 train_config.yaml 確認
+                  "optimizer": s["optimizer"], "lr": s["lr"], "lr_scheduler": s.get("lr_scheduler", "constant"),
+                  "dtype": "bf16",
                   "cache_text_embeddings": s["cache_text_embeddings"], "disable_sampling": True},
         "model": {"name_or_path": tc["base_repo"], "arch": "flux3", "quantize": True, "qtype": s["qtype"],
                   "quantize_te": False, "low_vram": s["low_vram"],
