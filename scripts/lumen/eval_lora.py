@@ -106,24 +106,30 @@ def test_prompts(char, pipe, es):
     return items, scenes
 
 
-def check_seen(items, rd, tpl):
-    """seen：服裝與場景文字都出現在 dataset\\ 的標註；unseen：都沒出現。不符就停止。"""
+def check_seen(items, rd, tpl, mode="error"):
+    """seen：服裝與場景文字都出現在 dataset\\ 的標註；unseen：都沒出現。回傳 (標註, {不符的題: 說明})。
+    mode = error（預設）：不符就停止。warn（--seen-check warn，Jacky 2026-10-31，v0.1 合併資料集）：只記錄警告，
+    題目與標籤不改；score 的 seen／unseen 分組排除不符的題，另列含這些題的數字作對照。"""
     caps = [p.read_text(encoding="utf-8") for p in (rd / "dataset").glob("*.txt")]
     if not caps:
         sys.exit("dataset\\ 沒有標註")
     cp = tpl["caption_phrases"]
-    problems = []
+    problems = {}
     for p in items:
         scene = p["scene_text"] or cp["scene"][p["scene"]]
         has_outfit = any(f"wearing {p['outfit']}," in c for c in caps)
         has_scene = any(f", {scene}," in c for c in caps)
         if p["seen"] and not (has_outfit and has_scene):
-            problems.append(f"{p['id']} 標為 seen，但標註中服裝 {has_outfit}、場景 {has_scene}")
+            problems[p["id"]] = f"標為 seen，但標註中服裝 {has_outfit}、場景 {has_scene}"
         if not p["seen"] and (has_outfit or has_scene):
-            problems.append(f"{p['id']} 標為 unseen，但標註中服裝 {has_outfit}、場景 {has_scene}")
+            problems[p["id"]] = f"標為 unseen，但標註中服裝 {has_outfit}、場景 {has_scene}"
     if problems:
-        sys.exit("seen／unseen 檢查未通過：\n  " + "\n  ".join(problems))
-    return caps
+        lines = "\n  ".join(f"{k} {v}" for k, v in problems.items())
+        if mode != "warn":
+            sys.exit("seen／unseen 檢查未通過：\n  " + lines)
+        print("警告（--seen-check warn）：seen／unseen 標籤與 dataset\\ 的標註不符（題目與標籤不改；"
+              "分組統計排除這些題）：\n  " + lines, flush=True)
+    return caps, problems
 
 
 def conditions(es, s5):
@@ -236,7 +242,7 @@ def do_generate(char, pipe, rd, args):
     if not s5:
         sys.exit(f"缺少 {root / 'eval' / 'stage5.json'}")
     prompts, _ = test_prompts(char, pipe, es)
-    check_seen(prompts, rd, templates(pipe))
+    check_seen(prompts, rd, templates(pipe), getattr(args, "seen_check", "error"))
     conds, verify = conditions(es, s5)
     od = out_dir(root, es)
     od.mkdir(parents=True, exist_ok=True)
@@ -416,7 +422,7 @@ def do_score(char, pipe, rd, args):
     od = out_dir(root, es)
     bd = base_dir(rd, es)
     prompts, scenes = test_prompts(char, pipe, es)
-    caps = check_seen(prompts, rd, templates(pipe))
+    caps, mismatch = check_seen(prompts, rd, templates(pipe), getattr(args, "seen_check", "error"))
     pmap = {p["id"]: p for p in prompts}
     s5 = read_json(root / "eval" / "stage5.json", {})
     conds, _ = conditions(es, s5)
@@ -524,13 +530,19 @@ def do_score(char, pipe, rd, args):
         rs = [r for r in rows.values() if r["cond"] == c["cond"]]
         summ.append({"cond": c["cond"], "step": c["step"], **agg(rs, ref_age, flag_years),
                      "by_group": {g: agg([r for r in rs if r["group"] == g], ref_age, flag_years) for g in groups},
-                     "seen": agg([r for r in rs if r["seen"]], ref_age, flag_years),
-                     "unseen": agg([r for r in rs if not r["seen"]], ref_age, flag_years)})
+                     # seen／unseen：排除標籤與 dataset\\ 不符的題（--seen-check warn 才會有）；含這些題的數字另列
+                     "seen": agg([r for r in rs if r["seen"] and r["prompt_id"] not in mismatch], ref_age, flag_years),
+                     "unseen": agg([r for r in rs if not r["seen"] and r["prompt_id"] not in mismatch], ref_age,
+                                   flag_years),
+                     **({"seen_incl_mismatch": agg([r for r in rs if r["seen"]], ref_age, flag_years),
+                         "unseen_incl_mismatch": agg([r for r in rs if not r["seen"]], ref_age, flag_years)}
+                        if mismatch else {})})
     ranking = rank(summ, ec["decision"]["auto_rank"], "gate_pass_rate")
     n = ec["blind"]["blind_top_n"]
     ranking["blind_conditions"] = ranking["order"][:n] + [BASE]
     out = {"scored_at": now_iso(), "set": args.set, "run": rd.name, "pilot": getattr(args, "pilot", None),
            "conditions": summ, "ranking": ranking,
+           "seen_check": args.seen_check, "seen_mismatch": mismatch,
            "images": rows, "prompts": {p["id"]: {k: p[k] for k in ("text", "group", "seen")} for p in prompts},
            "ref1_age": ref_age, "min_age": min_age, "checkpoint_copies": copies, "generate_summary": gs,
            "lora_load_warnings": warn, "problems": problems, "decision_rules": ec["decision"]}
@@ -598,9 +610,16 @@ def write_report(od, out, groups):
     parts = [f"<h2>各條件</h2>{table([(c['cond'], c) for c in out['conditions']])}"]
     for g in groups:
         parts.append(f"<h3>{e(g)}</h3>{table([(c['cond'], c['by_group'][g]) for c in out['conditions']])}")
-    parts.append("<h2>看過／沒看過的場景與服裝</h2>" + table(
+    mm = out.get("seen_mismatch") or {}
+    note = ("" if not mm else "<p>注意：" + e("、".join(f"{k}（{v}）" for k, v in mm.items()))
+            + " 的 seen／unseen 標籤與本次資料集不符（--seen-check warn；題目與標籤未改）。下表排除這些題；含這些題的數字列在下一個表。</p>")
+    parts.append("<h2>看過／沒看過的場景與服裝</h2>" + note + table(
         [(f"{c['cond']} 看過", c["seen"]) for c in out["conditions"]] +
         [(f"{c['cond']} 沒看過", c["unseen"]) for c in out["conditions"]]))
+    if mm:
+        parts.append("<h3>對照：含標籤不符的題</h3>" + table(
+            [(f"{c['cond']} 看過", c["seen_incl_mismatch"]) for c in out["conditions"]] +
+            [(f"{c['cond']} 沒看過", c["unseen_incl_mismatch"]) for c in out["conditions"]]))
     rk = out["ranking"]
     parts.append(f"<h2>自動排名</h2><p>{e(' > '.join(rk['order']))}（死背排除：{e(str(rk['excluded_memorized']))}）；"
                  f"盲測條件：{e(', '.join(rk['blind_conditions']))}</p>")
@@ -805,6 +824,8 @@ def main():
     add_common_args(ap)
     ap.add_argument("--set", required=True, help="evaluation.sets 的名稱，例如 v0_smoke、v0_eval")
     ap.add_argument("--no-browser", action="store_true")
+    ap.add_argument("--seen-check", choices=["error", "warn"], default="error",
+                    help="seen／unseen 標籤與 dataset\\ 標註不符時：error 停止（預設）；warn 只記錄警告（明確指定才用）")
     ap.add_argument("--pilot", help="<佇列>/<試點>：評估 runs\\<run>\\pilots\\<佇列>\\<試點>\\ 的 LoRA（pilot_queue.py）")
     args = ap.parse_args()
     char, pipe = load(args.character)

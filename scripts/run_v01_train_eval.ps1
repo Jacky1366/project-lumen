@@ -9,7 +9,9 @@
 #   powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\run_v01_train_eval.ps1 -Run 20261026_v01full001 [-SkipEval] [-DryRun]
 param([Parameter(Mandatory = $true)][string]$Run, [string]$Character = 'luna', [string]$Scale = 'v01',
       [string]$Smoke = 'pilot_smoke', [string]$Full = 'pilot', [switch]$SkipEval, [switch]$DryRun, [switch]$DryRunFail,
+      [switch]$EvalOnly, [ValidateSet('error', 'warn')][string]$SeenCheck = 'error',
       [string]$LogBase, [switch]$Inner)
+# -EvalOnly：已訓練完成，只做 VRAM／RAM 檢查 → 評估（訓練與 prepare 不跑）；-SeenCheck 傳給 eval_lora.py --seen-check
 $ErrorActionPreference = 'Stop'
 Set-Location C:\Lumen\app
 $logs = "L:\LumenData\characters\$Character\runs\$Run\logs"
@@ -26,11 +28,12 @@ function Get-Tail($path, $n) {
 
 if (-not $Inner) {
     if (-not (Test-Path $logs)) { throw "沒有 $logs" }
-    $tag = $(if ($DryRun -or $DryRunFail) { 'train_eval_dryrun' } else { 'train_eval' })
+    $tag = $(if ($DryRun -or $DryRunFail) { 'train_eval_dryrun' } elseif ($EvalOnly) { 'eval_only' } else { 'train_eval' })
     $out = "$logs\$($tag)_$(Get-Date -Format yyyyMMdd_HHmmss)"
     $argv = @('-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath, '-Run', $Run, '-Character', $Character, '-Scale', $Scale,
-              '-Smoke', $Smoke, '-Full', $Full, '-LogBase', $out, '-Inner')
+              '-Smoke', $Smoke, '-Full', $Full, '-SeenCheck', $SeenCheck, '-LogBase', $out, '-Inner')
     if ($SkipEval) { $argv += '-SkipEval' }
+    if ($EvalOnly) { $argv += '-EvalOnly' }
     if ($DryRun) { $argv += '-DryRun' }
     if ($DryRunFail) { $argv += '-DryRun', '-DryRunFail' }
     $p = Start-Process powershell -ArgumentList $argv -RedirectStandardOutput "$out.out.log" -RedirectStandardError "$out.err.log" `
@@ -75,6 +78,18 @@ try {
     $info.preflight = [ordered]@{ ok = $ok; vram = $f.vram; ram = $f.ram; min_vram = $minV; min_ram = $minR; checks = $t }
     if (-not $ok -and -not $DryRun) { throw "VRAM／RAM 不足（查了 $tries 次），停止；不降低門檻、不關閉程式" }
 
+    if ($EvalOnly) {
+        $s5 = "L:\LumenData\characters\$Character\runs\$Run\eval\stage5.json"
+        if (-not (Test-Path $s5)) { throw "沒有 $s5（尚未訓練）" }
+        Log ">> run_eval_chain.ps1 $Smoke → $Full（SeenCheck $SeenCheck）"
+        if ($DryRun) { Log 'DRY-RUN：不執行評估' } else {
+            $r = Invoke-Child 'C:\Lumen\app\scripts\run_eval_chain.ps1' @('-Run', $Run, '-Smoke', $Smoke, '-Full', $Full, '-Character', $Character, '-SeenCheck', $SeenCheck) "eval_chain_$Full"
+            $info.eval_exit = $r
+            if ($r) { throw "run_eval_chain.ps1 失敗（$r）；log：$logs\eval_chain_$Full.out.log" }
+            Log '評估完成'
+        }
+        Log 'eval_only done'
+    } else {
     Log ">> s5_train.py prepare --scale $Scale"
     & $train -X utf8 scripts\lumen\s5_train.py prepare --character $Character --run $Run --scale $Scale
     if ($LASTEXITCODE) { throw "s5_train.py prepare 失敗（$LASTEXITCODE）" }
@@ -97,13 +112,14 @@ try {
             Log '依 -SkipEval 不跑評估'
         } else {
             Log ">> run_eval_chain.ps1 $Smoke → $Full"
-            $r = Invoke-Child 'C:\Lumen\app\scripts\run_eval_chain.ps1' @('-Run', $Run, '-Smoke', $Smoke, '-Full', $Full, '-Character', $Character) "eval_chain_$Full"
+            $r = Invoke-Child 'C:\Lumen\app\scripts\run_eval_chain.ps1' @('-Run', $Run, '-Smoke', $Smoke, '-Full', $Full, '-Character', $Character, '-SeenCheck', $SeenCheck) "eval_chain_$Full"
             $info.eval_exit = $r
             if ($r) { throw "run_eval_chain.ps1 失敗（$r）；log：$logs\eval_chain_$Full.out.log" }
             Log '評估完成'
         }
     }
     Log 'train_eval done'
+    }   # -not EvalOnly
 } catch {
     $errText = "$_"; $rc = 1; Log "STOP: $errText"
 } finally {

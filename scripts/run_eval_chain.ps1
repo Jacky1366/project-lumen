@@ -7,7 +7,8 @@ param(
     [Parameter(Mandatory = $true)][string]$Run,
     [Parameter(Mandatory = $true)][string]$Smoke,
     [Parameter(Mandatory = $true)][string]$Full,
-    [string]$Character = 'luna'
+    [string]$Character = 'luna',
+    [ValidateSet('error', 'warn')][string]$SeenCheck = 'error'   # eval_lora.py --seen-check（warn 只在明確指定時用）
 )
 Set-Location C:\Lumen\app
 $env:TMP = 'C:\Lumen\tmp'; $env:TEMP = 'C:\Lumen\tmp'
@@ -15,7 +16,7 @@ $logs = "L:\LumenData\characters\$Character\runs\$Run\logs"
 $py = 'C:\Lumen\envs\qc\Scripts\python.exe'
 
 function Invoke-Set($Set) {
-    $p = Start-Process powershell -ArgumentList '-ExecutionPolicy', 'Bypass', '-File', 'C:\Lumen\app\scripts\run_eval_lora.ps1', '-Run', $Run, '-Set', $Set, '-Character', $Character `
+    $p = Start-Process powershell -ArgumentList '-ExecutionPolicy', 'Bypass', '-File', 'C:\Lumen\app\scripts\run_eval_lora.ps1', '-Run', $Run, '-Set', $Set, '-Character', $Character, '-SeenCheck', $SeenCheck `
         -RedirectStandardOutput "$logs\eval_$Set.out.log" -RedirectStandardError "$logs\eval_$Set.err.log" -WindowStyle Hidden -Wait -PassThru
     return $p.ExitCode
 }

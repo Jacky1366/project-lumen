@@ -5,7 +5,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Run,
     [Parameter(Mandatory = $true)][string]$Set,
-    [string]$Character = 'luna'
+    [string]$Character = 'luna',
+    [ValidateSet('error', 'warn')][string]$SeenCheck = 'error'   # eval_lora.py --seen-check（warn 只在明確指定時用）
 )
 $ErrorActionPreference = 'Stop'
 Set-Location C:\Lumen\app
@@ -17,9 +18,9 @@ Start-Process powershell -ArgumentList '-ExecutionPolicy', 'Bypass', '-File', 'C
 $ready = $false
 for ($i = 0; $i -lt 150; $i++) { try { Invoke-RestMethod http://127.0.0.1:8188/system_stats -TimeoutSec 2 | Out-Null; $ready = $true; break } catch { Start-Sleep 2 } }
 if (-not $ready) { Write-Output 'ComfyUI 未啟動'; exit 1 }
-& C:\Lumen\envs\comfy\Scripts\python.exe -X utf8 $stage generate --character $Character --run $Run --set $Set
+& C:\Lumen\envs\comfy\Scripts\python.exe -X utf8 $stage generate --character $Character --run $Run --set $Set --seen-check $SeenCheck
 $rc = $LASTEXITCODE
 & powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\stop_comfy.ps1 | Select-Object -First 4
 if ($rc) { Write-Output "生成失敗（$rc），停止"; exit $rc }
-& C:\Lumen\envs\qc\Scripts\python.exe -X utf8 $stage score --character $Character --run $Run --set $Set
+& C:\Lumen\envs\qc\Scripts\python.exe -X utf8 $stage score --character $Character --run $Run --set $Set --seen-check $SeenCheck
 exit $LASTEXITCODE

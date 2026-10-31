@@ -235,3 +235,11 @@ Jacky 2026-10-26：m5_angle 的正面有抓到 Luna，問題是經過 FLUX 生�
 - loss：first 0.914、last 0.476、min 0.409；checkpoint 8 個（250～2000，各 153 MiB）
 - 評估未執行（第 8.3 節的 seen／unseen 檢查待 Jacky 決定）
 - C 槽新圖片：無
+
+### 8.5 E02／E09 標籤不符的處理（Jacky 2026-10-31：方案 A）
+
+- `eval_lora.py --seen-check warn`（`run_eval_lora.ps1`／`run_eval_chain.ps1` 的 `-SeenCheck warn`）：不符只記錄警告，**明確指定才生效**，
+  預設仍是 `error`（停止）。這次 v0.1 評估指定使用；題目、seed、標籤都不改
+- 報告（`summary.json` 的 `seen_mismatch`、report.html）標明 E02、E09 的標籤與本次資料集不符；seen／unseen 分組統計排除這兩題，
+  含這兩題的數字另列（`seen_incl_mismatch`、`unseen_incl_mismatch`）作對照
+- 之後若需要正確標籤：依規則另建 `v2_eval`，`v1_eval` 維持唯讀
