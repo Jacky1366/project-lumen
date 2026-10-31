@@ -40,3 +40,18 @@ v01_frontfix（`docs/v01-frontfix-results.md`）：Qwen 年輕化後 old 標記 
 
 `scripts/lumen/skin_retouch.py preview`（設定 `configs/skin_retouch/preview.yaml`）：front_cu_s6 × 3 種強度（弱／中／強）×
 {原圖、W 4%、W 6%} = 9 張 → `L:\LumenData\experiments\skin_retouch\20261026_preview\`。結果見回報；Jacky 選定強度後再做正面小測試。
+
+## 中間強度預覽（2026-10-31）
+
+Jacky 選「先做中間強度預覽」：目標 O、W4、W6 三種輸入的相似度下降都 ≤ 0.02。設定 `configs/skin_retouch/preview_mid.yaml`
+（弱、中原樣列出作對照；其他參數同 preview.yaml）→ `L:\LumenData\experiments\skin_retouch\20261031_preview_mid\`。
+弱、中的數字與 2026-10-26 預覽完全相同（可重現）。
+
+| 強度 | alpha／smooth_sigma | O 下降 | W4 下降 | W6 下降 | 變動像素 |
+|---|---|---|---|---|---|
+| 弱 | 0.45／0.035 | 0.0073 | 0.0095 | 0.0073 | 0.13% |
+| mid_a | 0.55／0.039 | 0.0141 | 0.0140 | 0.0132 | 0.21～0.22% |
+| mid_b | 0.62／0.042 | 0.0198 | 0.0199 | 0.0200 | 0.25～0.27% |
+| 中 | 0.70／0.045 | 0.0280 | 0.0278 | 0.0285 | 0.29～0.31% |
+
+估計年齡（26）、下巴角度（±0.1°）、臉寬／臉長、模糊度在各強度間幾乎不變。只有 front_cu_s6 一張圖；Jacky 選定強度後再做正面測試。

@@ -8,7 +8,7 @@
 區域內的低頻再柔化（smooth_sigma × 臉寬），以 alpha × 羽化遮罩混合。
 
 用法（qc 環境）：
-    C:\\Lumen\\envs\\qc\\Scripts\\python.exe -X utf8 scripts\\lumen\\skin_retouch.py preview
+    C:\\Lumen\\envs\\qc\\Scripts\\python.exe -X utf8 scripts\\lumen\\skin_retouch.py preview [--config configs\\skin_retouch\\preview_mid.yaml]
 """
 import argparse
 import json
@@ -151,8 +151,9 @@ def do_preview(cfg, args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["preview"])
+    ap.add_argument("--config", type=Path, default=CONFIG)
     args = ap.parse_args()
-    cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     {"preview": do_preview}[args.mode](cfg, args)
 
 
