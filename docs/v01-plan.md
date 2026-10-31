@@ -209,3 +209,19 @@ Jacky 2026-10-26：m5_angle 的正面有抓到 Luna，問題是經過 FLUX 生�
 | 43 | 20261026_v01full001 | B098 | v01_B098 | profile | B | 是 |  | 0.677 | 30 |  |
 | 44 | 20261026_v01full001 | B166 | v01_B166 | profile | B | 不確定 |  | 0.554 | 27 |  |
 | 45 | 20261026_v01full001 | B190 | v01_B190 | profile | B | 是 |  | 0.590 | 27 |  |
+
+### 8.3 資料集整理執行結果（2026-10-31）
+
+- 階段 4 標註：v0.1 入選 61 張（標註檢查無問題）
+- `blind_cleanup.py --remove-copy A042 A043 A049 --apply`：移出 29（不是 23、old 3、照抄上限 3），v0.1 剩 32 張
+- `dataset_merge.py apply`（`configs/v01_dataset/merge.yaml`）：v0.1 的 32 張改名為 `v01_<id>`、從 v0 複製 13 張為 `v0_<id>`；
+  manifest 加入 13 筆；紀錄 `eval\dataset_merge.json`
+- `dataset_merge.py check` 通過：dataset\ 45 張圖、45 個 .txt，檔名與清單一致；照抄 4 張（v01_A036、A045、A047、A048）；
+  SHA-256 90 個檔案相符；v0 run 的檔案數與總大小合併前後相同（2678 個檔案）
+- 角度：正面 4、3/4 朝左 21、3/4 朝右 7、低頭 8、側臉 5；來源：v0.1 32、v0 13
+
+**評估 seen／unseen 檢查不通過（未處理，待 Jacky 決定）**：`eval_lora.py` 依 `dataset\` 的標註檢查測試 prompt 的 seen／unseen 標記，
+合併後的資料集下評估組 `pilot` 有 2 題不符（`pilot_smoke` 通過；v0 原資料集通過）：
+- E02（seen）：服裝「a denim jacket over a striped tee」只出現在 v0 的 A051（不確定，不在 45 張內）
+- E09（unseen）：服裝「a beige trench coat」出現在 v01_A016、v01_B067
+測試 prompt 與評估程式唯讀，資料集已確認，所以不自行修改；訓練照常執行，評估先不跑（`run_v01_train_eval.ps1 -SkipEval`）。
