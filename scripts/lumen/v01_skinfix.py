@@ -1,13 +1,15 @@
-"""v01_skinfix：正面皮膚修飾測試（configs\\v01_skinfix\\experiment.yaml；Jacky 2026-10-31；docs/skin-retouch-plan.md）。
-不使用生成模型（CPU）；原圖不動。
+"""v01_skinfix：正面皮膚修飾測試（Jacky 2026-10-31；docs/skin-retouch-plan.md）。不使用生成模型（CPU）；原圖不動。
+--config 指定實驗設定（預設 configs\\v01_skinfix\\experiment.yaml = run001，低頻平滑 S／W4S／W6S）；
+run002（configs\\v01_skinfix\\experiment_run002.yaml）：retouch.method = dodge，處理與提亮前的輸入由 retouch.ratios／pre 指定
+（D65、D90 = 提亮(O)；W4D65、W4D90 = 提亮(W4)），decide 另列 decision.pairwise 的兩兩比較（描述性）。
 
     prepare      從 m5_angle run 複製 6 張輸入到 input\\（原檔不動，記錄 SHA-256）＋C 槽基準
     process      W4、W6（v01_frontfix 的變形，只換 amount）→ W4\\、W6\\（中間檔，不進盲測）；
                  S = 修飾(O)、W4S = 修飾(W4)、W6S = 修飾(W6) → S\\、W4S\\、W6S\\；
                  身份保護：對 Ref1 相似度比修飾前的輸入下降 > identity_guard_max_drop → 退回修飾前的輸入（留在原處理組）
                  → eval\\process.json（每張的修飾前後相似度、下降值、是否退回）
-    score        24 張（O、S、W4S、W6S）：對 Ref1 相似度、估計年齡、臉寬／臉長、下巴角度、模糊度 → eval\\scores.json
-    blind-build  24 張臉部裁切打亂、隱藏條件（不標示退回），只放 Ref1；too young 勾選；備註提示「紋路」→ eval\\blind\\
+    score        全部處理（treatments）：對 Ref1 相似度、估計年齡、臉寬／臉長、下巴角度、模糊度 → eval\\scores.json
+    blind-build  全部處理的臉部裁切打亂、隱藏條件（不標示退回），只放 Ref1；too young 勾選；備註提示「紋路」→ eval\\blind\\
     blind-serve  本機伺服器（blind.port）
     decide       盲測後套用 decision（事先定好，跑完不改）＋比較表 → eval\\decision.json
     c-check      與 prepare 時的 C 槽基準比較：新增的圖片（不通過 exit 1）
@@ -32,16 +34,27 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 import v01_frontfix as ff  # noqa: E402
 
 CONFIG = APP_DIR / "configs" / "v01_skinfix" / "experiment.yaml"
-PRE = {"S": "O", "W4S": "W4", "W6S": "W6"}   # 修飾前的輸入（退回目標）
+PRE = {"S": "O", "W4S": "W4", "W6S": "W6"}   # run001：修飾前的輸入（退回目標）
 
 
-def load_cfg():
-    return yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+def load_cfg(path=CONFIG):
+    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+
+
+def pre_map(cfg):
+    """處理 → 修飾／提亮前的輸入（退回目標）。dodge：retouch.pre；run001：PRE。"""
+    return cfg["retouch"]["pre"] if cfg["retouch"].get("method") == "dodge" else PRE
+
+
+def warp_amounts(cfg):
+    """中間檔（變形）→ amount。dodge：warp.amounts 以中間檔為鍵（W4）；run001：以處理為鍵（W4S → W4）。"""
+    am = cfg["warp"]["amounts"]
+    return am if cfg["retouch"].get("method") == "dodge" else {PRE[tr]: a for tr, a in am.items()}
 
 
 def run_dir(cfg):
     rd = Path(cfg["experiment_root"]) / cfg["run"]
-    for sub in ("input", "W4", "W6", "S", "W4S", "W6S", "eval", "logs"):
+    for sub in ("input", *warp_amounts(cfg), *pre_map(cfg), "eval", "logs"):
         (rd / sub).mkdir(parents=True, exist_ok=True)
     return rd
 
@@ -79,7 +92,12 @@ def do_process(cfg, rd, args):
     char, pipe = load(cfg["character"])
     wc = {**yaml.safe_load((APP_DIR / cfg["warp"]["method_from"]).read_text(encoding="utf-8"))["warp"]}
     rc = cfg["retouch"]
-    rcfg = {**rc, "strengths": {"sel": rc["strength"]}}   # skin_retouch.retouch 的設定格式
+    pres, dodge = pre_map(cfg), rc.get("method") == "dodge"
+    if dodge:
+        fix = lambda img, lm, tr: sr.dodge(img, lm, rc, rc["ratios"][tr])[:2]  # noqa: E731
+    else:
+        rcfg = {**rc, "strengths": {"sel": rc["strength"]}}   # skin_retouch.retouch 的設定格式
+        fix = lambda img, lm, tr: sr.retouch(img, lm, rcfg, "sel")  # noqa: E731
     app = ff.landmark_app(pipe)
     scorer = FaceScorer(char, pipe)
     primary = char["references"]["primary_reference"]
@@ -88,13 +106,13 @@ def do_process(cfg, rd, args):
     for name in cfg["inputs"]:
         o = read_image(image_path(rd, "O", name))
         lm = main_face(app.get(o)).landmark_2d_106.astype(float)
-        for tag, tr in (("W4", "W4S"), ("W6", "W6S")):
+        for tag, amount in warp_amounts(cfg).items():
             dest = image_path(rd, tag, name)
             if not dest.exists():
-                out, info, _ = ff.warp(o, lm, wc, cfg["warp"]["amounts"][tr])
+                out, info, _ = ff.warp(o, lm, wc, amount)
                 cv2.imwrite(str(dest), out)
-                rec.setdefault(f"{tag}_{name}", {"warp": info, "amount": cfg["warp"]["amounts"][tr]})
-        for tr, pre in PRE.items():
+                rec.setdefault(f"{tag}_{name}", {"warp": info, "amount": amount})
+        for tr, pre in pres.items():
             iid, dest = f"{tr}_{name}", image_path(rd, tr, name)
             if dest.exists() and iid in rec:
                 continue
@@ -103,7 +121,7 @@ def do_process(cfg, rd, args):
             f = main_face(app.get(img))
             if f is None:
                 sys.exit(f"{src}：偵測不到臉")
-            res, mask = sr.retouch(img, f.landmark_2d_106.astype(float), rcfg, "sel")
+            res, mask = fix(img, f.landmark_2d_106.astype(float), tr)
             tmp = rd / "eval" / f"_tmp_{iid}.png"
             cv2.imwrite(str(tmp), res)
             s0, s1 = sim(src), sim(tmp)
@@ -118,10 +136,12 @@ def do_process(cfg, rd, args):
                         "sim_drop": drop, "retouch_reverted": "sim_drop" if reverted else None,
                         "changed_px_frac": round(float((np.abs(res.astype(int) - img.astype(int)).sum(2) > 6).mean()), 4),
                         "mask_area_frac": round(float((mask > 0.05).mean()), 4)}
+            if dodge:
+                rec[iid]["ratio"] = rc["ratios"][tr]
             print(iid, {k: rec[iid][k] for k in ("sim_pre", "sim_retouched", "sim_drop", "retouch_reverted")}, flush=True)
     write_json(rd / "eval" / "process.json", {"processed_at": now_iso(), "warp": wc, "retouch": rc,
                                               "reverted": {tr: [k for k, v in rec.items() if k.startswith(tr + "_")
-                                                                and v.get("retouch_reverted")] for tr in PRE},
+                                                                and v.get("retouch_reverted")] for tr in pres},
                                               "images": rec})
 
 
@@ -267,10 +287,20 @@ def do_decide(cfg, rd, args):
         eff = [t for t in dec["candidates"] if checks[t]["effective"]]
         if eff:
             rec = sorted(eff, key=lambda t: (by_tr[t]["old_rate"], -by_tr[t]["yes_rate"], dec["candidates"].index(t)))[0]
-            result, why = "recommended", f"有效處理 {eff}；old 最低（平手看「是」較高，再平手 S → W4S → W6S）→ {rec}"
+            result, why = "recommended", (f"有效處理 {eff}；old 最低（平手看「是」較高，再平手 "
+                                          f"{' → '.join(dec['candidates'])}）→ {rec}")
         else:
             result, why = "none_effective", "沒有有效的處理"
+    # 兩兩比較（描述性，不影響判定）：差 = 前者 − 後者；並列同一原圖兩者的標記、old、相似度
+    keys = ("yes_rate", "no_rate", "old_rate", "too_young_rate", "sim_ref1_mean", "est_age_mean")
+    pick = lambda v: v and {x: v[x] for x in ("label", "old", "too_young", "sim_ref1")}  # noqa: E731
+    pairwise = [{"pair": [a, b], **{f"{k}_diff": (round(by_tr[a][k] - by_tr[b][k], 4)
+                                                 if by_tr[a][k] is not None and by_tr[b][k] is not None else None)
+                                    for k in keys},
+                 "per_input": {i: {a: pick(by_in_tr[i][a]), b: pick(by_in_tr[i][b])} for i in cfg["inputs"]}}
+                for a, b in dec.get("pairwise", [])]
     out = {"decided_at": now_iso(), "rules": dec, "result": result, "by_treatment": by_tr, "by_input": by_in,
+           "pairwise": pairwise,
            "by_input_treatment": by_in_tr, "checks": checks, "effective": eff, "recommended": rec, "reason": why,
            "too_young_images": [r["image_id"] for r in rows if r["too_young"]],
            "reverted_images": [r["image_id"] for r in rows if r["retouch_reverted"]],
@@ -283,6 +313,8 @@ def do_decide(cfg, rd, args):
         for k, v in tb.items():
             print(name, k, {x: v[x] for x in ("yes_rate", "no_rate", "unsure_rate", "old_rate", "too_young_rate",
                                              "sim_ref1_mean", "est_age_mean")})
+    for pw in pairwise:
+        print("兩兩", " vs ".join(pw["pair"]), {f"{k}_diff": pw[f"{k}_diff"] for k in keys})
 
 
 def do_c_check(cfg, rd, args):
@@ -300,8 +332,9 @@ def do_c_check(cfg, rd, args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["prepare", "process", "score", "blind-build", "blind-serve", "decide", "c-check"])
+    ap.add_argument("--config", default=str(CONFIG), help="實驗設定（預設 run001）")
     args = ap.parse_args()
-    cfg = load_cfg()
+    cfg = load_cfg(args.config)
     rd = run_dir(cfg)
     {"prepare": do_prepare, "process": do_process, "score": do_score, "blind-build": do_blind_build,
      "blind-serve": do_blind_serve, "decide": do_decide, "c-check": do_c_check}[args.mode](cfg, rd, args)
