@@ -225,3 +225,13 @@ Jacky 2026-10-26：m5_angle 的正面有抓到 Luna，問題是經過 FLUX 生�
 - E02（seen）：服裝「a denim jacket over a striped tee」只出現在 v0 的 A051（不確定，不在 45 張內）
 - E09（unseen）：服裝「a beige trench coat」出現在 v01_A016、v01_B067
 測試 prompt 與評估程式唯讀，資料集已確認，所以不自行修改；訓練照常執行，評估先不跑（`run_v01_train_eval.ps1 -SkipEval`）。
+
+### 8.4 v0.1 訓練結果（2026-10-31，run `20261026_v01full001`，`training.v01`）
+
+`run_v01_train_eval.ps1 -SkipEval`（開訓前 dry-run 與失敗模擬各一次：launch／exit 正確寫出、`watch_job.py --once` 判斷正確）。
+- 開訓前：VRAM 11,013 MiB、RAM 21,673 MiB（第 1 次檢查即通過）；文字條件比對通過（45 張＋2 個 P 題，補齊 cos 差 ≤ 0.0011）
+- train_config.yaml：rank 32、alpha 32、2000 步、lr 0.0001、**lr_scheduler constant**（AI Toolkit log 同）、768、convrot8；dataset 45 張
+- 實際 2000／2000 步、5,248.5 秒（2.6 秒／步）、VRAM 峰值 10,891 MiB、RAM 峰值 27,654 MiB；載入 Base（model.safetensors）
+- loss：first 0.914、last 0.476、min 0.409；checkpoint 8 個（250～2000，各 153 MiB）
+- 評估未執行（第 8.3 節的 seen／unseen 檢查待 Jacky 決定）
+- C 槽新圖片：無
