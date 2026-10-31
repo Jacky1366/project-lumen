@@ -1,0 +1,37 @@
+# 自動提亮（auto-dodge）與修復（healing）預覽（Jacky 2026-10-31；docs/skin-retouch-plan.md「新方法」）。
+# scripts\lumen\skin_retouch.py dodge-preview --config 本檔（qc 環境，CPU）；不使用生成模型，原圖不動。
+# 預覽不套用 0.02 界線，只記錄對 Ref1 相似度下降與模糊度，由 Jacky 目視判斷
+out_dir: L:\LumenData\experiments\skin_retouch\20261031_preview_dodge
+inputs:
+  ms_s3: L:\LumenData\experiments\v01_skinfix\20261031_run001\input\front_ms_s3.png
+  cu_s6: L:\LumenData\experiments\v01_skinfix\20261031_run001\input\front_cu_s6.png
+
+# 暗線偵測（只看低頻；長度單位 = 臉寬）：d = 周圍（surround_sigma 模糊）− 局部（fine_sigma 模糊）− floor，取正值
+#   surround_sigma 0.05：只抓窄於約 0.05 × 臉寬的暗線（試過 0.03／0.08：0.03 抓不全、0.08 開始包含臉頰大範圍陰影）；臉頰的大範圍立體陰影大多不算（避免臉頰變扁）
+#   搜尋範圍不用固定的帶狀遮罩：crease 預覽的暗線圖顯示括號摺痕在 cheek_crease 遮罩外側 → 改用下半臉兩側整塊，
+#   範圍內只有比周圍暗的地方會被提亮（平滑皮膚 d ≈ 0，不受影響）
+dodge:
+  fine_sigma: 0.008
+  surround_sigma: 0.05
+  floor: 1.0
+  ratios: [0.40, 0.65, 0.90]       # 補回 d 的比例（Jacky：40%／65%／90%）
+  area:
+    top: 0.06              # 鼻翼高度往上 0.06
+    bottom: 0.16           # 嘴角高度往下 0.16
+    lateral: 0.9           # 離臉中線 > 0.9 × 鼻翼半寬（排除人中、下巴中央）
+    contour_inset: 0.035   # 臉部輪廓往內縮（不碰輪廓、頭髮、背景）
+    protect_margin: 0.004  # 鼻、嘴唇外擴（嘴唇本身不改）
+    feather: 0.02
+    skin_inset: 0.01       # 周圍亮度只從皮膚取樣：輪廓內縮、扣除眼眉鼻嘴唇（外擴 skin_margin）
+    skin_margin: 0.01
+heal:                      # 修復（對照）：d > threshold 的暗線像素外擴 dilate，低頻層以 inpaint（Telea，半徑 radius）補上，高頻保留
+  threshold: 5.0
+  dilate: 0.006
+  radius: 0.02
+split_sigma: 0.012
+mark_threshold: 5.0        # 預覽第一列標示暗線（青色）：範圍內 d > 此值
+protect:
+  eyes_brows: [33, 52]
+  eyes_brows_r: [87, 106]
+  nose: [72, 87]
+  lips: [52, 72]
