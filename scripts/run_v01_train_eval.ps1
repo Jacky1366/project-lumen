@@ -41,6 +41,7 @@ if (-not $Inner) {
     exit 0
 }
 
+[Console]::OutputEncoding = New-Object Text.UTF8Encoding $false   # 重新導向的 log 用 UTF-8（否則中文變成 ?）
 . "$PSScriptRoot\load_env.ps1"
 $env:TMP = 'C:\Lumen\tmp'; $env:TEMP = 'C:\Lumen\tmp'
 $qc = 'C:\Lumen\envs\qc\Scripts\python.exe'
