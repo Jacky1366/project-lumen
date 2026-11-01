@@ -289,6 +289,7 @@ evaluation:
   blind:
     port: 8767                 # 與資料集盲測（blind.py，8766）分開
     blind_top_n: 2             # 自動排名前 n 名 checkpoint ＋ 不掛 LoRA 進盲測
+    note_placeholder: "備註（可選；例：old、紋路、same）"   # 備註提示（old = 備註含 old，Jacky 2026-10-31）
   # 判定規則（Jacky 2026-10-22 確定，docs/m5-plan.md 第 6 節；跑完不改）
   decision:
     status: fixed

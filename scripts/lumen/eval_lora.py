@@ -9,9 +9,12 @@
                  各條件、各角度的總表與自動排名 → eval\\<out>\\summary.json、report.html
                  問題（任一就停止）：圖不齊、LoRA 載入警告、圖形含參考圖節點、同 prompt 同 seed 的條件之間圖片完全相同、
                  checkpoint 複本 SHA-256 不符、C 槽有新圖片
-    blind-build  （qc）自動排名前 n 名 checkpoint ＋ 不掛 LoRA 的臉部裁切、洗牌 → eval\\<out>\\blind\\
+    blind-build  （qc）自動排名前 n 名 checkpoint ＋ 不掛 LoRA 的臉部裁切、洗牌 → eval\\<out>\\blind\\；
+                 每張有 too young 勾選、備註提示（evaluation.blind.note_placeholder）。
+                 --exploratory ck2000 …：另加探索性條件（一起打亂、隱藏；對照表標記 exploratory，判定時排除）
     blind-serve  （qc）本機伺服器，標記自動儲存到 eval\\<out>\\blind\\results.json
-    blind-merge  （qc）→ eval\\<out>\\blind_summary.json
+    blind-merge  （qc）→ eval\\<out>\\blind_summary.json（各條件另列 old（common.note_flags：備註含 old）、紋路、same、
+                 too young 的張數與比例）
     decide       （qc）套用判定規則 a、b（evaluation.decision，事先定好）→ eval\\<out>\\decision.json
     smoke-check  （qc）冒煙組的通過條件（評估組的 smoke_gate）→ eval\\<out>\\smoke_check.json；不通過 exit 1
 
@@ -45,8 +48,8 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (APP_DIR, SCRIPTS_DIR, add_common_args, append_jsonl, images_on_c_drive, load, now_iso,  # noqa: E402
-                    preflight, read_json, read_jsonl, ref_path, run_dir, sha256, templates, write_json)
+from common import (APP_DIR, SCRIPTS_DIR, add_common_args, append_jsonl, images_on_c_drive, load, note_flags,  # noqa: E402
+                    now_iso, preflight, read_json, read_jsonl, ref_path, run_dir, sha256, templates, write_json)
 from captions import check_caption, describe  # noqa: E402
 import curve_report  # noqa: E402
 
@@ -664,6 +667,7 @@ def blind_dirs(root, es):
 def do_blind_build(char, pipe, rd, args):
     sys.path.insert(0, str(SCRIPTS_DIR))
     import m1_blind_page as m1b
+    import v01_frontfix as ff   # 盲測頁＋too young 勾選
     es = eval_set(pipe, args.set)
     od, bd, key_path = blind_dirs(eval_root(rd, args), es)
     summ = read_json(od / "summary.json", None)
@@ -672,7 +676,12 @@ def do_blind_build(char, pipe, rd, args):
     if key_path.exists():
         sys.exit(f"{bd} 已有盲測頁；為避免覆蓋既有結果，請先確認後再處理")
     conds = summ["ranking"]["blind_conditions"]
-    rows = sorted((r for r in summ["images"].values() if r["cond"] in conds), key=lambda r: r["image_id"])
+    expl = list(dict.fromkeys(args.exploratory or []))
+    known = {r["cond"] for r in summ["images"].values()}
+    bad = [c for c in expl if c not in known or c in conds]
+    if bad:
+        sys.exit(f"--exploratory 的條件不在評估結果中，或已是正式盲測條件：{bad}")
+    rows = sorted((r for r in summ["images"].values() if r["cond"] in conds + expl), key=lambda r: r["image_id"])
     (bd / "img").mkdir(parents=True, exist_ok=True)
     seed = es["seeds"][0]
     rng = random.Random(seed)
@@ -687,16 +696,22 @@ def do_blind_build(char, pipe, rd, args):
         key[bid] = {k: r[k] for k in ("image_id", "cond", "step", "prompt_id", "group", "seen", "seed", "file",
                                       "similarity")}
         key[bid]["face_detected"] = r["face"]
+        key[bid]["exploratory"] = r["cond"] in expl
         items.append({"id": bid, "face": r["face"]})
     s0 = read_json(rd / "eval" / "stage0.json", {})
     primary = char["references"]["primary_reference"]
     m1b.face_crop(ref_path(char, primary), s0["references"][primary]["bbox"], fc["expand"], fc["size"],
                   bd / "ref1.png")
-    write_json(key_path, {"shuffle_seed": seed, "built_at": now_iso(), "conditions": conds, "order": list(key),
-                          "key": key})
-    page = m1b.PAGE.replace("__ITEMS__", json.dumps(items)).replace("__RUN__", f"{rd.name}_{es['out']}")
+    page = ff.blind_page(m1b, items, f"{rd.name}_{es['out']}")
+    old_ph, ph = 'placeholder="備註（可選）"', pipe["evaluation"]["blind"]["note_placeholder"]
+    if page.count(old_ph) != 1:
+        sys.exit("盲測頁的備註欄格式不同，無法加入備註提示")
+    page = page.replace(old_ph, f'placeholder="{html.escape(ph)}"')
+    write_json(key_path, {"shuffle_seed": seed, "built_at": now_iso(), "conditions": conds, "exploratory": expl,
+                          "note_rule": "old = 備註含 old（common.note_flags）", "order": list(key), "key": key})
     (bd / "index.html").write_text(page, encoding="utf-8")
-    print(f"盲測頁：{bd / 'index.html'}（{len(key)} 張，條件 {conds}；偵測不到臉 {sum(not i['face'] for i in items)} 張）")
+    print(f"盲測頁：{bd / 'index.html'}（{len(key)} 張，條件 {conds}，探索性 {expl}；"
+          f"偵測不到臉 {sum(not i['face'] for i in items)} 張；含 too young 勾選）")
 
 
 def do_blind_serve(char, pipe, rd, args):
@@ -715,7 +730,11 @@ def blind_rate(rows):
     return {"n": n, **c, "no_face": sum(not r["face_detected"] for r in rows),
             "unlabeled": n - sum(c.values()) - sum(not r["face_detected"] for r in rows),
             "yes_rate": round(c["yes"] / n, 4) if n else None,                       # 不確定、偵測不到臉都算「非是」
-            "yes_rate_excl_unsure": round(c["yes"] / decided, 4) if decided else None}
+            "yes_rate_excl_unsure": round(c["yes"] / decided, 4) if decided else None,
+            # 備註旗標（old = 備註含 old）與 too young：只記錄；舊的結果沒有這些欄位時為 0
+            **{k: sum(bool(r.get(k)) for r in rows) for k in ("old", "lines", "same", "too_young")},
+            **{f"{k}_rate": round(sum(bool(r.get(k)) for r in rows) / n, 4) if n else None
+               for k in ("old", "lines", "same", "too_young")}}
 
 
 def do_blind_merge(char, pipe, rd, args):
@@ -729,17 +748,19 @@ def do_blind_merge(char, pipe, rd, args):
     for bid, k in key["key"].items():
         got = res["results"].get(bid) or {}
         rows.append({**k, "blind_id": bid, "label": got.get("label") if k["face_detected"] else None,
-                     "note": got.get("note", "")})
+                     "note": got.get("note", ""), **note_flags(got.get("note")), "too_young": bool(got.get("too_young"))})
     unl = [r["blind_id"] for r in rows if r["face_detected"] and r["label"] not in ("yes", "unsure", "no")]
     groups = list(dict.fromkeys(r["group"] for r in sorted(rows, key=lambda r: r["prompt_id"])))
-    out = {"merged_at": now_iso(), "unlabeled": unl,
-           "by_cond": {c: {**blind_rate([r for r in rows if r["cond"] == c]),
+    expl = key.get("exploratory", [])
+    out = {"merged_at": now_iso(), "unlabeled": unl, "exploratory": expl, "note_rule": "old = 備註含 old",
+           "by_cond": {c: {"exploratory": c in expl, **blind_rate([r for r in rows if r["cond"] == c]),
                            "by_group": {g: blind_rate([r for r in rows if r["cond"] == c and r["group"] == g])
                                         for g in groups},
                            "seen": blind_rate([r for r in rows if r["cond"] == c and r["seen"]]),
                            "unseen": blind_rate([r for r in rows if r["cond"] == c and not r["seen"]])}
-                       for c in key["conditions"]},
-           "images": {r["image_id"]: {k: r[k] for k in ("blind_id", "label", "note", "cond", "group")} for r in rows}}
+                       for c in key["conditions"] + expl},
+           "images": {r["image_id"]: {k: r[k] for k in ("blind_id", "label", "note", "old", "lines", "same",
+                                                        "too_young", "cond", "group")} for r in rows}}
     write_json(od / "blind_summary.json", out)
     print(json.dumps({c: {k: v for k, v in d.items() if k != "by_group"} for c, d in out["by_cond"].items()},
                      ensure_ascii=False, indent=1))
@@ -757,9 +778,11 @@ def do_decide(char, pipe, rd, args):
     dec = pipe["evaluation"]["decision"]
     ra, rb = dec["rule_a"], dec["rule_b"]
     auto = {c["cond"]: c for c in summ["conditions"]}
-    cands = [{**auto[c], "blind_yes_rate": blind["by_cond"][c]["yes_rate"]} for c in blind["by_cond"] if c != BASE]
+    expl = blind.get("exploratory", [])   # 探索性條件只記錄，判定時排除
+    cands = [{**auto[c], "blind_yes_rate": blind["by_cond"][c]["yes_rate"]} for c in blind["by_cond"]
+             if c != BASE and c not in expl]
     rk = rank(cands, ra, "blind_yes_rate")
-    out = {"decided_at": now_iso(), "rules": dec, "rule_a": {"order": rk["order"],
+    out = {"decided_at": now_iso(), "rules": dec, "excluded_exploratory": expl, "rule_a": {"order": rk["order"],
                                                               "excluded_memorized": rk["excluded_memorized"]}}
     if not rk["order"]:
         out["rule_a"]["result"] = "no_candidate"
@@ -826,6 +849,8 @@ def main():
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--seen-check", choices=["error", "warn"], default="error",
                     help="seen／unseen 標籤與 dataset\\ 標註不符時：error 停止（預設）；warn 只記錄警告（明確指定才用）")
+    ap.add_argument("--exploratory", nargs="+", metavar="COND",
+                    help="blind-build：另加的探索性條件（例如 ck2000）；一起打亂、隱藏，判定（decide）時排除")
     ap.add_argument("--pilot", help="<佇列>/<試點>：評估 runs\\<run>\\pilots\\<佇列>\\<試點>\\ 的 LoRA（pilot_queue.py）")
     args = ap.parse_args()
     char, pipe = load(args.character)
