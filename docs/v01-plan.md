@@ -269,3 +269,19 @@ ck1000 整體 vs v0 ck2000 +0.035；ck1500 整體 vs v0 ck2000 +0.032、正面 v
 ck2000 整體 vs v0 ck2000 +0.045、vs rank32 ck1000 +0.035，正面 vs v0 ck2000 +0.035、vs v0 ck1250 +0.044；ck250、ck500 低於全部參照。
 seen／unseen（排除 E02、E09；含這兩題的數字在 report.html 另列）。自動排名（decision.auto_rank）：ck1750 > ck1000 > ck1250 > ck1500 > ck2000 > …；
 盲測條件建議 ck1750、ck1000＋不掛 LoRA（待 Jacky 確認後才建）。C 槽新圖片：無。
+
+### 8.7 v0.1 評估記錄（Jacky 2026-11-01；不做結論）
+
+- 整體相似度 v0.1 ck2000 比 v0 ck2000 高 0.044（表中四捨五入值 0.568 − 0.524；未四捨五入為 0.0447，8.6 寫 +0.045），超過 0.03；
+  側臉改善最多（側臉左 +0.084、側臉右 +0.102）；角度正確率 75% → 87.5%。
+- 曲線在 2000 步仍是最高點 → M6 可考慮更多步數。
+- 估計年齡 31.3 → 33.7；年齡以盲測 old 比例為準。
+
+### 8.8 v0.1 評估盲測頁（Jacky 2026-11-01）
+
+- 正式判定：依 `decision.auto_rank` 選出的 ck1750、ck1000，加上不掛 LoRA 對照。
+- 探索性（不影響判定）：ck2000。`eval_lora.py blind-build --exploratory ck2000`：一起打亂、隱藏，
+  `blind_key.json` 每張標記 `exploratory`；`blind-merge` 另列並標記；`decide` 排除（`decision.json` 的 `excluded_exploratory`）。
+- 全部 160 張（4 條件 × 40）打亂、隱藏條件、臉部裁切，只放 Ref1；每張 too young 勾選；
+  備註提示「old、紋路、same」（`pipeline.yaml` 的 `evaluation.blind.note_placeholder`）；old 依新規則（備註含 old）。
+- 頁面：`eval\pilot_eval\blind\index.html`，port 8767（`eval_lora.py blind-serve --set pilot`）。
