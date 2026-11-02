@@ -1,75 +1,67 @@
-# v0.1 「老」的小測試：模型 × 表情 2×2（計畫；Jacky 2026-11-02 提出，未執行）
+# v0.1 「老」的小測試：模型 × 表情 2×2（計畫；Jacky 2026-11-02，修訂版，未執行）
 
-> 狀態：**只規劃**。判定規則待 Jacky 確認，確認後寫進 `configs\v01_age2x2\experiment.yaml` 並 commit 才執行。
+> 狀態：**待確認**。設定 `configs\v01_age2x2\experiment.yaml`（`status: draft`）；Jacky 確認後改 `confirmed`、commit 才執行。
+> 修訂（Jacky 2026-11-02）：盲測顯示 soft smile 的 old 比例最高（69%）、calm 最低（21%），
+> 「改用較淡的笑容」的方向與數據不符 → 表情變數改為 calm；題目改為原表情 soft smile／laughing 的 10 題；LoRA 改用 ck1750。
 
-## 1. 目的與背景（Jacky 2026-11-02 的感受，記錄用，不做結論）
+## 1. 背景（Jacky 2026-11-02 的感受，記錄用，不做結論）
 
 - v0.1 比 v0 好，但大部分還是不像 Luna，最主要的問題是「老」。
 - v0.1 資料集只有 7% 被標 old，但 LoRA 生成的圖大多顯老 → 推測老化發生在生成階段。
-- 不重新訓練，用 v0.1 ck2000 測兩個生成端的變數。
 
-## 2. 條件（2×2，LoRA 都是 v0.1 ck2000、強度 1.0、不掛參考圖、同 seed）
+## 2. 條件（v0.1 ck1750、強度 1.0、不掛參考圖、同 seed；不生成不掛 LoRA 的對照）
 
 | 條件 | 模型 | 表情 |
 |---|---|---|
 | D-orig（對照） | Distilled（目前評估設定） | 題目原本的表情 |
-| D-soft | Distilled | 統一改為 "a soft closed-mouth smile" |
+| D-calm | Distilled | calm |
 | B-orig | Base（D2 的設定：50 步、cfg 3.5、euler／simple、空白負向） | 題目原本的表情 |
-| B-soft | Base | 統一改為 "a soft closed-mouth smile" |
+| B-calm | Base | calm |
 
-- 不生成「不掛 LoRA」的對照（這次只比 ck2000 的生成設定）。
-- 表情：pilot 評估集的 20 題**每題都已寫表情**（soft smile 8、calm 7、thoughtful 3、laughing 2），沒有未寫表情的題目；
-  「soft」條件把每題的表情片語整段換成 `a soft closed-mouth smile`，其他字不變。
-- D-orig 與 pilot_eval 的 ck2000 同題、同 seed、同設定；這次仍重新生成（同一次執行、同一套評分），
-  並與 pilot_eval 的對應圖比對（記錄是否相同，只記錄）。
+- calm 沿用現有 calm 題目的寫法（標註片語「calm expression」），不另寫新句子；其他字與原題完全相同。
+- orig 的文字與 pilot 評估集原題完全相同（已逐題比對）；D-orig 與 pilot_eval 的 ck1750 同題同 seed，仍重新生成，
+  並與 pilot_eval 的對應圖比對（只記錄）。
 
-## 3. 題目（pilot 評估集，正面與 3/4 為主，10 題 × 2 seed 20261101、20261102）
+## 3. 題目（test_prompts.yaml 的 `age2x2`；10 題 × orig／calm × 2 seed 20261101、20261102）
 
-| 題 | 角度 | 原表情 |
-|---|---|---|
-| E01 | 正面 | soft smile |
-| E06 | 正面 | calm |
-| E07 | 正面 | laughing |
-| N01 | 正面 | thoughtful |
-| N03 | 正面 | calm |
-| N04 | 正面 | soft smile |
-| E03 | 3/4 右 | soft smile |
-| N08 | 3/4 右 | calm |
-| E08 | 3/4 左 | calm |
-| N05 | 3/4 左 | laughing |
+| 題 | 角度 | 原表情 | seen |
+|---|---|---|---|
+| E01 | 正面 | soft smile | seen |
+| E03 | 3/4 右 | soft smile | seen |
+| E05 | 低頭 | soft smile | seen |
+| E07 | 正面 | laughing | unseen |
+| E10 | 回眸 | soft smile | unseen |
+| N02 | 正面 | soft smile | seen |
+| N04 | 正面 | soft smile | unseen |
+| N05 | 3/4 左 | laughing | seen |
+| N06 | 3/4 左 | soft smile | unseen |
+| N07 | 3/4 右 | soft smile | seen |
 
-- 正面 6 題（不選 E02：seen 標籤不符，見 v01-plan 8.5）、3/4 4 題（左右各 2）；
-  原表情 soft smile 3、calm 4、laughing 2、thoughtful 1（soft 條件對 soft smile 題目改動最小）。
-- 每個條件 20 張，共 80 張。題目可再換，Jacky 確認時決定。
+每條件 20 張，共 80 張。seen／unseen 檢查（error 模式）通過。
 
 ## 4. 盲測
 
-- 80 張臉部裁切全部打亂、隱藏條件，只放 Ref1；是／不是／不確定、too young 勾選、備註提示「old、紋路、same」。
-- old = 備註含 old（common.note_flags）；紋路 = 備註提到 line／wrinkle／crease／fold／紋／皺。
-- port 8777（與 8766、8767、8768、8775、8776 分開）。
+80 張臉部裁切全部打亂、隱藏條件，只放 Ref1；是／不是／不確定、too young 勾選、備註提示「old、紋路、same」；
+old = 備註含 old。port 8777。
 
-## 5. 判定規則（草案，待 Jacky 確認；確認後寫進設定檔，跑完不改）
+## 5. 判定規則（寫進設定檔，跑完不改）
 
-對照 = D-orig。D-soft、B-orig、B-soft 各自判定：
+對照 = D-orig；D-calm、B-orig、B-calm 各自判定：
 
 - **有效** ＝ old 比例 ≤ 對照 − 20 個百分點（20 張中至少少 4 張），**且**「不是」比例 ≤ 對照。
-- 只記錄、不判定：紋路比例、「是」比例、too young、估計年齡（平均、最小、最大；< 24 標示，規則 11）、
-  Ref1 相似度、品質關卡通過率、角度正確率（D2 曾見 Base 正面角度正確率下降）、正面與 3/4 分列、各原表情分列。
-- 結果：
-  - 只有一個單因子條件（D-soft 或 B-orig）有效 → 記錄該因子；
-  - 兩個單因子都有效 → 另列 B-soft 是否也有效、old 比例是否低於兩者；
-  - 都無效 → none_effective。
+- 特別標出（不影響判定）：old 下降但「是」也明顯下降的條件（草案：「是」比例 ≤ 對照 − 10 個百分點，且 old 比例 < 對照）。
+- 另外列出（不影響判定）：「是」比例的變化、紋路、too young、估計年齡（< 24 標示，規則 11）、Ref1 相似度、角度正確率、
+  品質關卡通過率；依角度組與原表情分列。
 - 注意（只列出）：每條件 20 張，1 張 = 5 個百分點；同一批圖兩次盲測一致性約 71%（M1b）。
 
-## 6. 需要的程式修改（確認後才做）
+## 6. 程式與設定
 
-- `test_prompts.yaml` 新增 key `age2x2`（不改 v0_eval、v1_eval，兩者唯讀）：10 題 × 2 表情 = 20 筆，
-  欄位沿用原題，soft 版加 `expression_text: a soft closed-mouth smile` 與 `base_prompt`（同 makeup_test 的做法）。
-- `eval_lora.py`：`expression_text`（同 `makeup_text`：把唯一的「, <表情片語>,」換掉；找不到唯一就停止）。
-- `pipeline.yaml` 評估組：`age2x2_d`（Distilled）、`age2x2_b`（Base，沿用 `*klein_base`、`*klein_base_check`）、
-  各自的冒煙組（2 張；smoke_gate 同 D2：每張 ≤ 90 秒、第一張不計、RAM 峰值 ≤ 30 GB）；checkpoints [2000]、include_base false。
-- 新腳本 `scripts\lumen\v01_age2x2.py`：兩個評估組的結果合成一個盲測頁（build／serve／merge／decide），
-  規則讀 `configs\v01_age2x2\experiment.yaml`。
+- `test_prompts.yaml`：新增 `age2x2`（v0_eval、v1_eval 唯讀不動）。
+- `pipeline.yaml`：評估組 `age2x2_d_smoke`、`age2x2_d`、`age2x2_b_smoke`、`age2x2_b`（checkpoints [1750]、include_base false；
+  Base 沿用 `*klein_base`、`*klein_base_check`）。`eval_lora.py` 不需修改（calm 是既有的表情值）。
+- 新腳本 `scripts\lumen\v01_age2x2.py`（確認後才寫）：build（兩組 80 張合成一頁）、serve、merge、decide。
+- 執行：`run_v01_train_eval.ps1 -EvalOnly -Smoke age2x2_d_smoke -Full age2x2_d`，完成後再
+  `-Smoke age2x2_b_smoke -Full age2x2_b`（各自獨立程序、開跑前 VRAM／RAM 檢查、`watch_job --once` 監看）。
 
 ## 7. 預估時間與資源
 
@@ -78,9 +70,8 @@
 | Distilled 冒煙＋正式 | 2＋40 | 約 6 分鐘（含載入） | pilot_eval 360 張 1715 秒（每張約 4.8 秒） |
 | Base 冒煙＋正式 | 2＋40 | 約 45 分鐘（含載入） | v0_diag_d2 40 張 2325 秒（每張約 58 秒）；冒煙 2 張 185 秒 |
 | CPU 評分 | 84 | 約 5 分鐘 | |
-| 合計 | | **約 1 小時**（另加程式修改與 dry run） | |
+| 合計 | | **約 1 小時** | |
 
-- VRAM：Distilled 峰值 11,714 MiB（pilot_eval）、Base 峰值 11,750 MiB（v0_diag_d2）→ 開跑前可用 VRAM 需接近整張 GPU；
-  沿用評估的開跑前檢查（不足就停，不降低門檻、不關程式）。
-- RAM：Base 峰值 27,513～27,566 MiB（v0_diag_d2），smoke_gate 上限 30,720 MiB；Distilled 峰值 24,245 MiB。
-- 輸出全部在 `L:\LumenData\characters\luna\runs\20261026_v01full001\eval\` 下（新資料夾），不動 pilot_eval。
+- VRAM 峰值：Distilled 11,714 MiB（pilot_eval）、Base 11,750 MiB（v0_diag_d2）；開跑前檢查不足就停（不降低門檻、不關程式）。
+- RAM 峰值：Base 27,513～27,566 MiB（smoke_gate 上限 30,720）、Distilled 24,245 MiB。
+- 輸出：`runs\20261026_v01full001\eval\age2x2_d\`、`age2x2_b\`（新資料夾；不動 pilot_eval）。

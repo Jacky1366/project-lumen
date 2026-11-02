@@ -1,0 +1,30 @@
+# v0.1 「老」的 2×2 測試（Jacky 2026-11-02；docs/v01-age-test-plan.md）
+# 模型（Distilled／Base）× 表情（原表情／calm），LoRA = v0.1 ck1750（規則 a 選出），不重新訓練
+# 生成與自動評分：pipeline.yaml evaluation.sets 的 age2x2_d、age2x2_b（eval_lora.py）；
+# 盲測與判定：scripts\lumen\v01_age2x2.py（兩組合成一個盲測頁）。判定規則跑完不改。
+status: draft                  # draft：待 Jacky 確認；確認後改 confirmed 並 commit 才執行
+run: 20261026_v01full001
+checkpoint: 1750
+prompts: age2x2                # test_prompts.yaml：E01 E03 E05 E07 E10 N02 N04 N05 N06 N07 × orig／calm
+seeds: [20261101, 20261102]
+conditions:                    # 條件 = 評估組 × 題目後綴（每條件 10 題 × 2 seed = 20 張）
+  D-orig: {set: age2x2_d, suffix: orig}   # 對照（目前評估設定）
+  D-calm: {set: age2x2_d, suffix: calm}
+  B-orig: {set: age2x2_b, suffix: orig}
+  B-calm: {set: age2x2_b, suffix: calm}
+control: D-orig
+blind:
+  port: 8777
+  shuffle_seed: 20261102
+  note_placeholder: "備註（可選；例：old、紋路、same）"
+  too_young: true
+decision:
+  status: draft
+  old_match: contains          # old = 備註含 old（common.note_flags）
+  effective:                   # 某條件有效 ＝ 兩項都成立
+    old_rate_drop_min: 0.20    # old 比例 ≤ 對照 − 20 個百分點（20 張中至少少 4 張）
+    no_rate_max_vs_control: 0  # 「不是」比例 ≤ 對照
+  flag_yes_drop:               # 特別標出：old 下降但「是」也明顯下降（只標示，不影響判定）
+    yes_rate_drop_min: 0.10    # 草案：「是」比例 ≤ 對照 − 10 個百分點（2 張）且 old 比例 < 對照
+  record_only: [yes_rate_change, lines_rate, too_young_rate, est_age, similarity, angle_dir_ok_rate,
+                gate_pass_rate, by_angle_group, by_original_expression]

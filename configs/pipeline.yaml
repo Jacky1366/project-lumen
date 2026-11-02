@@ -274,6 +274,41 @@ evaluation:
       include_base: false
       seeds: [20261101, 20261102]
       out: makeup_test
+    # v0.1 「老」的 2×2 測試（Jacky 2026-11-02；configs\v01_age2x2\experiment.yaml、docs/v01-age-test-plan.md）：
+    # v0.1 ck1750 × age2x2 20 題（10 題 × orig／calm）× 2 seed；模型 Distilled（_d）／Base（_b）；不掛 LoRA 的對照不生成
+    # 盲測與判定：scripts\lumen\v01_age2x2.py（兩組合成一個盲測頁）
+    age2x2_d_smoke:            # 冒煙 2 張（Distilled；smoke_gate 同 pilot_smoke）
+      prompts: age2x2
+      prompt_ids: [E01orig, E01calm]
+      checkpoints: [1750]
+      include_base: false
+      seeds: [20261101]
+      smoke_gate: {max_image_seconds: 60, exclude_first_image: true, max_ram_peak_mib: 30720}
+      out: age2x2_d_smoke
+    age2x2_d:                  # 20 題 × 2 seed = 40 張（orig 20 張與 pilot_eval 的 ck1750 同題同 seed）
+      prompts: age2x2
+      checkpoints: [1750]
+      include_base: false
+      seeds: [20261101, 20261102]
+      out: age2x2_d
+    age2x2_b_smoke:            # 冒煙 2 張（Base；設定與 smoke_gate 同 v0_diag_d2_smoke）
+      prompts: age2x2
+      prompt_ids: [E01orig, E01calm]
+      checkpoints: [1750]
+      include_base: false
+      seeds: [20261101]
+      generation: *klein_base
+      unet_check: *klein_base_check
+      smoke_gate: {max_image_seconds: 90, exclude_first_image: true, max_ram_peak_mib: 30720}
+      out: age2x2_b_smoke
+    age2x2_b:                  # 20 題 × 2 seed = 40 張（Base）
+      prompts: age2x2
+      checkpoints: [1750]
+      include_base: false
+      seeds: [20261101, 20261102]
+      generation: *klein_base
+      unet_check: *klein_base_check
+      out: age2x2_b
   # 每個 checkpoint 的曲線（eval_lora.py score → curve.json、curve.html）
   curve:
     metrics: [sim_mean, sim_median, gate_pass_rate, angle_dir_ok_rate, identity_pass_rate, age_mean, ref2_lean_rate,
