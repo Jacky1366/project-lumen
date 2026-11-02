@@ -307,3 +307,11 @@ old = 備註含 old。這次每張備註有 old 的也都有紋路（兩欄數�
   v0.1 只看同 10 題同 seed：ck1750 是 3/20、正面 0/8；ck1000 2/20、正面 2/8；ck2000 3/20、正面 1/8。
 - 依原表情（LoRA 三條件合計 old）：soft smile 8 題 33/48（69%）、laughing 2 題 5/12（42%）、thoughtful 3 題 5/18（28%）、
   calm 7 題 9/42（21%）；不掛 LoRA 全部 0。old 6/6 的題：E03、N04、N07（都是 soft smile；這三題的「是」也最多：4/6、5/6、5/6）。
+
+### 8.10 Jacky 的判讀與記錄（2026-11-02；不做結論）
+
+- 規則 a：照規則讀，差距 0.15 不算平手（`tie_if_diff_below` 是「< 0.15」），**維持 ck1750**。記錄此邊界情況；規則不修改。
+- 表情與 old（LoRA 三條件合計）：soft smile 69%、laughing 42%、thoughtful 28%、calm 21%；不掛 LoRA 全部 0。
+- old 最高的三題（E03、N04、N07，皆 soft smile）同時也是「是」最多的題目。
+- 先前「改用較淡的笑容」的方向與數據不符，2×2 測試的表情變數改為 calm（`docs/v01-age-test-plan.md` 修訂版）。
+- 清理：8767 已停止；`pilot_eval\blind\index.html` 已還原為補標前的版本（移除暫時的 `?only=` 篩選；SHA-256 與備份相同）。
