@@ -2,7 +2,7 @@
 # 模型（Distilled／Base）× 表情（原表情／calm），LoRA = v0.1 ck1750（規則 a 選出），不重新訓練
 # 生成與自動評分：pipeline.yaml evaluation.sets 的 age2x2_d、age2x2_b（eval_lora.py）；
 # 盲測與判定：scripts\lumen\v01_age2x2.py（兩組合成一個盲測頁）。判定規則跑完不改。
-status: draft                  # draft：待 Jacky 確認；確認後改 confirmed 並 commit 才執行
+status: paused                 # Jacky 2026-11-02：暫停（未生成）；之後當作 Lumen Judge 的期末考（docs/judge-plan.md 階段 4）
 run: 20261026_v01full001
 checkpoint: 1750
 prompts: age2x2                # test_prompts.yaml：E01 E03 E05 E07 E10 N02 N04 N05 N06 N07 × orig／calm
