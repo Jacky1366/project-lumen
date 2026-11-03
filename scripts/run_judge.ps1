@@ -1,0 +1,77 @@
+﻿# Lumen Judge（docs/judge-plan.md）長任務的獨立程序執行器：
+#   -Mode features：judge_dataset.py features（qc 環境；InsightFace CPU ＋ CLIP）
+#   -Mode vlm-smoke：judge_vlm.py smoke --image <Image>（train 環境）
+#   -Mode vlm：judge_vlm.py features（train 環境）
+# 開跑前 VRAM／RAM 檢查（configs\judge\judge.yaml 的 preflight.<features|vlm>）：不足就等 5 分鐘再查，最多再查 4 次，仍不足就停止
+# （不降低門檻、不關閉程式）。監看：L:\LumenData\judge\logs\<mode>_<時間>.launch.json；watch_job.py --launch <launch.json> --once
+# 用法：
+#   powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\run_judge.ps1 -Mode features
+param([Parameter(Mandatory = $true)][ValidateSet('features', 'vlm-smoke', 'vlm')][string]$Mode, [string]$Image,
+      [string]$LogBase, [switch]$Inner)
+$ErrorActionPreference = 'Stop'
+Set-Location C:\Lumen\app
+$logs = 'L:\LumenData\judge\logs'
+
+function Write-JsonFile($path, $obj) {
+    [IO.File]::WriteAllText($path, ($obj | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding $false))
+}
+function Get-Tail($path, $n) {
+    if (-not (Test-Path $path)) { return @() }
+    $fs = [IO.File]::Open($path, 'Open', 'Read', 'ReadWrite')
+    try { $lines = (New-Object IO.StreamReader($fs, [Text.Encoding]::UTF8)).ReadToEnd() -split "`r?`n" } finally { $fs.Close() }
+    return @($lines | Where-Object { $_ -ne '' } | Select-Object -Last $n)
+}
+
+if (-not $Inner) {
+    New-Item -ItemType Directory -Force $logs | Out-Null
+    $out = "$logs\$($Mode)_$(Get-Date -Format yyyyMMdd_HHmmss)"
+    $argv = @('-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath, '-Mode', $Mode, '-LogBase', $out, '-Inner')
+    if ($Image) { $argv += '-Image', $Image }
+    $p = Start-Process powershell -ArgumentList $argv -RedirectStandardOutput "$out.out.log" -RedirectStandardError "$out.err.log" `
+        -WindowStyle Hidden -PassThru
+    Write-JsonFile "$out.launch.json" ([ordered]@{ job = "judge_$Mode"; pid = $p.Id; started_at = (Get-Date -Format o);
+        out_log = "$out.out.log"; err_log = "$out.err.log"; exit_file = "$out.exit.json" })
+    Write-Output "started judge_$Mode (PID $($p.Id)); watch: C:\Lumen\envs\qc\Scripts\python.exe -X utf8 scripts\lumen\watch_job.py --launch $out.launch.json --once"
+    exit 0
+}
+
+[Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
+. "$PSScriptRoot\load_env.ps1"
+$env:TMP = 'C:\Lumen\tmp'; $env:TEMP = 'C:\Lumen\tmp'
+$qc = 'C:\Lumen\envs\qc\Scripts\python.exe'
+$train = 'C:\Lumen\envs\train\Scripts\python.exe'
+function Log($msg) { Write-Output "[$(Get-Date -Format s)] $msg" }
+
+$rc = 0; $errText = $null; $info = [ordered]@{ mode = $Mode }
+try {
+    $key = $(if ($Mode -eq 'features') { 'features' } else { 'vlm' })
+    $pf = & $qc -X utf8 -c "import yaml; f = yaml.safe_load(open(r'configs\judge\judge.yaml', encoding='utf-8'))['preflight']['$key']; print(f['min_free_vram_mib'], f['min_free_ram_mib'])"
+    if ($LASTEXITCODE) { throw '讀不到 judge.yaml 的 preflight' }
+    $minV, $minR = [int]($pf -split ' ')[0], [int]($pf -split ' ')[1]
+    $ok = $false
+    for ($t = 1; $t -le 5; $t++) {
+        $vram = [int]((& nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits) | Select-Object -First 1)
+        $ram = [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024)
+        Log "VRAM／RAM 檢查 $t/5：可用 VRAM $vram MiB（需 ≥ $minV）、RAM $ram MiB（需 ≥ $minR）"
+        if ($vram -ge $minV -and $ram -ge $minR) { $ok = $true; break }
+        if ($t -lt 5) { Log '不足，5 分鐘後再查'; Start-Sleep 300 }
+    }
+    $info.preflight = [ordered]@{ ok = $ok; vram = $vram; ram = $ram; min_vram = $minV; min_ram = $minR; checks = $t }
+    if (-not $ok) { throw "VRAM／RAM 不足（查了 5 次），停止；不降低門檻、不關閉程式" }
+    if ($Mode -eq 'features') {
+        & $qc -X utf8 scripts\lumen\judge_dataset.py features
+    } elseif ($Mode -eq 'vlm-smoke') {
+        & $train -X utf8 scripts\lumen\judge_vlm.py smoke --image $Image
+    } else {
+        & $train -X utf8 scripts\lumen\judge_vlm.py features
+    }
+    if ($LASTEXITCODE) { throw "$Mode 失敗（$LASTEXITCODE）" }
+    Log "$Mode done"
+} catch {
+    $errText = "$_"; $rc = 1; Log "STOP: $errText"
+} finally {
+    Write-JsonFile "$LogBase.exit.json" ([ordered]@{ status = $(if ($rc -eq 0) { 'success' } else { 'failed' }); exit_code = $rc;
+        finished_at = (Get-Date -Format o); error = $errText; info = $info;
+        out_tail = (Get-Tail "$LogBase.out.log" 20); err_tail = (Get-Tail "$LogBase.err.log" 20) })
+}
+exit $rc

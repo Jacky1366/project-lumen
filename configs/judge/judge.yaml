@@ -1,0 +1,23 @@
+# Lumen Judge（docs/judge-plan.md；Jacky 2026-11-02）：資料表、特徵、VLM 設定
+out_dir: L:\LumenData\judge
+preflight:                   # 開跑前 VRAM／RAM（不足就等 5 分鐘再查，最多再查 4 次，仍不足就停止）
+  features: {min_free_vram_mib: 3000, min_free_ram_mib: 8192}    # InsightFace CPU ＋ CLIP ViT-L/14（約 1.7 GB）
+  vlm: {min_free_vram_mib: 10500, min_free_ram_mib: 12288}        # Qwen3-VL 4B bf16（約 9 GB）
+features:                    # judge_dataset.py features
+  crop_tight_expand: 0.30    # 同盲測頁的臉部裁切（pipeline.yaml face_crop.expand）
+  crop_wide_expand: 1.20     # 含頭髮與頭型的寬裁切（CLIP 與 VLM）
+  texture_sigma: 0.012       # 皮膚紋理：L − 高斯（此值 × 臉寬）的標準差（同 skin_retouch 的 split_sigma）
+  dodge_config: configs/skin_retouch/preview_dodge.yaml    # 暗線偵測參數（dodge 預覽）
+  crease_config: configs/skin_retouch/preview_crease.yaml  # 法令紋、嘴角外側摺痕區域
+vlm:
+  weights: L:\LumenData\models\aitk\text_encoders\qwen3vl_4b_bf16.safetensors
+  hf_repo: Qwen/Qwen3-VL-4B-Instruct      # config、tokenizer、processor 只從 HF 快取讀（離線）
+  image_size: 448                        # 送進 VLM 的裁切邊長（含頭髮的寬裁切）
+  max_new_tokens: 60
+  # 是／否題：取第一個生成 token 的 yes／no 機率（P = p_yes / (p_yes + p_no)）
+  questions:
+    same_person: "Image 1 is the reference person. Is the person in image 2 the same person as in image 1? Answer yes or no."
+    looks_older_than_25: "Does the woman in this photo look older than 25 years old? Answer yes or no."
+    visible_lines: "Does the woman's face show visible smile lines, nasolabial folds or wrinkles? Answer yes or no."
+  apparent_age: "How old does the woman in this photo look? Answer with a single number only."
+  describe: "Describe this woman's face in one sentence: apparent age, expression, and any signs of aging."
