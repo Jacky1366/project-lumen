@@ -1,0 +1,319 @@
+{
+  "examined_at": "2026-11-03T14:12:19-07:00",
+  "model": "judge_yes_hand_v1",
+  "sealed": {
+    "created_at": "2026-11-03T13:12:53-07:00",
+    "model": "judge_yes_hand_v1",
+    "model_file_sha256": "c2e88d8f9e14224d6244857cfa7488615df207bea6460a462693d612eab3e6f8",
+    "summaries": [
+      "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\age2x2_d\\summary.json",
+      "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\age2x2_b\\summary.json"
+    ],
+    "n": 80,
+    "no_face": 0,
+    "in_training_table": 20,
+    "bands": {
+      "low": 35,
+      "mid": 45,
+      "high": 0
+    },
+    "predictions_csv_sha256": "2e8e6700c3ab6c14b9154252c19a1033eb09ce07a4e9e6827ff39dc493057b40",
+    "git_commit": "e9d311abcb80bad5846923617dd272bb330768ae"
+  },
+  "pass_criteria": {
+    "agree_min": 0.64,
+    "auc_min": 0.75,
+    "threshold": 0.5
+  },
+  "pass": {
+    "agree": {
+      "value": 0.54,
+      "min": 0.64,
+      "met": false
+    },
+    "auc": {
+      "value": 0.621,
+      "min": 0.75,
+      "met": false
+    }
+  },
+  "overall": {
+    "n_labels": 80,
+    "n_yes_no": 63,
+    "yes": 28,
+    "unsure": 17,
+    "no_prediction": 0,
+    "agree": 0.54,
+    "majority_agree": 0.556,
+    "auc": 0.621
+  },
+  "by_model": {
+    "Distilled": {
+      "n_labels": 40,
+      "n_yes_no": 30,
+      "yes": 19,
+      "unsure": 10,
+      "no_prediction": 0,
+      "agree": 0.367,
+      "majority_agree": 0.633,
+      "auc": 0.756
+    },
+    "Base": {
+      "n_labels": 40,
+      "n_yes_no": 33,
+      "yes": 9,
+      "unsure": 7,
+      "no_prediction": 0,
+      "agree": 0.697,
+      "majority_agree": 0.727,
+      "auc": 0.611
+    }
+  },
+  "by_condition": {
+    "D-orig": {
+      "n_labels": 20,
+      "n_yes_no": 14,
+      "yes": 10,
+      "unsure": 6,
+      "no_prediction": 0,
+      "agree": 0.286,
+      "majority_agree": 0.714,
+      "auc": 0.925
+    },
+    "D-calm": {
+      "n_labels": 20,
+      "n_yes_no": 16,
+      "yes": 9,
+      "unsure": 4,
+      "no_prediction": 0,
+      "agree": 0.438,
+      "majority_agree": 0.562,
+      "auc": 0.587
+    },
+    "B-orig": {
+      "n_labels": 20,
+      "n_yes_no": 15,
+      "yes": 4,
+      "unsure": 5,
+      "no_prediction": 0,
+      "agree": 0.667,
+      "majority_agree": 0.733,
+      "auc": 0.591
+    },
+    "B-calm": {
+      "n_labels": 20,
+      "n_yes_no": 18,
+      "yes": 5,
+      "unsure": 2,
+      "no_prediction": 0,
+      "agree": 0.722,
+      "majority_agree": 0.722,
+      "auc": 0.662
+    }
+  },
+  "by_angle_group": {
+    "front": {
+      "n_labels": 32,
+      "n_yes_no": 27,
+      "yes": 16,
+      "unsure": 5,
+      "no_prediction": 0,
+      "agree": 0.407,
+      "majority_agree": 0.593,
+      "auc": 0.744
+    },
+    "looking down": {
+      "n_labels": 8,
+      "n_yes_no": 3,
+      "yes": 1,
+      "unsure": 5,
+      "no_prediction": 0,
+      "agree": 0.333,
+      "majority_agree": 0.667,
+      "auc": 0.0
+    },
+    "over shoulder": {
+      "n_labels": 8,
+      "n_yes_no": 3,
+      "yes": 1,
+      "unsure": 5,
+      "no_prediction": 0,
+      "agree": 0.667,
+      "majority_agree": 0.667,
+      "auc": 0.5
+    },
+    "three-quarter left": {
+      "n_labels": 16,
+      "n_yes_no": 14,
+      "yes": 2,
+      "unsure": 2,
+      "no_prediction": 0,
+      "agree": 0.857,
+      "majority_agree": 0.857,
+      "auc": 0.875
+    },
+    "three-quarter right": {
+      "n_labels": 16,
+      "n_yes_no": 16,
+      "yes": 8,
+      "unsure": 0,
+      "no_prediction": 0,
+      "agree": 0.5,
+      "majority_agree": 0.5,
+      "auc": 0.625
+    }
+  },
+  "by_orig_expression": {
+    "laughing": {
+      "n_labels": 16,
+      "n_yes_no": 16,
+      "yes": 1,
+      "unsure": 0,
+      "no_prediction": 0,
+      "agree": 0.938,
+      "majority_agree": 0.938,
+      "auc": 0.933
+    },
+    "soft smile": {
+      "n_labels": 64,
+      "n_yes_no": 47,
+      "yes": 27,
+      "unsure": 17,
+      "no_prediction": 0,
+      "agree": 0.404,
+      "majority_agree": 0.574,
+      "auc": 0.437
+    }
+  },
+  "excluding_in_training_table": {
+    "n_labels": 60,
+    "n_yes_no": 49,
+    "yes": 18,
+    "unsure": 11,
+    "no_prediction": 0,
+    "agree": 0.612,
+    "majority_agree": 0.633,
+    "auc": 0.575
+  },
+  "in_training_table": {
+    "n_labels": 20,
+    "n_yes_no": 14,
+    "yes": 10,
+    "unsure": 6,
+    "no_prediction": 0,
+    "agree": 0.286,
+    "majority_agree": 0.714,
+    "auc": 0.925
+  },
+  "band_simulation": {
+    "all": {
+      "low": {
+        "n": 35,
+        "yes": 9,
+        "no": 20,
+        "unsure": 6,
+        "yes_rate": 0.257
+      },
+      "mid": {
+        "n": 45,
+        "yes": 19,
+        "no": 15,
+        "unsure": 11,
+        "yes_rate": 0.422
+      },
+      "high": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      },
+      "no_prediction": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      }
+    },
+    "Distilled": {
+      "low": {
+        "n": 18,
+        "yes": 6,
+        "no": 9,
+        "unsure": 3,
+        "yes_rate": 0.333
+      },
+      "mid": {
+        "n": 22,
+        "yes": 13,
+        "no": 2,
+        "unsure": 7,
+        "yes_rate": 0.591
+      },
+      "high": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      },
+      "no_prediction": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      }
+    },
+    "Base": {
+      "low": {
+        "n": 17,
+        "yes": 3,
+        "no": 11,
+        "unsure": 3,
+        "yes_rate": 0.176
+      },
+      "mid": {
+        "n": 23,
+        "yes": 6,
+        "no": 13,
+        "unsure": 4,
+        "yes_rate": 0.261
+      },
+      "high": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      },
+      "no_prediction": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      }
+    }
+  },
+  "unsure_p": [
+    0.217,
+    0.239,
+    0.244,
+    0.256,
+    0.262,
+    0.293,
+    0.316,
+    0.327,
+    0.345,
+    0.365,
+    0.383,
+    0.384,
+    0.398,
+    0.417,
+    0.477,
+    0.523,
+    0.611
+  ]
+}
