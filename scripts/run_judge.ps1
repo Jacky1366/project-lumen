@@ -72,7 +72,7 @@ try {
         & $qc -X utf8 scripts\lumen\judge_dataset.py table
     } elseif ($Mode -eq 'exam-predict') {
         # 評估組：experiment.yaml 的 conditions（＋ anchor）用到的 set（依出現順序、不重複）
-        $ex = & $qc -X utf8 -c "import yaml; e = yaml.safe_load(open(r'configs\$Experiment\experiment.yaml', encoding='utf-8')); j = e['judge_exam']; print(e['run']); print(j['out']); print(j.get('model') or j['model_preferred']); print(' '.join(dict.fromkeys(c['set'] for c in list(e['conditions'].values()) + list((e.get('anchor') or {}).values()))))"
+        $ex = & $qc -X utf8 -c "import yaml; e = yaml.safe_load(open(r'configs\$Experiment\experiment.yaml', encoding='utf-8')); j = e['judge_exam']; print(e['run']); print(j['out']); print(j.get('model') or j['model_preferred']); print(' '.join(dict.fromkeys(c['set'] for c in list(e['conditions'].values()) + list((e.get('anchor') or {}).values()) if isinstance(c, dict))))"
         if ($LASTEXITCODE) { throw "讀不到 $Experiment\experiment.yaml 的 judge_exam" }
         $ev = "L:\LumenData\characters\luna\runs\$($ex[0])\eval"
         $name = $(if ($Model) { $Model } else { $ex[2] })
