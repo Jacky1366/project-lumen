@@ -309,6 +309,72 @@ evaluation:
       generation: *klein_base
       unet_check: *klein_base_check
       out: age2x2_b
+    # v01_basestr：Base × calm 的 LoRA 強度試點（Jacky 2026-11-03；configs\v01_basestr\experiment.yaml、docs/v01-basestr-plan.md）
+    # v0.1 ck1750 × age2x2 的 10 個 calm 題 × 2 seed；只改 LoRA 強度（1.0／1.3／1.5），其他同 age2x2_b；不掛 LoRA 的對照不生成
+    # 盲測與判定：scripts\lumen\v01_basestr.py（60 張 ＋ 2×2 的 D-orig 20 張錨點，同一盲測頁）
+    basestr_s15_smoke:         # 冒煙 2 張（強度 1.5；smoke_gate 同 age2x2_b_smoke）
+      prompts: age2x2
+      prompt_ids: [E01calm, N05calm]
+      checkpoints: [1750]
+      include_base: false
+      lora_strength: 1.5
+      seeds: [20261101]
+      generation: *klein_base
+      unet_check: *klein_base_check
+      smoke_gate: {max_image_seconds: 90, exclude_first_image: true, max_ram_peak_mib: 30720}
+      out: basestr_s15_smoke
+    basestr_s15:               # 10 題 × 2 seed = 20 張（強度 1.5）
+      prompts: age2x2
+      prompt_ids: &calm_ids [E01calm, E03calm, E05calm, E07calm, E10calm, N02calm, N04calm, N05calm, N06calm, N07calm]
+      checkpoints: [1750]
+      include_base: false
+      lora_strength: 1.5
+      seeds: [20261101, 20261102]
+      generation: *klein_base
+      unet_check: *klein_base_check
+      out: basestr_s15
+    basestr_s13_smoke:         # 冒煙 2 張（強度 1.3）
+      prompts: age2x2
+      prompt_ids: [E01calm, N05calm]
+      checkpoints: [1750]
+      include_base: false
+      lora_strength: 1.3
+      seeds: [20261101]
+      generation: *klein_base
+      unet_check: *klein_base_check
+      smoke_gate: {max_image_seconds: 90, exclude_first_image: true, max_ram_peak_mib: 30720}
+      out: basestr_s13_smoke
+    basestr_s13:               # 10 題 × 2 seed = 20 張（強度 1.3）
+      prompts: age2x2
+      prompt_ids: *calm_ids
+      checkpoints: [1750]
+      include_base: false
+      lora_strength: 1.3
+      seeds: [20261101, 20261102]
+      generation: *klein_base
+      unet_check: *klein_base_check
+      out: basestr_s13
+    basestr_s10_smoke:         # 冒煙 2 張（強度 1.0）
+      prompts: age2x2
+      prompt_ids: [E01calm, N05calm]
+      checkpoints: [1750]
+      include_base: false
+      lora_strength: 1.0
+      seeds: [20261101]
+      generation: *klein_base
+      unet_check: *klein_base_check
+      smoke_gate: {max_image_seconds: 90, exclude_first_image: true, max_ram_peak_mib: 30720}
+      out: basestr_s10_smoke
+    basestr_s10:               # 10 題 × 2 seed = 20 張（強度 1.0 ＝ 對照；重新生成，與 2×2 B-calm 的像素比對只記錄）
+      prompts: age2x2
+      prompt_ids: *calm_ids
+      checkpoints: [1750]
+      include_base: false
+      lora_strength: 1.0
+      seeds: [20261101, 20261102]
+      generation: *klein_base
+      unet_check: *klein_base_check
+      out: basestr_s10
   # 每個 checkpoint 的曲線（eval_lora.py score → curve.json、curve.html）
   curve:
     metrics: [sim_mean, sim_median, gate_pass_rate, angle_dir_ok_rate, identity_pass_rate, age_mean, ref2_lean_rate,

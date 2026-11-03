@@ -1,0 +1,45 @@
+# v01_basestr：Base × calm 的 LoRA 強度試點（Jacky 2026-11-03；docs/v01-basestr-plan.md）
+# 只改一個變數：LoRA 強度（v0.1 ck1750；Base；calm）。生成：pipeline.yaml evaluation.sets 的 basestr_s10／s13／s15（eval_lora.py）
+# 盲測與判定：scripts\lumen\v01_basestr.py（60 張 ＋ 2×2 的 D-orig 20 張錨點 = 80 張，同一盲測頁）。判定規則生成前 commit，跑完不改。
+status: confirmed              # Jacky 2026-11-03
+run: 20261026_v01full001
+checkpoint: 1750
+prompts: age2x2                # 10 個 calm 題（E01 E03 E05 E07 E10 N02 N04 N05 N06 N07）
+seeds: [20261101, 20261102]
+conditions:                    # 條件 = 評估組 × 題目後綴（每條件 20 張）
+  S1.0: {set: basestr_s10, suffix: calm, strength: 1.0}   # 對照（重新生成）
+  S1.3: {set: basestr_s13, suffix: calm, strength: 1.3}
+  S1.5: {set: basestr_s15, suffix: calm, strength: 1.5}
+anchor:                        # 錨點：2×2 的 D-orig 20 張（不重新生成；不參與判定、不計入評審考試）
+  D-orig: {set: age2x2_d, suffix: orig}
+  previous_blind_summary: docs/judge-exam/blind_summary.json   # 2×2 那一場 D-orig 的「是」與 old（只記錄比較）
+control: S1.0
+pixel_compare:                 # 只記錄：S1.0 與 2×2 B-calm 同題同 seed 的像素 SHA-256
+  S1.0: {set: age2x2_b, suffix: calm}
+blind:
+  port: 8777
+  shuffle_seed: 20261103
+  note_placeholder: "備註（可選；例：old、紋路、same）"
+  too_young: true
+decision:
+  status: confirmed            # Jacky 2026-11-03
+  old_match: contains          # old = 備註含 old（common.note_flags）
+  judged: [S1.3, S1.5]         # 各自判定
+  effective:                   # 有效 ＝ 兩項都成立（分母 = 該條件 20 張，含不確定）
+    yes_rate_min: 0.45         # 「是」比例 ≥ 45%（≥ 9/20）
+    old_rate_max: 0.30         # old 比例 ≤ 30%（≤ 6/20）
+  tie_break:                   # 1.3 與 1.5 都有效時：選「是」較高者；差距 ≤ 2 張時選強度較低者
+    pick: higher_yes
+    close_max_count: 2
+    close_pick: lower_strength
+  record_only: [vs_control, no_rate, lines_rate, too_young_rate, est_age, similarity, angle_dir_ok_rate,
+                gate_pass_rate, by_angle_group, by_original_expression, anchor_vs_previous, pixel_compare, judge_p_yes]
+judge_exam:                    # Lumen Judge 第二次考試（Jacky 2026-11-03；封存預測前 commit，跑完不改）
+  model_preferred: judge_yes_hand_v2   # stage3_v2 通過才凍結；未通過則用 v1
+  model_fallback: judge_yes_hand_v1
+  out: L:\LumenData\judge\exam_basestr
+  pass: {agree_min: 0.64, auc_min: 0.75, threshold: 0.5}   # 是／不是標記（不確定排除）；同第一次考試
+  scored: [S1.0, S1.3, S1.5]   # 只計 60 張 Base 圖
+  report_only: [D-orig]        # 錨點：評審看過的圖，另外列出、不計入
+  report_split: {S1.0: [S1.0], S1.3: [S1.3], S1.5: [S1.5]}
+  bands: {low_below: 0.3, high_above: 0.7}                  # 只記錄（C 流程暫停）
