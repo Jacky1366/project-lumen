@@ -217,3 +217,31 @@ old、紋路、same 依新規則從備註重新計算（`common.note_flags`：�
   分布與單特徵相關：`feature_report.json`（`scripts\lumen\judge_report.py`）。
 - VLM 冒煙：**未執行**。開跑前檢查 5 次（每 5 分鐘）可用 VRAM 都是 9,971～9,973 MiB，低於 10,500 → 依規則停止
   （不降低門檻、不關閉程式、不下載替代模型）。
+- Jacky 記錄（2026-11-02，不做結論）：
+  - 同樣 20 張不掛 LoRA 的圖：v0 評估時 old 19 次、v0.1 評估時 0 次，「是」標記兩次一致（都是「不是」）
+    → old 標記可能受同一批圖的對照影響（相對判斷），P(old) 的上限可能偏低。
+  - 摺痕偵測特徵（`crease_*`）與 old 的單特徵 AUC 只有 0.435～0.598。
+  - 對 Ref1 相似度（`sim_ref1`）單獨對「是」的 AUC 為 0.794。
+- Jacky 決定（2026-11-02）：**先進入階段 3，不含 VLM**；VLM 等 Jacky 清出顯存後再補跑（不降低門檻、不下載替代模型）。
+
+## 11. 階段 3：離線訓練與驗證的做法（2026-11-02；開跑前 commit，跑完不改及格標準）
+
+程式 `scripts\lumen\judge_train.py`（train 環境，只用 CPU），參數在 `configs\judge\judge.yaml` 的 `stage3`；
+執行 `scripts\run_judge.ps1 -Mode train`；輸出 `L:\LumenData\judge\stage3\`（`results.json`、`oof.csv`、`report.md`）。
+
+- 兩個評審分開：P(是)（train_yes 760 列；是 = 1）、P(old)（train_old 753 列；備註含 old = 1）。
+- 比較組（同一切分）：
+  - **dumb**（笨模型）：只有圖片類型＋角度的 one-hot；
+  - **arcface**：sim_ref1、sim_ref2、d、sim_anchor；
+  - **hand**：`features.csv` 全部數值特徵（含 arcface、姿態、年齡、臉型、嘴、摺痕、紋理）；
+  - **clip**：hand ＋ CLIP 緊密、寬裁切各 16 個主成分（PCA 只在訓練折的圖上擬合）。
+- 模型：缺值補訓練折中位數 → 標準化 → L2 logistic regression（不加類別權重）；C 由訓練折內的分組內層 4 折（AUC）從
+  0.001～10 中選。
+- 切分：StratifiedGroupKFold 5 折（組 = 原圖群組，種子 20261102），指標取測試折；標過兩次的圖兩筆都保留、同組。
+- 留一來源：整個來源當測試；訓練另外排除與測試來源同組的列（同像素重複圖跨來源）。
+- P(是) 的不確定：A（排除，正式判定）；B（不確定 = 是＋不是各權重 0.5）只作對照，兩者都在 A 的測試列評分；
+  另列 A 的評審對不確定圖給的機率分布。
+- FLUX.2 額外測試集（77 個是／不是標記）：以全部 train_yes 訓練後預測；另報排除與 FLUX.2 同組（同指令）的訓練列的結果。
+- P(old) 另報：每個來源內部的 AUC（測試折預測限制在該來源）；排除不掛 LoRA 的圖（訓練與測試都排除）。
+- 依角度、表情、圖片類型、來源列出一致率與 AUC；及格判定用第 9 節的最終標準（門檻 0.5）。
+- 前 10 個特徵：以全部訓練列擬合，標準化係數絕對值前 10 名與正負號。

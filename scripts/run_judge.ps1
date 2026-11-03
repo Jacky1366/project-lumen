@@ -2,11 +2,12 @@
 #   -Mode features：judge_dataset.py features（qc 環境；InsightFace CPU ＋ CLIP）
 #   -Mode vlm-smoke：judge_vlm.py smoke --image <Image>（train 環境）
 #   -Mode vlm：judge_vlm.py features（train 環境）
+#   -Mode train：judge_train.py（階段 3；train 環境，只用 CPU）
 # 開跑前 VRAM／RAM 檢查（configs\judge\judge.yaml 的 preflight.<features|vlm>）：不足就等 5 分鐘再查，最多再查 4 次，仍不足就停止
 # （不降低門檻、不關閉程式）。監看：L:\LumenData\judge\logs\<mode>_<時間>.launch.json；watch_job.py --launch <launch.json> --once
 # 用法：
 #   powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\run_judge.ps1 -Mode features
-param([Parameter(Mandatory = $true)][ValidateSet('features', 'vlm-smoke', 'vlm')][string]$Mode, [string]$Image,
+param([Parameter(Mandatory = $true)][ValidateSet('features', 'vlm-smoke', 'vlm', 'train')][string]$Mode, [string]$Image,
       [string]$LogBase, [switch]$Inner)
 $ErrorActionPreference = 'Stop'
 Set-Location C:\Lumen\app
@@ -44,7 +45,7 @@ function Log($msg) { Write-Output "[$(Get-Date -Format s)] $msg" }
 
 $rc = 0; $errText = $null; $info = [ordered]@{ mode = $Mode }
 try {
-    $key = $(if ($Mode -eq 'features') { 'features' } else { 'vlm' })
+    $key = $(if ($Mode -eq 'features') { 'features' } elseif ($Mode -eq 'train') { 'train' } else { 'vlm' })
     $pf = & $qc -X utf8 -c "import yaml; f = yaml.safe_load(open(r'configs\judge\judge.yaml', encoding='utf-8'))['preflight']['$key']; print(f['min_free_vram_mib'], f['min_free_ram_mib'])"
     if ($LASTEXITCODE) { throw '讀不到 judge.yaml 的 preflight' }
     $minV, $minR = [int]($pf -split ' ')[0], [int]($pf -split ' ')[1]
@@ -60,6 +61,8 @@ try {
     if (-not $ok) { throw "VRAM／RAM 不足（查了 5 次），停止；不降低門檻、不關閉程式" }
     if ($Mode -eq 'features') {
         & $qc -X utf8 scripts\lumen\judge_dataset.py features
+    } elseif ($Mode -eq 'train') {
+        & $train -X utf8 scripts\lumen\judge_train.py
     } elseif ($Mode -eq 'vlm-smoke') {
         & $train -X utf8 scripts\lumen\judge_vlm.py smoke --image $Image
     } else {
