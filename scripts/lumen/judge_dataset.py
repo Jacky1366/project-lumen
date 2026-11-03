@@ -16,6 +16,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import re
 import sys
 from collections import Counter, defaultdict
@@ -46,6 +47,12 @@ OLD_SINCE = "2026-10-21"   # P(old) 只用 v0 試點起的來源（Jacky 2026-11
 
 def load_cfg():
     return yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+
+
+def stage_of(cfg):
+    """LUMEN_JUDGE_STAGE（預設 stage3 = v1）：資料夾 <out_dir>[\\<data_subdir>] 與額外來源（docs/judge-plan.md 15.3）。"""
+    s = cfg[os.environ.get("LUMEN_JUDGE_STAGE", "stage3")]
+    return Path(cfg["out_dir"]) / s.get("data_subdir", ""), s.get("add_sources", [])
 
 
 # ---- 來源 ----
@@ -80,6 +87,14 @@ SOURCES = [
     {"name": "v01_pilot_eval", "dir": R / "20261026_v01full001", "eval": "pilot_eval", "kind": "eval",
      "date": "2026-11-02", "type": lambda k: "no_lora" if k["cond"] == "base" else "lora_eval_v01"},
 ]
+# 只在指定的 stage 加入（judge.yaml 的 add_sources；v1 的資料表不變）
+EXTRA_SOURCES = {
+    # 2×2（期末考 80 張，Jacky 2026-11-03 決定加入重訓）：Base 為新的圖片類型；分組用 base_prompt（orig／calm 同題同組，
+    # 也與 pilot_eval 的同題合組）；D-orig 與 pilot_eval 像素相同的圖由像素 SHA-256 自動同組
+    "v01_age2x2": {"name": "v01_age2x2", "dir": R / "20261026_v01full001", "eval": "age2x2", "kind": "eval",
+                   "date": "2026-11-03",
+                   "type": lambda k: "lora_eval_v01_base" if k["set"] == "age2x2_b" else "lora_eval_v01"},
+}
 
 
 def expression_of(text):
@@ -155,7 +170,7 @@ def source_rows(src, prompts):
             path = k["file"]
             p = prompts[k["prompt_id"]]
             angle, expr = k["group"], p["expression"]
-            tokens.append("prompt:" + k["prompt_id"])
+            tokens.append("prompt:" + (k.get("base_prompt") or k["prompt_id"]))   # base_prompt：只有 2×2 的 key 有
         else:   # treat：Qwen 編輯 Ref1（無表情指令）；同一張輸入的處理同組
             path = k["file"]
             angle, expr = "front", "ref1_edit"   # Qwen 編輯 Ref1，沒有表情指令
@@ -177,11 +192,11 @@ def source_rows(src, prompts):
 
 
 def do_table(cfg, args):
-    out = Path(cfg["out_dir"])
+    out, extra = stage_of(cfg)
     out.mkdir(parents=True, exist_ok=True)
     tp = yaml.safe_load((APP_DIR / "configs" / "pipeline" / "test_prompts.yaml").read_text(encoding="utf-8"))
-    prompts = {p["id"]: p for k in ("v0_eval", "v1_eval") for p in tp[k]}
-    rows = [r for s in SOURCES for r in source_rows(s, prompts)]
+    prompts = {p["id"]: p for k in ("v0_eval", "v1_eval", "age2x2") for p in tp[k]}
+    rows = [r for s in SOURCES + [EXTRA_SOURCES[n] for n in extra] for r in source_rows(s, prompts)]
     missing = [r["path"] for r in rows if not Path(r["path"]).exists()]
     if missing:
         sys.exit(f"找不到 {len(missing)} 張圖：{missing[:5]}")
@@ -337,17 +352,25 @@ class Extractor:
 
 
 def do_features(cfg, args):
-    out = Path(cfg["out_dir"])
+    out, _ = stage_of(cfg)
     imgs = list(csv.DictReader(open(out / "images.csv", encoding="utf-8")))
     part = out / "features_partial.jsonl"
+    root = Path(cfg["out_dir"])
+    # v2：v1 已算好的特徵（同一個特徵程式）唯讀沿用，只算新圖；新圖寫到 v2 的 partial
+    parts = ([root / "features_partial.jsonl"] if out != root else []) + [part]
     done = {}
-    if part.exists():
-        for line in open(part, encoding="utf-8"):
-            if line.strip():
-                d = json.loads(line)
-                done[d["sha256"]] = d
+    for pp in parts:
+        if pp.exists():
+            for line in open(pp, encoding="utf-8"):
+                if line.strip():
+                    d = json.loads(line)
+                    done[d["sha256"]] = d
     emb_part = out / "clip_partial"
     emb_part.mkdir(exist_ok=True)
+    emb_dirs = [emb_part] + ([root / "clip_partial"] if out != root else [])
+
+    def emb_file(s):
+        return next((d / f"{s}.npy" for d in emb_dirs if (d / f"{s}.npy").exists()), None)
     ex = Extractor(cfg, clip=True)
     todo = [r for r in imgs if r["sha256"] not in done]
     if args.limit:   # 測試用：只算前 n 張，不合併
@@ -374,8 +397,8 @@ def do_features(cfg, args):
         wr.writeheader()
         for d in rows:
             wr.writerow({k: (json.dumps(v) if isinstance(v, list) else v) for k, v in d.items()})
-    have = [r["sha256"] for r in imgs if (emb_part / f"{r['sha256']}.npy").exists()]
-    arr = np.stack([np.load(emb_part / f"{s}.npy") for s in have])
+    have = [r["sha256"] for r in imgs if emb_file(r["sha256"])]
+    arr = np.stack([np.load(emb_file(s)) for s in have])
     np.savez(out / "clip.npz", sha256=np.array(have), tight=arr[:, 0], wide=arr[:, 1])
     c = images_on_c_drive()
     write_json(out / "features_summary.json", {"finished_at": now_iso(), "images": len(rows),

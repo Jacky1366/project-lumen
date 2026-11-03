@@ -23,7 +23,7 @@ vlm:
     visible_lines: "Does the woman's face show visible smile lines, nasolabial folds or wrinkles? Answer yes or no."
   apparent_age: "How old does the woman in this photo look? Answer with a single number only."
   describe: "Describe this woman's face in one sentence: apparent age, expression, and any signs of aging."
-stage3:                      # judge_train.py（階段 3 離線訓練與驗證；開跑前 commit，跑完不改）
+stage3: &stage3             # judge_train.py（階段 3 離線訓練與驗證；開跑前 commit，跑完不改）
   out_subdir: stage3         # <out_dir>\stage3\
   seed: 20261102             # 切分的亂數種子
   n_splits: 5                # 外層：StratifiedGroupKFold（組 = labels.csv 的 group）
@@ -32,3 +32,10 @@ stage3:                      # judge_train.py（階段 3 離線訓練與驗證�
   clip_pca: 16               # CLIP 緊密、寬裁切各取 16 個主成分（PCA 只在訓練折的圖上擬合）
   threshold: 0.5             # 一致率、old 召回率的判定門檻
   min_group_n: 20            # 分組一致率檢查的最小 n
+# 評審 v2 重訓（Jacky 2026-11-03；docs/judge-plan.md 15.3）：同 stage3 的方法、種子、切分與及格標準（第 9 節），只多了資料來源。
+# 選用：環境變數 LUMEN_JUDGE_STAGE=stage3_v2（scripts\run_judge.ps1 -Stage stage3_v2）。資料在 <out_dir>\v2\（不覆蓋 v1 的資料表與特徵）。
+stage3_v2:
+  <<: *stage3
+  data_subdir: v2            # <out_dir>\v2\：labels.csv、images.csv、features.csv、clip.npz（v1 已算的特徵複製後沿用，只算新圖）
+  out_subdir: stage3_v2      # <out_dir>\v2\stage3_v2\
+  add_sources: [v01_age2x2]  # 在 v1 的來源之外加入（judge_dataset.py SOURCES）

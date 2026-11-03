@@ -8,7 +8,10 @@
 # （不降低門檻、不關閉程式）。監看：L:\LumenData\judge\logs\<mode>_<時間>.launch.json；watch_job.py --launch <launch.json> --once
 # 用法：
 #   powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\run_judge.ps1 -Mode features
-param([Parameter(Mandatory = $true)][ValidateSet('features', 'vlm-smoke', 'vlm', 'train', 'exam-predict')][string]$Mode, [string]$Image,
+#   -Stage stage3_v2：評審 v2（docs/judge-plan.md 15.3；資料 L:\LumenData\judge\v2\）；適用 table-v2／features／train／exam-predict
+#   -Experiment v01_basestr -Model <name>：exam-predict 改用該實驗（第二次考試）；模型名稱由 -Model 指定（預設 experiment 的 judge_exam.model）
+param([Parameter(Mandatory = $true)][ValidateSet('table', 'features', 'vlm-smoke', 'vlm', 'train', 'exam-predict')][string]$Mode, [string]$Image,
+      [ValidateSet('stage3', 'stage3_v2')][string]$Stage = 'stage3', [string]$Experiment = 'v01_age2x2', [string]$Model,
       [string]$LogBase, [switch]$Inner)
 $ErrorActionPreference = 'Stop'
 Set-Location C:\Lumen\app
@@ -27,8 +30,10 @@ function Get-Tail($path, $n) {
 if (-not $Inner) {
     New-Item -ItemType Directory -Force $logs | Out-Null
     $out = "$logs\$($Mode)_$(Get-Date -Format yyyyMMdd_HHmmss)"
-    $argv = @('-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath, '-Mode', $Mode, '-LogBase', $out, '-Inner')
+    $argv = @('-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath, '-Mode', $Mode, '-LogBase', $out, '-Inner',
+              '-Stage', $Stage, '-Experiment', $Experiment)
     if ($Image) { $argv += '-Image', $Image }
+    if ($Model) { $argv += '-Model', $Model }
     $p = Start-Process powershell -ArgumentList $argv -RedirectStandardOutput "$out.out.log" -RedirectStandardError "$out.err.log" `
         -WindowStyle Hidden -PassThru
     Write-JsonFile "$out.launch.json" ([ordered]@{ job = "judge_$Mode"; pid = $p.Id; started_at = (Get-Date -Format o);
@@ -44,9 +49,10 @@ $qc = 'C:\Lumen\envs\qc\Scripts\python.exe'
 $train = 'C:\Lumen\envs\train\Scripts\python.exe'
 function Log($msg) { Write-Output "[$(Get-Date -Format s)] $msg" }
 
-$rc = 0; $errText = $null; $info = [ordered]@{ mode = $Mode }
+$env:LUMEN_JUDGE_STAGE = $Stage
+$rc = 0; $errText = $null; $info = [ordered]@{ mode = $Mode; stage = $Stage; experiment = $Experiment }
 try {
-    $key = $(if ($Mode -eq 'features') { 'features' } elseif ($Mode -eq 'train') { 'train' } elseif ($Mode -eq 'exam-predict') { 'predict' } else { 'vlm' })
+    $key = $(if ($Mode -eq 'features') { 'features' } elseif ($Mode -in 'train', 'table') { 'train' } elseif ($Mode -eq 'exam-predict') { 'predict' } else { 'vlm' })
     $pf = & $qc -X utf8 -c "import yaml; f = yaml.safe_load(open(r'configs\judge\judge.yaml', encoding='utf-8'))['preflight']['$key']; print(f['min_free_vram_mib'], f['min_free_ram_mib'])"
     if ($LASTEXITCODE) { throw '讀不到 judge.yaml 的 preflight' }
     $minV, $minR = [int]($pf -split ' ')[0], [int]($pf -split ' ')[1]
@@ -62,11 +68,17 @@ try {
     if (-not $ok) { throw "VRAM／RAM 不足（查了 5 次），停止；不降低門檻、不關閉程式" }
     if ($Mode -eq 'features') {
         & $qc -X utf8 scripts\lumen\judge_dataset.py features
+    } elseif ($Mode -eq 'table') {
+        & $qc -X utf8 scripts\lumen\judge_dataset.py table
     } elseif ($Mode -eq 'exam-predict') {
-        $ex = & $qc -X utf8 -c "import yaml; e = yaml.safe_load(open(r'configs\v01_age2x2\experiment.yaml', encoding='utf-8')); print(e['run']); print(e['judge_exam']['out']); print(e['judge_exam']['model'])"
-        if ($LASTEXITCODE) { throw '讀不到 experiment.yaml 的 judge_exam' }
+        # 評估組：experiment.yaml 的 conditions（＋ anchor）用到的 set（依出現順序、不重複）
+        $ex = & $qc -X utf8 -c "import yaml; e = yaml.safe_load(open(r'configs\$Experiment\experiment.yaml', encoding='utf-8')); j = e['judge_exam']; print(e['run']); print(j['out']); print(j.get('model') or j['model_preferred']); print(' '.join(dict.fromkeys(c['set'] for c in list(e['conditions'].values()) + list((e.get('anchor') or {}).values()))))"
+        if ($LASTEXITCODE) { throw "讀不到 $Experiment\experiment.yaml 的 judge_exam" }
         $ev = "L:\LumenData\characters\luna\runs\$($ex[0])\eval"
-        & $qc -X utf8 scripts\lumen\judge.py predict --name $ex[2] --summary "$ev\age2x2_d\summary.json" "$ev\age2x2_b\summary.json" --out $ex[1]
+        $name = $(if ($Model) { $Model } else { $ex[2] })
+        $sums = @($ex[3] -split ' ' | ForEach-Object { "$ev\$_\summary.json" })
+        $info.model = $name; $info.summaries = $sums
+        & $qc -X utf8 scripts\lumen\judge.py predict --stage $Stage --name $name --summary @sums --out $ex[1]
     } elseif ($Mode -eq 'train') {
         & $train -X utf8 scripts\lumen\judge_train.py
     } elseif ($Mode -eq 'vlm-smoke') {

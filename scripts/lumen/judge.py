@@ -18,6 +18,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from datetime import datetime
@@ -29,7 +30,7 @@ import yaml
 APP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 CFG = yaml.safe_load((APP / "configs" / "judge" / "judge.yaml").read_text(encoding="utf-8"))
-OUT = Path(CFG["out_dir"])
+OUT = Path(CFG["out_dir"])   # main() 依 --stage 改為 <out_dir>[\<data_subdir>]
 MODEL_DIR = APP / "configs" / "judge" / "models"
 
 
@@ -77,6 +78,8 @@ def _num(v):
 def do_fit(args):
     import judge_train as jt
     from sklearn.metrics import roc_auc_score
+    if jt.OUT != OUT:
+        sys.exit(f"資料夾不一致：{jt.OUT} vs {OUT}")
     rows = [r for r in jt.LABELS if r["train_yes"] == "1"]
     y = np.array([1.0 if r["label"] == "yes" else 0.0 for r in rows])
     groups = np.array([r["group"] for r in rows])
@@ -87,7 +90,7 @@ def do_fit(args):
              "train": {"rows": len(rows), "pos": int(y.sum()), "groups": len(set(groups)),
                        "labels_csv_sha256": file_sha(OUT / "labels.csv"),
                        "features_csv_sha256": file_sha(OUT / "features.csv")},
-             "stage3_cfg": jt.S3, "fitted_at": now_iso(), "git_commit": git_commit(),
+             "stage": jt.STAGE, "data_dir": str(OUT), "stage3_cfg": jt.S3, "fitted_at": now_iso(), "git_commit": git_commit(),
              "decision": "Jacky 2026-11-02：P(是) 採用 hand 特徵組（docs/judge-plan.md 12.1）"}
     feats = [jt.FEATS[r["sha256"]] for r in rows]
     p_np = prob(model, feats)
@@ -171,6 +174,7 @@ def do_predict(args):
         w.writeheader()
         w.writerows(rows)
     meta = {"created_at": now_iso(), "model": args.name, "model_file_sha256": file_sha(model_path(args.name)),
+            "stage": args.stage, "labels_csv": str(OUT / "labels.csv"), "labels_csv_sha256": file_sha(OUT / "labels.csv"),
             "summaries": args.summary, "n": len(rows), "no_face": sum(not r["face"] for r in rows),
             "in_training_table": sum(r["in_training_table"] for r in rows),
             "bands": {b: sum(r["band"] == b for r in rows) for b in ("low", "mid", "high")},
@@ -187,7 +191,11 @@ def main():
     ap.add_argument("--n", type=int, default=5, help="check-features：重算張數")
     ap.add_argument("--summary", nargs="+", help="predict：評估組的 summary.json")
     ap.add_argument("--out", help="predict：輸出資料夾")
+    ap.add_argument("--stage", default="stage3", help="judge.yaml 的 stage（stage3 = v1 資料；stage3_v2 = v2 資料，15.3）")
     args = ap.parse_args()
+    global OUT
+    os.environ["LUMEN_JUDGE_STAGE"] = args.stage   # judge_train／judge_dataset 匯入時讀取
+    OUT = Path(CFG["out_dir"]) / CFG[args.stage].get("data_subdir", "")
     {"fit": do_fit, "check-features": do_check_features, "predict": do_predict}[args.mode](args)
 
 

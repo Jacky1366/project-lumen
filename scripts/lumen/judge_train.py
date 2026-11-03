@@ -20,6 +20,7 @@ hand（features.csv 全部數值特徵，含 arcface）、clip（hand ＋ CLIP �
 """
 import csv
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -33,8 +34,9 @@ from sklearn.model_selection import StratifiedGroupKFold
 
 APP = Path(__file__).resolve().parents[2]
 CFG = yaml.safe_load((APP / "configs" / "judge" / "judge.yaml").read_text(encoding="utf-8"))
-OUT = Path(CFG["out_dir"])
-S3 = CFG["stage3"]
+STAGE = os.environ.get("LUMEN_JUDGE_STAGE", "stage3")   # stage3（v1）或 stage3_v2（docs/judge-plan.md 15.3）
+S3 = CFG[STAGE]
+OUT = Path(CFG["out_dir"]) / S3.get("data_subdir", "")   # v1：<out_dir>；v2：<out_dir>\v2
 DST = OUT / S3["out_subdir"]
 ARCFACE = ["sim_ref1", "sim_ref2", "d_ref2_minus_ref1", "sim_anchor"]
 NONFEAT = {"sha256", "face", "n_faces", "bbox"}
