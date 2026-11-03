@@ -1,0 +1,24 @@
+{
+ "created_at": "2026-11-03T16:07:26-07:00",
+ "model": "judge_yes_hand_v1",
+ "model_file_sha256": "c2e88d8f9e14224d6244857cfa7488615df207bea6460a462693d612eab3e6f8",
+ "stage": "stage3",
+ "labels_csv": "L:\\LumenData\\judge\\labels.csv",
+ "labels_csv_sha256": "c17e22e50ceb9b5b720becc08495fa3dad1f4f62f27c70d9c0f824bbad738509",
+ "summaries": [
+  "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s10\\summary.json",
+  "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s13\\summary.json",
+  "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s15\\summary.json",
+  "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\age2x2_d\\summary.json"
+ ],
+ "n": 100,
+ "no_face": 0,
+ "in_training_table": 20,
+ "bands": {
+  "low": 30,
+  "mid": 70,
+  "high": 0
+ },
+ "predictions_csv_sha256": "6d6907c3611bf7a71bf1797fb13fc0081c09bfb873f18e432579e4b83492419d",
+ "git_commit": "24f0e2215328331a412891ee3a296e0cd05b2e17"
+}
