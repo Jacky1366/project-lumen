@@ -3,7 +3,7 @@
 #   -Mode vlm-smoke：judge_vlm.py smoke --image <Image>（train 環境）
 #   -Mode vlm：judge_vlm.py features（train 環境）
 #   -Mode train：judge_train.py（階段 3；train 環境，只用 CPU）
-#   -Mode exam-predict：judge.py predict（qc 環境，CPU）：2×2 期末考 80 張的 P(是)（configs01_age2x2\experiment.yaml judge_exam）
+#   -Mode exam-predict：judge.py predict（qc 環境，CPU）：2×2 期末考 80 張的 P(是)（configs\v01_age2x2\experiment.yaml judge_exam）
 # 開跑前 VRAM／RAM 檢查（configs\judge\judge.yaml 的 preflight.<features|vlm>）：不足就等 5 分鐘再查，最多再查 4 次，仍不足就停止
 # （不降低門檻、不關閉程式）。監看：L:\LumenData\judge\logs\<mode>_<時間>.launch.json；watch_job.py --launch <launch.json> --once
 # 用法：
@@ -63,10 +63,10 @@ try {
     if ($Mode -eq 'features') {
         & $qc -X utf8 scripts\lumen\judge_dataset.py features
     } elseif ($Mode -eq 'exam-predict') {
-        $ex = & $qc -X utf8 -c "import yaml; e = yaml.safe_load(open(r'configs01_age2x2\experiment.yaml', encoding='utf-8')); print(e['run']); print(e['judge_exam']['out']); print(e['judge_exam']['model'])"
+        $ex = & $qc -X utf8 -c "import yaml; e = yaml.safe_load(open(r'configs\v01_age2x2\experiment.yaml', encoding='utf-8')); print(e['run']); print(e['judge_exam']['out']); print(e['judge_exam']['model'])"
         if ($LASTEXITCODE) { throw '讀不到 experiment.yaml 的 judge_exam' }
-        $ev = "L:\LumenData\characters\lunauns\$($ex[0])\eval"
-        & $qc -X utf8 scripts\lumen\judge.py predict --name $ex[2] --summary "$evge2x2_d\summary.json" "$evge2x2_b\summary.json" --out $ex[1]
+        $ev = "L:\LumenData\characters\luna\runs\$($ex[0])\eval"
+        & $qc -X utf8 scripts\lumen\judge.py predict --name $ex[2] --summary "$ev\age2x2_d\summary.json" "$ev\age2x2_b\summary.json" --out $ex[1]
     } elseif ($Mode -eq 'train') {
         & $train -X utf8 scripts\lumen\judge_train.py
     } elseif ($Mode -eq 'vlm-smoke') {
