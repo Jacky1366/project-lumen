@@ -245,3 +245,13 @@ old、紋路、same 依新規則從備註重新計算（`common.note_flags`：�
 - P(old) 另報：每個來源內部的 AUC（測試折預測限制在該來源）；排除不掛 LoRA 的圖（訓練與測試都排除）。
 - 依角度、表情、圖片類型、來源列出一致率與 AUC；及格判定用第 9 節的最終標準（門檻 0.5）。
 - 前 10 個特徵：以全部訓練列擬合，標準化係數絕對值前 10 名與正負號。
+
+## 12. 階段 3 結果（2026-11-02；不做結論，等 Jacky 決定）
+
+- 執行：`run_judge.ps1 -Mode train`，119 秒（CPU；VRAM 未使用）。完整數字：`docs\judge-stage3-results.md`
+  （`L:\LumenData\judge\stage3\report.md` 的副本）、`results.json`、`oof.csv`。不含 VLM。
+- P(是)（760 列，是 325）：AUC dumb 0.724、arcface 0.803、hand 0.797、clip 0.802；一致率 0.668／0.733／0.75／0.728。
+  及格標準逐項：hand 四項都符合；arcface、clip 的分組一致率各有組 < 0.55（arcface：ref1_edit 0.542、unspecified 0.508；
+  clip：postproc 0.348、ref1_edit 0.417），其餘三項符合。
+- P(old)（753 列，old 181）：AUC dumb 0.706、arcface 0.629、hand 0.725、clip 0.743；召回率 0／0／0.265／0.16。
+  三個比較組的四項標準都不符合（AUC < 0.75、召回率 < 0.6、比笨模型高不到 0.05、lora_eval_v0 一致率 < 0.55）。
