@@ -1,6 +1,6 @@
 # v0.1 「老」的小測試：模型 × 表情 2×2（計畫；Jacky 2026-11-02，修訂版，未執行）
 
-> 狀態：**待確認**。設定 `configs\v01_age2x2\experiment.yaml`（`status: draft`）；Jacky 確認後改 `confirmed`、commit 才執行。
+> 狀態：**confirmed**（Jacky 2026-11-02；作為 Lumen Judge 的 D 期末考執行，見 docs/judge-plan.md 第 14 節）。flag_yes_drop 定為 0.20。
 > 修訂（Jacky 2026-11-02）：盲測顯示 soft smile 的 old 比例最高（69%）、calm 最低（21%），
 > 「改用較淡的笑容」的方向與數據不符 → 表情變數改為 calm；題目改為原表情 soft smile／laughing 的 10 題；LoRA 改用 ck1750。
 

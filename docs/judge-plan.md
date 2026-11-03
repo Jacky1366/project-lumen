@@ -382,3 +382,37 @@ old、紋路、same 依新規則從備註重新計算（`common.note_flags`：�
 D 的步驟 2～3（`judge.py fit／predict`，C 也需要）→ D（期末考）→ B（成對比較，用 D 的圖）→ C（流程上線）；
 A 與其他項目無依賴，Jacky 清出顯存後隨時插入。
 理由：C 讓評審直接影響哪些圖給 Jacky 看，先用 D 在新圖上確認評審的表現。
+
+## 14. Jacky 的決定（2026-11-02，第 13 節 A～D）
+
+1. **順序**：`judge.py`（fit／predict）→ D 期末考 → B 成對比較 → C 新流程；A（VLM）等 Jacky 清出顯存再插入。
+2. **規則 14(c)：不修改 CLAUDE.md。** C 流程改為：
+   - P(是) < 0.3：自動移到 `rejected\`（與品質關卡相同，屬於用分數淘汰，不違反 14(c)）；
+   - 0.3～0.7：照常逐張盲測；
+   - > 0.7：仍放進盲測頁，但集中在一區並**預先勾選「是」**，Jacky 快速確認、修改錯誤的；
+     預先勾選在 `results.json` 中與實際點選的標記分開記錄（例如 `prefilled: true`，點過才改為 false）。
+   - 所有進資料集的圖都經過 Jacky 確認，符合 14(c)。
+3. 側臉、低頭、laughing：**不自動淘汰**，全部進盲測頁（逐張判斷區）。
+4. 成對比較：使用 P(是) > 0.7 的圖，不足時補 Jacky 標「是」的圖；裁切與盲測頁相同（緊密臉部裁切）。
+5. **期末考及格標準**（封存預測前 commit，跑完不改）：
+   - 一致率 ≥ 0.64、AUC ≥ 0.75（80 張中的是／不是標記；門檻 0.5；不確定排除，同第 9 節 A）；
+   - Distilled 與 Base 分開回報（Base 為評審未訓練過的圖片類型），整體與兩者分別列出；
+   - 另外模擬 C 流程的三個區間在這 80 張上的結果（各區張數、各區中 Jacky 標「是」的比例）。
+   - 2×2 的 `flag_yes_drop`：`yes_rate_drop_min` 0.20（只標示，不影響判定）。
+6. 2×2 恢復：`status` 改為 `confirmed`，作為 D 期末考執行。
+
+### 14.1 凍結的評審（D 期末考用）
+
+- `configs\judge\models\judge_yes_hand_v1.json`（`scripts\lumen\judge.py fit`）：hand 特徵組、全部 760 個 train_yes 標記、
+  C = 0.01（分組內層交叉驗證選出，同階段 3）；numpy 與 scikit-learn 預測差 1.1e-16；訓練列 AUC（樣本內，只記錄）0.828。
+  係數前 10 名與階段 3 的 hand 前 10 名相同。
+- 特徵程式：`judge_dataset.py` 的逐張特徵抽成 `Extractor`（階段 2 與 predict 共用）；`judge.py check-features` 抽 5 張重算，
+  與 `features.csv` 逐欄完全相同（0 個不同欄位）。
+- 預測只用 hand 特徵（不載入 CLIP、CPU）；封存檔：`L:\LumenData\judge\exam_age2x2\predictions.csv` ＋ `predictions_meta.json`
+  （含模型檔與預測檔的 SHA-256），複本放 `docs\judge-exam\`，在建立盲測頁之前 commit 並 push。
+
+### 14.2 期末考另外列出（只記錄，不影響及格判定；封存前寫下）
+
+- **見過的圖**：D-orig 與 v0.1 評估（pilot_eval）的 ck1750 同題同 seed；若像素相同，該圖已在評審的訓練資料中。
+  預測檔以像素 SHA-256 標記 `in_training_table`；結果另列「排除訓練資料中已有的圖」的一致率與 AUC。
+- 依條件（D-orig、D-calm、B-orig、B-calm）、角度、表情（orig／calm）分列；不確定圖的分數分布；偵測不到臉的圖（無預測）另列。

@@ -259,18 +259,85 @@ def crop_box(bbox, expand, w, h):
     return tuple(round(v) for v in (cx - half, cy - half, cx + half, cy + half))
 
 
+class Extractor:
+    """逐張特徵（同階段 2；judge.py predict 也用這個，確保特徵計算完全相同）。clip=False：不載入 CLIP（hand 評審不需要）。"""
+
+    def __init__(self, cfg, clip=True):
+        import torch
+        import skin_retouch as sr
+        sys.path.insert(0, str(SCRIPTS_DIR))
+        import v0_review as vr
+        from scoring import FaceScorer
+        self.sr, self.vr, self.torch = sr, vr, torch
+        self.fc = cfg["features"]
+        char, pipe = load("luna")
+        self.scorer = FaceScorer(char, pipe)
+        self.dodge_cfg = yaml.safe_load((APP_DIR / self.fc["dodge_config"]).read_text(encoding="utf-8"))
+        self.crease_cfg = yaml.safe_load((APP_DIR / self.fc["crease_config"]).read_text(encoding="utf-8"))
+        self.refs = {r: self.scorer.refs[r]["emb"] for r in ("ref1.png", "ref2.png")}
+        self.clip = None
+        self.device = "cpu"
+        if clip:
+            import open_clip
+            self.device = "cuda" if torch.cuda.is_available() else "cpu"
+            spec = f"local-dir:{pipe['scoring']['clip']['model_dir']}"
+            model, _, self.prep = open_clip.create_model_and_transforms(spec)
+            self.clip = model.to(self.device).eval()
+
+    def __call__(self, path, sha):
+        """→ (特徵 dict, CLIP 向量 [2, 768] 或 None)。不存任何圖片（裁切只在記憶體中）。"""
+        import cv2
+        from PIL import Image
+        from scoring import face_metrics, main_face, read_image
+        sr, vr, fc, scorer = self.sr, self.vr, self.fc, self.scorer
+        img = read_image(path)
+        h, w = img.shape[:2]
+        faces = scorer.app.get(img)
+        f = main_face([x for x in faces if x.det_score >= scorer.min_det * 0.5])
+        d = {"sha256": sha, "face": int(f is not None), "n_faces": len(faces)}
+        v = None
+        if f is not None:
+            m = face_metrics(f, img)
+            e = f.normed_embedding
+            s1, s2 = float(e @ self.refs["ref1.png"]), float(e @ self.refs["ref2.png"])
+            lm = f.landmark_2d_106.astype(np.float64)
+            fw = float(lm[sr.CONTOUR, 0].max() - lm[sr.CONTOUR, 0].min())
+            d.update({"sim_ref1": round(s1, 4), "sim_ref2": round(s2, 4), "d_ref2_minus_ref1": round(s2 - s1, 4),
+                      "sim_anchor": round(float(e @ scorer.anchor), 4), "yaw": m["yaw"], "pitch": m["pitch"],
+                      "roll": m["roll"], "est_age": m["age"], "blur": m["blur"], "face_size": m["face_size"],
+                      "det_score": m["det_score"], "bbox": m["bbox"], "face_w_px": round(fw, 1)})
+            d.update({f"shape_{k}": round(v_, 4) for k, v_ in vr.shape(f.landmark_3d_68.astype(np.float64)).items()})
+            d.update(mouth_feats(lm, fw))
+            # 摺痕：dodge 預覽的暗線深度 d（低頻）在下半臉兩側範圍、法令紋、嘴角外側摺痕區域內的平均與 95 百分位
+            dmap, fine = sr.crease_map(img, lm, fw, self.dodge_cfg)
+            area, _ = sr.dodge_area(img.shape, lm, self.dodge_cfg)
+            thr = self.dodge_cfg["mark_threshold"]
+            for name, msk in (("area", area),
+                              ("nasolabial", sr.region_mask(img.shape, lm, self.crease_cfg, ["nasolabial"])[0]),
+                              ("cheek_crease", sr.region_mask(img.shape, lm, self.crease_cfg, ["cheek_crease"])[0])):
+                sel = dmap[msk > 0.5]
+                d[f"crease_{name}_mean"] = round(float(sel.mean()), 3) if sel.size else None
+                d[f"crease_{name}_p95"] = round(float(np.percentile(sel, 95)), 3) if sel.size else None
+                d[f"crease_{name}_frac"] = round(float((sel > thr).mean()), 4) if sel.size else None
+            # 皮膚紋理：皮膚範圍內高頻（L − 高斯 split_sigma × 臉寬）的標準差
+            Lc = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32)
+            hf = Lc - cv2.GaussianBlur(Lc, (0, 0), fc["texture_sigma"] * fw)
+            skin = sr.skin_mask(img.shape, lm, self.dodge_cfg) > 0.5
+            d["skin_texture"] = round(float(hf[skin].std()), 3) if skin.any() else None
+            if self.clip is not None:
+                # CLIP：緊裁切（同盲測頁）與寬裁切（含頭髮），只在記憶體中裁切，不存檔
+                rgb = Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
+                ims = [rgb.crop(crop_box(m["bbox"], fc["crop_tight_expand"], w, h)),
+                       rgb.crop(crop_box(m["bbox"], fc["crop_wide_expand"], w, h))]
+                with self.torch.no_grad():
+                    x = self.torch.stack([self.prep(i) for i in ims]).to(self.device)
+                    v = self.clip.encode_image(x)
+                    v = (v / v.norm(dim=-1, keepdim=True)).float().cpu().numpy()
+        return d, v
+
+
 def do_features(cfg, args):
-    import cv2
-    import torch
-    from PIL import Image
-    import open_clip
-    import skin_retouch as sr
-    sys.path.insert(0, str(SCRIPTS_DIR))
-    import v0_review as vr
-    from scoring import FaceScorer, face_metrics, main_face, read_image
     out = Path(cfg["out_dir"])
-    fc = cfg["features"]
-    char, pipe = load("luna")
     imgs = list(csv.DictReader(open(out / "images.csv", encoding="utf-8")))
     part = out / "features_partial.jsonl"
     done = {}
@@ -281,61 +348,15 @@ def do_features(cfg, args):
                 done[d["sha256"]] = d
     emb_part = out / "clip_partial"
     emb_part.mkdir(exist_ok=True)
-    scorer = FaceScorer(char, pipe)
-    dodge_cfg = yaml.safe_load((APP_DIR / fc["dodge_config"]).read_text(encoding="utf-8"))
-    crease_cfg = yaml.safe_load((APP_DIR / fc["crease_config"]).read_text(encoding="utf-8"))
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    spec = f"local-dir:{pipe['scoring']['clip']['model_dir']}"
-    model, _, prep = open_clip.create_model_and_transforms(spec)
-    model = model.to(device).eval()
-    refs = {r: scorer.refs[r]["emb"] for r in ("ref1.png", "ref2.png")}
+    ex = Extractor(cfg, clip=True)
     todo = [r for r in imgs if r["sha256"] not in done]
     if args.limit:   # 測試用：只算前 n 張，不合併
         todo = todo[:args.limit]
-    print(f"{now_iso()} 特徵：{len(imgs)} 張，已完成 {len(done)}，待算 {len(todo)}（CLIP {device}）", flush=True)
+    print(f"{now_iso()} 特徵：{len(imgs)} 張，已完成 {len(done)}，待算 {len(todo)}（CLIP {ex.device}）", flush=True)
     with open(part, "a", encoding="utf-8") as fp:
         for n, r in enumerate(todo, 1):
-            img = read_image(r["path"])
-            h, w = img.shape[:2]
-            faces = scorer.app.get(img)
-            f = main_face([x for x in faces if x.det_score >= scorer.min_det * 0.5])
-            d = {"sha256": r["sha256"], "face": int(f is not None), "n_faces": len(faces)}
-            if f is not None:
-                m = face_metrics(f, img)
-                e = f.normed_embedding
-                s1, s2 = float(e @ refs["ref1.png"]), float(e @ refs["ref2.png"])
-                lm = f.landmark_2d_106.astype(np.float64)
-                fw = float(lm[sr.CONTOUR, 0].max() - lm[sr.CONTOUR, 0].min())
-                d.update({"sim_ref1": round(s1, 4), "sim_ref2": round(s2, 4), "d_ref2_minus_ref1": round(s2 - s1, 4),
-                          "sim_anchor": round(float(e @ scorer.anchor), 4), "yaw": m["yaw"], "pitch": m["pitch"],
-                          "roll": m["roll"], "est_age": m["age"], "blur": m["blur"], "face_size": m["face_size"],
-                          "det_score": m["det_score"], "bbox": m["bbox"], "face_w_px": round(fw, 1)})
-                d.update({f"shape_{k}": round(v, 4) for k, v in vr.shape(f.landmark_3d_68.astype(np.float64)).items()})
-                d.update(mouth_feats(lm, fw))
-                # 摺痕：dodge 預覽的暗線深度 d（低頻）在下半臉兩側範圍、法令紋、嘴角外側摺痕區域內的平均與 95 百分位
-                dmap, fine = sr.crease_map(img, lm, fw, dodge_cfg)
-                area, _ = sr.dodge_area(img.shape, lm, dodge_cfg)
-                thr = dodge_cfg["mark_threshold"]
-                for name, msk in (("area", area),
-                                  ("nasolabial", sr.region_mask(img.shape, lm, crease_cfg, ["nasolabial"])[0]),
-                                  ("cheek_crease", sr.region_mask(img.shape, lm, crease_cfg, ["cheek_crease"])[0])):
-                    sel = dmap[msk > 0.5]
-                    d[f"crease_{name}_mean"] = round(float(sel.mean()), 3) if sel.size else None
-                    d[f"crease_{name}_p95"] = round(float(np.percentile(sel, 95)), 3) if sel.size else None
-                    d[f"crease_{name}_frac"] = round(float((sel > thr).mean()), 4) if sel.size else None
-                # 皮膚紋理：皮膚範圍內高頻（L − 高斯 split_sigma × 臉寬）的標準差
-                Lc = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32)
-                hf = Lc - cv2.GaussianBlur(Lc, (0, 0), fc["texture_sigma"] * fw)
-                skin = sr.skin_mask(img.shape, lm, dodge_cfg) > 0.5
-                d["skin_texture"] = round(float(hf[skin].std()), 3) if skin.any() else None
-                # CLIP：緊裁切（同盲測頁）與寬裁切（含頭髮），只在記憶體中裁切，不存檔
-                rgb = Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
-                ims = [rgb.crop(crop_box(m["bbox"], fc["crop_tight_expand"], w, h)),
-                       rgb.crop(crop_box(m["bbox"], fc["crop_wide_expand"], w, h))]
-                with torch.no_grad():
-                    x = torch.stack([prep(i) for i in ims]).to(device)
-                    v = model.encode_image(x)
-                    v = (v / v.norm(dim=-1, keepdim=True)).float().cpu().numpy()
+            d, v = ex(r["path"], r["sha256"])
+            if v is not None:
                 np.save(emb_part / f"{r['sha256']}.npy", v.astype(np.float16))
             fp.write(json.dumps(d, ensure_ascii=False) + "\n")
             fp.flush()
