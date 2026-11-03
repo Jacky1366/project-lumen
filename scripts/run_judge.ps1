@@ -3,11 +3,12 @@
 #   -Mode vlm-smoke：judge_vlm.py smoke --image <Image>（train 環境）
 #   -Mode vlm：judge_vlm.py features（train 環境）
 #   -Mode train：judge_train.py（階段 3；train 環境，只用 CPU）
+#   -Mode exam-predict：judge.py predict（qc 環境，CPU）：2×2 期末考 80 張的 P(是)（configs01_age2x2\experiment.yaml judge_exam）
 # 開跑前 VRAM／RAM 檢查（configs\judge\judge.yaml 的 preflight.<features|vlm>）：不足就等 5 分鐘再查，最多再查 4 次，仍不足就停止
 # （不降低門檻、不關閉程式）。監看：L:\LumenData\judge\logs\<mode>_<時間>.launch.json；watch_job.py --launch <launch.json> --once
 # 用法：
 #   powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\run_judge.ps1 -Mode features
-param([Parameter(Mandatory = $true)][ValidateSet('features', 'vlm-smoke', 'vlm', 'train')][string]$Mode, [string]$Image,
+param([Parameter(Mandatory = $true)][ValidateSet('features', 'vlm-smoke', 'vlm', 'train', 'exam-predict')][string]$Mode, [string]$Image,
       [string]$LogBase, [switch]$Inner)
 $ErrorActionPreference = 'Stop'
 Set-Location C:\Lumen\app
@@ -45,7 +46,7 @@ function Log($msg) { Write-Output "[$(Get-Date -Format s)] $msg" }
 
 $rc = 0; $errText = $null; $info = [ordered]@{ mode = $Mode }
 try {
-    $key = $(if ($Mode -eq 'features') { 'features' } elseif ($Mode -eq 'train') { 'train' } else { 'vlm' })
+    $key = $(if ($Mode -eq 'features') { 'features' } elseif ($Mode -eq 'train') { 'train' } elseif ($Mode -eq 'exam-predict') { 'predict' } else { 'vlm' })
     $pf = & $qc -X utf8 -c "import yaml; f = yaml.safe_load(open(r'configs\judge\judge.yaml', encoding='utf-8'))['preflight']['$key']; print(f['min_free_vram_mib'], f['min_free_ram_mib'])"
     if ($LASTEXITCODE) { throw '讀不到 judge.yaml 的 preflight' }
     $minV, $minR = [int]($pf -split ' ')[0], [int]($pf -split ' ')[1]
@@ -61,6 +62,11 @@ try {
     if (-not $ok) { throw "VRAM／RAM 不足（查了 5 次），停止；不降低門檻、不關閉程式" }
     if ($Mode -eq 'features') {
         & $qc -X utf8 scripts\lumen\judge_dataset.py features
+    } elseif ($Mode -eq 'exam-predict') {
+        $ex = & $qc -X utf8 -c "import yaml; e = yaml.safe_load(open(r'configs01_age2x2\experiment.yaml', encoding='utf-8')); print(e['run']); print(e['judge_exam']['out']); print(e['judge_exam']['model'])"
+        if ($LASTEXITCODE) { throw '讀不到 experiment.yaml 的 judge_exam' }
+        $ev = "L:\LumenData\characters\lunauns\$($ex[0])\eval"
+        & $qc -X utf8 scripts\lumen\judge.py predict --name $ex[2] --summary "$evge2x2_d\summary.json" "$evge2x2_b\summary.json" --out $ex[1]
     } elseif ($Mode -eq 'train') {
         & $train -X utf8 scripts\lumen\judge_train.py
     } elseif ($Mode -eq 'vlm-smoke') {

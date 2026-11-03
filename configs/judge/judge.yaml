@@ -4,6 +4,7 @@ preflight:                   # 開跑前 VRAM／RAM（不足就等 5 分鐘再�
   features: {min_free_vram_mib: 3000, min_free_ram_mib: 8192}    # InsightFace CPU ＋ CLIP ViT-L/14（約 1.7 GB）
   vlm: {min_free_vram_mib: 10500, min_free_ram_mib: 12288}        # Qwen3-VL 4B bf16（約 9 GB）
   train: {min_free_vram_mib: 0, min_free_ram_mib: 4096}           # 階段 3：scikit-learn，只用 CPU
+  predict: {min_free_vram_mib: 0, min_free_ram_mib: 4096}         # judge.py predict：InsightFace CPU，不載入 CLIP
 features:                    # judge_dataset.py features
   crop_tight_expand: 0.30    # 同盲測頁的臉部裁切（pipeline.yaml face_crop.expand）
   crop_wide_expand: 1.20     # 含頭髮與頭型的寬裁切（CLIP 與 VLM）
