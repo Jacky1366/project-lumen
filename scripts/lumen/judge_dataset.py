@@ -55,6 +55,13 @@ def stage_of(cfg):
     return Path(cfg["out_dir"]) / s.get("data_subdir", ""), s.get("add_sources", [])
 
 
+def reuse_dirs(cfg):
+    """唯讀沿用特徵的資料夾：<out_dir>（v1）＋ judge.yaml 的 reuse_subdirs（例如 v3 沿用 v2 新算的圖）。"""
+    s = cfg[os.environ.get("LUMEN_JUDGE_STAGE", "stage3")]
+    root = Path(cfg["out_dir"])
+    return [root] + [root / d for d in s.get("reuse_subdirs", [])]
+
+
 # ---- 來源 ----
 # kind：dataset（gate_scores ＋ plan\\shot_list.csv）、exp（plan\\generation.jsonl）、eval（test_prompts）、treat（處理實驗）
 SOURCES = [
@@ -94,6 +101,11 @@ EXTRA_SOURCES = {
     "v01_age2x2": {"name": "v01_age2x2", "dir": R / "20261026_v01full001", "eval": "age2x2", "kind": "eval",
                    "date": "2026-11-03",
                    "type": lambda k: "lora_eval_v01_base" if k["set"] == "age2x2_b" else "lora_eval_v01"},
+    # v01_basestr（第二次考試 80 張，Jacky 2026-11-04 特徵篩選實驗）：S1.0／S1.3／S1.5 為 Base；錨點 D-orig（age2x2_d）為 Distilled。
+    # 分組同 2×2（base_prompt）；S1.0 與 2×2 B-calm、D-orig 與 2×2 D-orig／pilot_eval 像素相同，由像素 SHA-256 自動同組
+    "v01_basestr": {"name": "v01_basestr", "dir": R / "20261026_v01full001", "eval": "basestr", "kind": "eval",
+                    "date": "2026-11-04",
+                    "type": lambda k: "lora_eval_v01" if k["set"] == "age2x2_d" else "lora_eval_v01_base"},
 }
 
 
@@ -356,8 +368,9 @@ def do_features(cfg, args):
     imgs = list(csv.DictReader(open(out / "images.csv", encoding="utf-8")))
     part = out / "features_partial.jsonl"
     root = Path(cfg["out_dir"])
-    # v2：v1 已算好的特徵（同一個特徵程式）唯讀沿用，只算新圖；新圖寫到 v2 的 partial
-    parts = ([root / "features_partial.jsonl"] if out != root else []) + [part]
+    # v2／v3：先前資料夾已算好的特徵（同一個特徵程式）唯讀沿用，只算新圖；新圖寫到本 stage 的 partial
+    reuse = [d for d in reuse_dirs(cfg) if d != out]
+    parts = [d / "features_partial.jsonl" for d in reuse] + [part]
     done = {}
     for pp in parts:
         if pp.exists():
@@ -367,7 +380,7 @@ def do_features(cfg, args):
                     done[d["sha256"]] = d
     emb_part = out / "clip_partial"
     emb_part.mkdir(exist_ok=True)
-    emb_dirs = [emb_part] + ([root / "clip_partial"] if out != root else [])
+    emb_dirs = [emb_part] + [d / "clip_partial" for d in reuse]
 
     def emb_file(s):
         return next((d / f"{s}.npy" for d in emb_dirs if (d / f"{s}.npy").exists()), None)

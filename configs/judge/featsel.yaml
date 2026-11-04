@@ -1,0 +1,55 @@
+# 評審特徵篩選實驗（Jacky 2026-11-04 確認；docs/judge-featsel-plan.md）。執行前 commit，跑完不改。
+# 程式：scripts\lumen\judge_featsel.py（train 環境，只用 CPU）；資料：judge.yaml 的 stage3_v3（<out_dir>\v3\）。
+stage: stage3_v3
+out_subdir: featsel                 # <out_dir>\v3\featsel\
+# 模型方法、種子、C 網格、門檻、分組一致率最小 n：沿用 judge.yaml 的 stage3（seed 20261102、5 折、內層 4 折、c_grid、threshold 0.5、min_group_n 20）
+
+exams:
+  E1:                               # 依原圖分組 5 折（StratifiedGroupKFold，組 = labels.csv 的 group），同 stage3
+    kind: group_kfold
+  E2:                               # 留一場次：場次 = labels.csv 的 source（每個來源一場盲測）；訓練另排除與測試場次同組的列
+    kind: leave_one_session_out
+    pooled: true                    # 各場的測試預測合併後算指標（判定用）；另列每一場的指標
+
+# 之後所有評審版本都必須同時通過 E1 與 E2（Jacky 2026-11-04 決定 1）：
+# 兩種考試都套用 judge-plan.md 第 9 節的四項（E2 用合併預測；笨模型也用同一種考試算）
+pass_criteria:
+  yes: [agree >= 0.64, auc >= 0.75, auc >= dumb_auc + 0.05, type/expression groups (n >= 20) agree >= 0.55]
+  old: [auc >= 0.75, old recall >= 0.6, auc >= dumb_auc + 0.05, type/expression groups (n >= 20) agree >= 0.55]
+
+# P(old)、P(是) 的「同一場次內 AUC」：只算正負例都至少 3 個的場次，以該場標記數加權平均（只記錄）
+within_session: {min_pos: 3, min_neg: 3, weight: n}
+
+# 基準與比較組（每次只在 hand 上加一項）
+baseline: hand
+reference: dumb
+candidates:                         # 順序 b → a → c（Jacky 2026-11-04 決定 7）；特徵檔在 <out_dir>\v3\（以 sha256 對應）
+  dreamsim:
+    file: dreamsim.csv
+    columns: [dreamsim_tight_ref1, dreamsim_full_ref1]       # 對 Ref1 的 DreamSim 距離：臉部緊密裁切（expand 0.30）、整張圖
+  wrinkle:
+    file: wrinkle.csv
+    columns: [wrinkle_forehead_frac, wrinkle_crowsfeet_frac, wrinkle_nasolabial_frac, wrinkle_total_frac]
+  vlm:
+    file: vlm.csv
+    columns: [vlm_same_person, vlm_older_than_25, vlm_visible_lines, vlm_apparent_age]
+
+# 判定（事先定好，跑完不改）：每項特徵、每個評審分開判定
+decision:
+  exam: E2
+  metric: {yes: pooled_auc, old: pooled_auc}    # P(old) 的 pooled_auc = 跨場次 AUC
+  min_delta_auc: 0.030              # hand+X 的 AUC − hand 的 AUC（各自取到小數 3 位後相減）≥ 0.030 才採用
+  adopt_means: 可放進下一版評審的特徵組；不等於凍結新評審（凍結須同時通過 E1、E2 的 pass_criteria）
+  combination: 兩項以上採用時，是否一起放進下一版另寫計畫由 Jacky 決定；本實驗不做組合比較
+record_only:                        # 只記錄，不影響判定
+  - E1 的所有指標與差值
+  - 同一場次內 AUC（E1、E2）
+  - 每一場的 AUC、一致率
+  - AUC 差的 bootstrap 95% 區間（以組為單位重抽）
+  - 新特徵的係數；依角度、表情、圖片類型分列
+  - pass_criteria 在 E1、E2 各自是否符合
+bootstrap: {n: 1000, seed: 20261104}
+# 執行條件（Jacky 2026-11-04）
+limits:
+  dreamsim_cpu_max_sec_per_image: 5   # DreamSim ensemble 若用 CPU 且每張 > 5 秒：停下回報（再決定是否改單一 backbone）
+  wrinkle_check: {n: 20, min_reasonable: 16}   # 皺紋 20 張人工檢查：「合理」< 16/20 就停下回報

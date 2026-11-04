@@ -39,3 +39,11 @@ stage3_v2:
   data_subdir: v2            # <out_dir>\v2\：labels.csv、images.csv、features.csv、clip.npz（v1 已算的特徵複製後沿用，只算新圖）
   out_subdir: stage3_v2      # <out_dir>\v2\stage3_v2\
   add_sources: [v01_age2x2]  # 在 v1 的來源之外加入（judge_dataset.py SOURCES）
+# 評審 v3 資料（Jacky 2026-11-04；docs/judge-featsel-plan.md）：v2 的來源＋v01_basestr。特徵篩選實驗用（configs\judge\featsel.yaml）。
+# 資料在 <out_dir>\v3\（不覆蓋 v1、v2）；特徵唯讀沿用 v1（<out_dir>）與 v2 已算的圖，只算新圖。
+stage3_v3:
+  <<: *stage3
+  data_subdir: v3
+  out_subdir: stage3_v3
+  add_sources: [v01_age2x2, v01_basestr]
+  reuse_subdirs: [v2]
