@@ -1,0 +1,77 @@
+{
+ "image": "L:\\LumenData\\experiments\\m1\\20261020_pilot001\\candidates\\B\\B_19_s0.png",
+ "sha256": "d5992132a0aaabc672d9ec21699e22406fbf310fcec9c81c102653f29b32d746",
+ "bbox": [
+  370,
+  234,
+  587,
+  566
+ ],
+ "started_at": "2026-11-04T16:27:37",
+ "gpu_used_before_mib": 2335,
+ "gpu": {
+  "load_sec": 11.6,
+  "features": {
+   "dreamsim_tight_ref1": 0.23393,
+   "dreamsim_full_ref1": 0.32024
+  },
+  "repeat_same": true,
+  "sec_per_image": [
+   0.113,
+   0.116,
+   0.114
+  ],
+  "torch_max_allocated_mib": 1037,
+  "torch_max_reserved_mib": 1154,
+  "nvidia_smi_peak_used_mib": 3689,
+  "nvidia_smi_peak_minus_before_mib": 1354
+ },
+ "cpu": {
+  "load_sec": 2.8,
+  "sec_per_image": 1.13,
+  "features": {
+   "dreamsim_tight_ref1": 0.23392,
+   "dreamsim_full_ref1": 0.32021
+  },
+  "over_limit": false
+ },
+ "root_files": {
+  "ckpt\\checkpoints\\dino_vitbase16_pretrain.pth": {
+   "bytes": 343242485,
+   "sha256": "bf34ad0f424b9029b593e8dc3ed553bf26e88bcba0d32bf3e62a6209cb64c85e"
+  },
+  "ckpt\\clip_vitb16_pretrain.pth.tar": {
+   "bytes": 344825295,
+   "sha256": "21bb58dddc9747d635638eaef19a50404fa71ef62b837c4181c92568a5d78779"
+  },
+  "ckpt\\dino_vitb16_pretrain.pth": {
+   "bytes": 871077689,
+   "sha256": "491ec6200b350dd7d532cea1b040846cbc1b4ae038299331168fdd3e0361e262"
+  },
+  "ckpt\\ensemble_lora\\adapter_config.json": {
+   "bytes": 687,
+   "sha256": "188f2c0640295f91a4375efd0a1594e5985bb38c90a9040cec8c5f4b9f8f0e20"
+  },
+  "ckpt\\ensemble_lora\\adapter_model.safetensors": {
+   "bytes": 7088032,
+   "sha256": "a33ba2cbfc52a96f1fa220d7d036fd17e00d5fc9b467be2f97a5482e8a2b09c1"
+  },
+  "ckpt\\open_clip_vitb16_pretrain.pth.tar": {
+   "bytes": 344829345,
+   "sha256": "963c665c8ba6edd6ef7a7549f3f72fe20586494223300030f5b2efbe36f04319"
+  },
+  "ckpt\\pretrained.zip": {
+   "bytes": 1261181618,
+   "sha256": "7455248e4e125ef76c316cd5c24f3d84329475876a0feed4fdc00fcd498747e4"
+  },
+  "weights.json": {
+   "bytes": 1952,
+   "sha256": "03fc9d25c5932210a23689d916b63b0c2ad68730e52bd27756bb2f5b40da1f71"
+  },
+  "hub/dino_7c446df5b9f45747937fb0d72314eb9f7b66930a.zip": {
+   "sha256": "3c65181860269457eed8367f313a5a6d695951dd985750a940722de2175a05ff"
+  }
+ },
+ "c_drive_new_files": [],
+ "finished_at": "2026-11-04T16:27:58"
+}

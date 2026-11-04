@@ -1,0 +1,37 @@
+{
+ "type": "ensemble",
+ "files": [
+  {
+   "url": "https://github.com/ssundaram21/dreamsim/releases/download/v0.2.0-checkpoints/dreamsim_ensemble_checkpoint.zip",
+   "file": "L:\\LumenData\\models\\dreamsim\\ckpt\\pretrained.zip",
+   "bytes": 1261181618,
+   "sha256": "7455248e4e125ef76c316cd5c24f3d84329475876a0feed4fdc00fcd498747e4",
+   "downloaded_at": "2026-11-04T16:26:09"
+  },
+  {
+   "url": "https://github.com/facebookresearch/dino/archive/7c446df5b9f45747937fb0d72314eb9f7b66930a.zip",
+   "file": "L:\\LumenData\\models\\dreamsim\\hub\\dino_7c446df5b9f45747937fb0d72314eb9f7b66930a.zip",
+   "bytes": 25579329,
+   "sha256": "3c65181860269457eed8367f313a5a6d695951dd985750a940722de2175a05ff",
+   "downloaded_at": "2026-11-04T16:27:06",
+   "commit": "7c446df5b9f45747937fb0d72314eb9f7b66930a"
+  },
+  {
+   "url": "https://dl.fbaipublicfiles.com/dino/dino_vitbase16_pretrain/dino_vitbase16_pretrain.pth",
+   "file": "L:\\LumenData\\models\\dreamsim\\ckpt\\checkpoints\\dino_vitbase16_pretrain.pth",
+   "bytes": 343242485,
+   "sha256": "bf34ad0f424b9029b593e8dc3ed553bf26e88bcba0d32bf3e62a6209cb64c85e",
+   "downloaded_at": "2026-11-04T16:27:19"
+  }
+ ],
+ "ckpt_zip_entries": 6,
+ "extracted": {
+  "ckpt\\checkpoints\\dino_vitbase16_pretrain.pth": "bf34ad0f424b9029b593e8dc3ed553bf26e88bcba0d32bf3e62a6209cb64c85e",
+  "ckpt\\clip_vitb16_pretrain.pth.tar": "21bb58dddc9747d635638eaef19a50404fa71ef62b837c4181c92568a5d78779",
+  "ckpt\\dino_vitb16_pretrain.pth": "491ec6200b350dd7d532cea1b040846cbc1b4ae038299331168fdd3e0361e262",
+  "ckpt\\ensemble_lora\\adapter_config.json": "188f2c0640295f91a4375efd0a1594e5985bb38c90a9040cec8c5f4b9f8f0e20",
+  "ckpt\\ensemble_lora\\adapter_model.safetensors": "a33ba2cbfc52a96f1fa220d7d036fd17e00d5fc9b467be2f97a5482e8a2b09c1",
+  "ckpt\\open_clip_vitb16_pretrain.pth.tar": "963c665c8ba6edd6ef7a7549f3f72fe20586494223300030f5b2efbe36f04319"
+ },
+ "finished_at": "2026-11-04T16:27:21"
+}
