@@ -291,7 +291,28 @@ def do_features(args):
     if part.exists():
         done = {d["sha256"]: d for d in map(json.loads, filter(str.strip, open(part, encoding="utf-8")))}
     todo = [(r, b) for r, b in rows if r["sha256"] not in done]
+    exp = yaml.safe_load((APP / "configs" / "judge" / "featsel.yaml").read_text(encoding="utf-8"))["candidates"]["dreamsim"]["expected_images"]
+    if len(rows) != exp:
+        sys.exit(f"張數不符：有臉的圖 {len(rows)}，featsel.yaml expected_images {exp}")
     since = time.time()
+    # 峰值記錄：本程序 RAM（psutil，每 0.5 秒）、nvidia-smi 整張卡使用量（每 0.5 秒）、torch 配置量
+    import psutil
+    import torch
+    proc = psutil.Process()
+    ram, smi, stop = [], [], threading.Event()
+    base = int(subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+                              capture_output=True, text=True).stdout.split()[0])
+
+    def ram_sampler():
+        while not stop.is_set():
+            try:
+                ram.append(proc.memory_info().rss)
+            except psutil.Error:
+                pass
+            stop.wait(0.5)
+    ths = [threading.Thread(target=ram_sampler, daemon=True), threading.Thread(target=vram_sampler, args=(stop, smi), daemon=True)]
+    for t in ths:
+        t.start()
     f = Feat(DC["device"])
     print(f"{now()} DreamSim 載入 {f.load_sec} 秒；{len(rows)} 張，已完成 {len(done)}，待算 {len(todo)}", flush=True)
     with open(part, "a", encoding="utf-8") as fp:
@@ -302,13 +323,26 @@ def do_features(args):
             done[r["sha256"]] = d
             if n % 100 == 0 or n == len(todo):
                 print(f"{now()} {n}/{len(todo)}", flush=True)
+    stop.set()
+    for t in ths:
+        t.join()
+    peaks = {"process_rss_peak_mib": round(max(ram) / 2**20) if ram else None,
+             "gpu_used_before_mib": base, "nvidia_smi_peak_used_mib": max(smi) if smi else None,
+             "nvidia_smi_peak_minus_before_mib": (max(smi) - base) if smi else None,
+             "torch_max_allocated_mib": round(torch.cuda.max_memory_allocated() / 2**20),
+             "torch_max_reserved_mib": round(torch.cuda.max_memory_reserved() / 2**20),
+             "seconds": round(time.time() - since, 1), "computed": len(todo), "load_sec": f.load_sec}
+    missing = [r["sha256"] for r, _ in rows if r["sha256"] not in done
+               or any(done[r["sha256"]].get(k) is None for k in ("dreamsim_tight_ref1", "dreamsim_full_ref1"))]
+    if missing:
+        sys.exit(f"缺值 {len(missing)} 張")
     cols = ["sha256", "dreamsim_tight_ref1", "dreamsim_full_ref1"]
     with open(DATA / "dreamsim.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=cols)
         w.writeheader()
         for r, _ in rows:
             w.writerow({k: done[r["sha256"]][k] for k in cols})
-    s = {"finished_at": now(), "images": len(rows), "file": str(DATA / "dreamsim.csv"), "sha256": sha256(DATA / "dreamsim.csv"),
+    s = {"finished_at": now(), "images": len(rows), "peaks": peaks, "root_files": root_manifest(), "file": str(DATA / "dreamsim.csv"), "sha256": sha256(DATA / "dreamsim.csv"),
          "c_drive_new_files": c_drive_new_files(since)}
     write_json(DATA / "dreamsim_summary.json", s)
     print(json.dumps(s, ensure_ascii=False))
