@@ -27,6 +27,12 @@ candidates:                         # 順序 b → a → c（Jacky 2026-11-04 �
   dreamsim:
     file: dreamsim.csv
     columns: [dreamsim_tight_ref1, dreamsim_full_ref1]       # 對 Ref1 的 DreamSim 距離：臉部緊密裁切（expand 0.30）、整張圖
+    # 特徵定義（Jacky 2026-11-04；全部計算前 commit，看到 E1／E2 結果後不得修改）：
+    # hand+dreamsim = hand ＋「對 Ref1 的臉部裁切距離」＋「對 Ref1 的整張距離」，兩個一起加入、作為一組判定。
+    # 不另外測單一距離；不加對 Ref2 或其他參考圖的距離。DreamSim：ensemble、cosine 距離（1 − cos），judge.yaml 的 dreamsim。
+    # 採用規則照 aa9e8ff 的 decision 不變（E2 合併 AUC 提高 ≥ 0.030；P(是)、P(old) 分開；採用不等於凍結新評審）。
+    definition_locked: true
+    expected_images: 992            # <out_dir>\v3\images.csv（像素去重後）全部有臉；dreamsim.csv 必須剛好 992 列、無缺值
   wrinkle:
     file: wrinkle.csv
     columns: [wrinkle_forehead_frac, wrinkle_crowsfeet_frac, wrinkle_nasolabial_frac, wrinkle_total_frac]
