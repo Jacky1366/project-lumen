@@ -1,0 +1,354 @@
+{
+  "examined_at": "2026-11-04T01:57:59-07:00",
+  "model": "judge_yes_hand_v1",
+  "stage": "stage3",
+  "sealed": {
+    "created_at": "2026-11-03T16:07:26-07:00",
+    "model": "judge_yes_hand_v1",
+    "model_file_sha256": "c2e88d8f9e14224d6244857cfa7488615df207bea6460a462693d612eab3e6f8",
+    "stage": "stage3",
+    "labels_csv": "L:\\LumenData\\judge\\labels.csv",
+    "labels_csv_sha256": "c17e22e50ceb9b5b720becc08495fa3dad1f4f62f27c70d9c0f824bbad738509",
+    "summaries": [
+      "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s10\\summary.json",
+      "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s13\\summary.json",
+      "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s15\\summary.json",
+      "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\age2x2_d\\summary.json"
+    ],
+    "n": 100,
+    "no_face": 0,
+    "in_training_table": 20,
+    "bands": {
+      "low": 30,
+      "mid": 70,
+      "high": 0
+    },
+    "predictions_csv_sha256": "6d6907c3611bf7a71bf1797fb13fc0081c09bfb873f18e432579e4b83492419d",
+    "git_commit": "24f0e2215328331a412891ee3a296e0cd05b2e17"
+  },
+  "pass_criteria": {
+    "agree_min": 0.64,
+    "auc_min": 0.75,
+    "threshold": 0.5
+  },
+  "pass": {
+    "agree": {
+      "value": 0.652,
+      "min": 0.64,
+      "met": true
+    },
+    "auc": {
+      "value": 0.685,
+      "min": 0.75,
+      "met": false
+    }
+  },
+  "scored": {
+    "n_labels": 60,
+    "n_yes_no": 46,
+    "yes": 16,
+    "unsure": 14,
+    "no_prediction": 0,
+    "agree": 0.652,
+    "majority_agree": 0.652,
+    "auc": 0.685
+  },
+  "by_condition": {
+    "S1.0": {
+      "n_labels": 20,
+      "n_yes_no": 17,
+      "yes": 4,
+      "unsure": 3,
+      "no_prediction": 0,
+      "agree": 0.765,
+      "majority_agree": 0.765,
+      "auc": 0.788
+    },
+    "S1.3": {
+      "n_labels": 20,
+      "n_yes_no": 12,
+      "yes": 4,
+      "unsure": 8,
+      "no_prediction": 0,
+      "agree": 0.667,
+      "majority_agree": 0.667,
+      "auc": 0.625
+    },
+    "S1.5": {
+      "n_labels": 20,
+      "n_yes_no": 17,
+      "yes": 8,
+      "unsure": 3,
+      "no_prediction": 0,
+      "agree": 0.529,
+      "majority_agree": 0.529,
+      "auc": 0.556
+    }
+  },
+  "report_only": {
+    "D-orig": {
+      "n_labels": 20,
+      "n_yes_no": 18,
+      "yes": 10,
+      "unsure": 2,
+      "no_prediction": 0,
+      "agree": 0.444,
+      "majority_agree": 0.556,
+      "auc": 0.55
+    }
+  },
+  "by_angle_group": {
+    "front": {
+      "n_labels": 24,
+      "n_yes_no": 18,
+      "yes": 6,
+      "unsure": 6,
+      "no_prediction": 0,
+      "agree": 0.667,
+      "majority_agree": 0.667,
+      "auc": 0.556
+    },
+    "looking down": {
+      "n_labels": 6,
+      "n_yes_no": 3,
+      "yes": 2,
+      "unsure": 3,
+      "no_prediction": 0,
+      "agree": 0.333,
+      "majority_agree": 0.667,
+      "auc": 0.5
+    },
+    "over shoulder": {
+      "n_labels": 6,
+      "n_yes_no": 4,
+      "yes": 3,
+      "unsure": 2,
+      "no_prediction": 0,
+      "agree": 0.25,
+      "majority_agree": 0.75,
+      "auc": 1.0
+    },
+    "three-quarter left": {
+      "n_labels": 12,
+      "n_yes_no": 11,
+      "yes": 4,
+      "unsure": 1,
+      "no_prediction": 0,
+      "agree": 0.636,
+      "majority_agree": 0.636,
+      "auc": 0.607
+    },
+    "three-quarter right": {
+      "n_labels": 12,
+      "n_yes_no": 10,
+      "yes": 1,
+      "unsure": 2,
+      "no_prediction": 0,
+      "agree": 0.9,
+      "majority_agree": 0.9,
+      "auc": 1.0
+    }
+  },
+  "by_orig_expression": {
+    "laughing": {
+      "n_labels": 12,
+      "n_yes_no": 9,
+      "yes": 2,
+      "unsure": 3,
+      "no_prediction": 0,
+      "agree": 0.778,
+      "majority_agree": 0.778,
+      "auc": 0.643
+    },
+    "soft smile": {
+      "n_labels": 48,
+      "n_yes_no": 37,
+      "yes": 14,
+      "unsure": 11,
+      "no_prediction": 0,
+      "agree": 0.622,
+      "majority_agree": 0.622,
+      "auc": 0.714
+    }
+  },
+  "scored_in_training_table": 0,
+  "scored_excluding_in_training_table": {
+    "n_labels": 60,
+    "n_yes_no": 46,
+    "yes": 16,
+    "unsure": 14,
+    "no_prediction": 0,
+    "agree": 0.652,
+    "majority_agree": 0.652,
+    "auc": 0.685
+  },
+  "report_only_in_training_table": 20,
+  "bands_record_only": {
+    "scored": {
+      "low": {
+        "n": 12,
+        "yes": 1,
+        "no": 9,
+        "unsure": 2,
+        "yes_rate": 0.083
+      },
+      "mid": {
+        "n": 48,
+        "yes": 15,
+        "no": 21,
+        "unsure": 12,
+        "yes_rate": 0.312
+      },
+      "high": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      },
+      "no_prediction": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      }
+    },
+    "S1.0": {
+      "low": {
+        "n": 9,
+        "yes": 1,
+        "no": 7,
+        "unsure": 1,
+        "yes_rate": 0.111
+      },
+      "mid": {
+        "n": 11,
+        "yes": 3,
+        "no": 6,
+        "unsure": 2,
+        "yes_rate": 0.273
+      },
+      "high": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      },
+      "no_prediction": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      }
+    },
+    "S1.3": {
+      "low": {
+        "n": 2,
+        "yes": 0,
+        "no": 1,
+        "unsure": 1,
+        "yes_rate": 0.0
+      },
+      "mid": {
+        "n": 18,
+        "yes": 4,
+        "no": 7,
+        "unsure": 7,
+        "yes_rate": 0.222
+      },
+      "high": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      },
+      "no_prediction": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      }
+    },
+    "S1.5": {
+      "low": {
+        "n": 1,
+        "yes": 0,
+        "no": 1,
+        "unsure": 0,
+        "yes_rate": 0.0
+      },
+      "mid": {
+        "n": 19,
+        "yes": 8,
+        "no": 8,
+        "unsure": 3,
+        "yes_rate": 0.421
+      },
+      "high": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      },
+      "no_prediction": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      }
+    },
+    "D-orig": {
+      "low": {
+        "n": 9,
+        "yes": 3,
+        "no": 5,
+        "unsure": 1,
+        "yes_rate": 0.333
+      },
+      "mid": {
+        "n": 11,
+        "yes": 7,
+        "no": 3,
+        "unsure": 1,
+        "yes_rate": 0.636
+      },
+      "high": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      },
+      "no_prediction": {
+        "n": 0,
+        "yes": 0,
+        "no": 0,
+        "unsure": 0,
+        "yes_rate": null
+      }
+    }
+  },
+  "unsure_p": [
+    0.248,
+    0.265,
+    0.315,
+    0.315,
+    0.331,
+    0.335,
+    0.351,
+    0.4,
+    0.428,
+    0.455,
+    0.469,
+    0.472,
+    0.494,
+    0.515
+  ]
+}
