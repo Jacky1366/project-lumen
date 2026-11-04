@@ -5,6 +5,7 @@ preflight:                   # 開跑前 VRAM／RAM（不足就等 5 分鐘再�
   vlm: {min_free_vram_mib: 10500, min_free_ram_mib: 12288}        # Qwen3-VL 4B bf16（約 9 GB）
   train: {min_free_vram_mib: 0, min_free_ram_mib: 4096}           # 階段 3：scikit-learn，只用 CPU
   predict: {min_free_vram_mib: 0, min_free_ram_mib: 4096}         # judge.py predict：InsightFace CPU，不載入 CLIP
+  dreamsim: {min_free_vram_mib: 3000, min_free_ram_mib: 8192}    # DreamSim ensemble（3 個 ViT-B/16，估計 1.5～2 GB；冒煙實測後再確認）
 features:                    # judge_dataset.py features
   crop_tight_expand: 0.30    # 同盲測頁的臉部裁切（pipeline.yaml face_crop.expand）
   crop_wide_expand: 1.20     # 含頭髮與頭型的寬裁切（CLIP 與 VLM）
@@ -47,3 +48,13 @@ stage3_v3:
   out_subdir: stage3_v3
   add_sources: [v01_age2x2, v01_basestr]
   reuse_subdirs: [v2]
+# DreamSim（Jacky 2026-11-04；docs/judge-featsel-plan.md 第 11 節）：環境 C:\Lumen\envs\dreamsim；scripts\lumen\judge_dreamsim.py
+dreamsim:
+  type: ensemble                               # DINO＋CLIP＋OpenCLIP ViT-B/16（Jacky 決定 5）
+  root: L:\LumenData\models\dreamsim          # TORCH_HOME、HF_HOME、XDG_CACHE_HOME、checkpoint 全部在此之下
+  ckpt_url: https://github.com/ssundaram21/dreamsim/releases/download/v0.2.0-checkpoints/dreamsim_ensemble_checkpoint.zip
+  dino_repo: facebookresearch/dino
+  dino_commit: 7c446df5b9f45747937fb0d72314eb9f7b66930a   # 固定（不用 main）；2026-11-04 main 的 HEAD（2023-04-27）
+  dino_weights_url: https://dl.fbaipublicfiles.com/dino/dino_vitbase16_pretrain/dino_vitbase16_pretrain.pth
+  device: cuda
+  cpu_max_sec_per_image: 5                     # CPU 每張 > 5 秒：停下回報（featsel.yaml limits）

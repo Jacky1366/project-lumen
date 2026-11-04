@@ -10,8 +10,9 @@
 #   powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\run_judge.ps1 -Mode features
 #   -Stage stage3_v2：評審 v2（docs/judge-plan.md 15.3；資料 L:\LumenData\judge\v2\）；適用 table-v2／features／train／exam-predict
 #   -Experiment v01_basestr -Model <name>：exam-predict 改用該實驗（第二次考試）；模型名稱由 -Model 指定（預設 experiment 的 judge_exam.model）
+#   -Mode dreamsim-fetch／dreamsim-smoke／dreamsim -Stage stage3_v3：judge_dreamsim.py（dreamsim 環境；權重與快取在 L:\LumenData\models\dreamsim\）
 #   -Mode featsel -Stage stage3_v3 -RunName <名稱> -Sets dumb,hand[,hand+<候選>]：judge_featsel.py（train 環境，只用 CPU；configs\judgeeatsel.yaml）
-param([Parameter(Mandatory = $true)][ValidateSet('table', 'features', 'vlm-smoke', 'vlm', 'train', 'exam-predict', 'featsel')][string]$Mode, [string]$Image,
+param([Parameter(Mandatory = $true)][ValidateSet('table', 'features', 'vlm-smoke', 'vlm', 'train', 'exam-predict', 'featsel', 'dreamsim-fetch', 'dreamsim-smoke', 'dreamsim')][string]$Mode, [string]$Image,
       [ValidateSet('stage3', 'stage3_v2', 'stage3_v3')][string]$Stage = 'stage3', [string]$Experiment = 'v01_age2x2', [string]$Model,
       [string]$RunName, [string]$Sets,   # RunName：不可用 $Name（load_env.ps1 的迴圈會覆蓋 $name）
       [string]$LogBase, [switch]$Inner)
@@ -51,12 +52,13 @@ if (-not $Inner) {
 $env:TMP = 'C:\Lumen\tmp'; $env:TEMP = 'C:\Lumen\tmp'
 $qc = 'C:\Lumen\envs\qc\Scripts\python.exe'
 $train = 'C:\Lumen\envs\train\Scripts\python.exe'
+$ds = 'C:\Lumen\envs\dreamsim\Scripts\python.exe'
 function Log($msg) { Write-Output "[$(Get-Date -Format s)] $msg" }
 
 $env:LUMEN_JUDGE_STAGE = $Stage
 $rc = 0; $errText = $null; $info = [ordered]@{ mode = $Mode; stage = $Stage; experiment = $Experiment }
 try {
-    $key = $(if ($Mode -eq 'features') { 'features' } elseif ($Mode -in 'train', 'table', 'featsel') { 'train' } elseif ($Mode -eq 'exam-predict') { 'predict' } else { 'vlm' })
+    $key = $(if ($Mode -eq 'features') { 'features' } elseif ($Mode -in 'train', 'table', 'featsel') { 'train' } elseif ($Mode -eq 'exam-predict') { 'predict' } elseif ($Mode -like 'dreamsim*') { 'dreamsim' } else { 'vlm' })
     $pf = & $qc -X utf8 -c "import yaml; f = yaml.safe_load(open(r'configs\judge\judge.yaml', encoding='utf-8'))['preflight']['$key']; print(f['min_free_vram_mib'], f['min_free_ram_mib'])"
     if ($LASTEXITCODE) { throw '讀不到 judge.yaml 的 preflight' }
     $minV, $minR = [int]($pf -split ' ')[0], [int]($pf -split ' ')[1]
@@ -83,6 +85,9 @@ try {
         $sums = @($ex[3] -split ' ' | ForEach-Object { "$ev\$_\summary.json" })
         $info.model = $name; $info.summaries = $sums
         & $qc -X utf8 scripts\lumen\judge.py predict --stage $Stage --name $name --summary @sums --out $ex[1]
+    } elseif ($Mode -like 'dreamsim*') {
+        $sub = @{ 'dreamsim-fetch' = 'fetch'; 'dreamsim-smoke' = 'smoke'; 'dreamsim' = 'features' }[$Mode]
+        & $ds -X utf8 scripts\lumen\judge_dreamsim.py $sub
     } elseif ($Mode -eq 'featsel') {
         if (-not $RunName -or -not $Sets) { throw 'featsel 需要 -RunName 與 -Sets' }
         $info.run_name = $RunName; $info.sets = $Sets
