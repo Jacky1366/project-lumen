@@ -211,3 +211,49 @@ v3 資料：P(是) 887 列（正例 379，18 場，271 組）；P(old) 913 列�
 | P(是) | hand | 0.766 | 0.753 | 0.711 | 0.716 | 全部符合 | 不符合：AUC 0.711 |
 | P(old) | dumb | 0.729 | 0.624 | 0.543 | 0.633 | — | — |
 | P(old) | hand | 0.712 | 0.702 | 0.588 | 0.627 | 不符合 4 項 | 不符合 4 項 |
+
+## 10. 安裝前調查（2026-11-04；只讀，未下載、未安裝；不做結論）
+
+### 10.1 評審特徵程式在哪個環境
+
+- `judge_dataset.py features`（InsightFace CPU、CLIP ViT-L/14 GPU、hand 特徵）與 `judge.py predict`：**qc**（`run_judge.ps1` 的 `$qc`）。
+- `judge_train.py`、`judge_featsel.py`（scikit-learn）與 `judge_vlm.py`：train。
+- qc 安裝前的 `pip freeze`：`docs/judge-featsel/env/qc_before_dreamsim.txt`（49 個套件，Python 3.12.10）。
+
+### 10.2 DreamSim 在 qc 缺少的套件（依規則停下，未安裝）
+
+`dreamsim` 0.2.1 的 `model.py` 一載入就 `import peft`，而 peft 載入時會 import transformers。
+
+| 需要 | qc 目前 | 缺少／衝突 |
+|---|---|---|
+| peft | 無 | 缺（train 用 0.18.1；需要 transformers、accelerate、psutil） |
+| transformers | 無 | 缺。train 的 5.5.3 要求 huggingface-hub < 2.0，但 qc 是 2.2.0，裝 5.5.3 會**降級 qc 的 huggingface_hub**；最新 5.22.1 要求 hub ≥ 1.31、< 3.0，與 qc 相容，但另需 tokenizers ≥ 0.23.1、typer |
+| accelerate | 無 | 缺（1.15.0：numpy、packaging、psutil、pyyaml、torch、huggingface_hub、safetensors） |
+| psutil、tokenizers、typer（＋ typer 的相依） | 無 | 缺 |
+| open_clip_torch、timm、torch、torchvision、scipy、numpy、Pillow、PyYAML、packaging、safetensors | 有 | — |
+
+另外兩點：
+- ensemble 裡的 DINO 分支會執行 `torch.hub.load('facebookresearch/dino:main', ...)`，從 GitHub 下載並**執行 DINO 的程式碼**，位置是 `torch.hub.set_dir(cache_dir)`。
+  我還沒確認 dino 的 hubconf 是否會另外下載 ImageNet 預訓練權重（約 330 MB）；若會下載，也會放在 `cache_dir\checkpoints\`。
+  以上都會在 `L:\LumenData\models\dreamsim\`，前提是 `cache_dir` 明確指定（預設 `./models` 是相對於目前目錄）。
+- DreamSim checkpoint 下載用 `torch.hub.download_url_to_file` 下到 `cache_dir\pretrained.zip`，再解壓縮。
+
+### 10.3 皺紋模型（FFHQ-Wrinkle）：`inference.py`、`unet/`、論文 arXiv 2408.10060v4
+
+- **monai**：推論程式**沒有 import monai**。U-Net 只用 torch；SwinUNETR 是 repo 內的 MONAI 改寫複本（`unet/swin_unetr.py`），只 import torch、numpy、typing_extensions。
+  `requirements.txt` 的 monai 1.3.2 和 torch 2.1.2 是他們的訓練環境；推論看起來不需要 torch 2.1.2，但必須實測。
+  可能的問題：torch ≥ 2.6 的 `torch.load` 預設 `weights_only=True`。如果 checkpoint 裡有非張量物件，就要改用 `weights_only=False`，等於執行 pickle。
+- **推論相依**：torch、numpy、Pillow、tqdm、typing_extensions。不需要 scipy 和 monai。`face_masking.py` 用到 scipy，但我們不會用它。
+- **Python 版本**：README 寫「Python 3.9+」（用 conda 建 3.9）。本機的 `Python312`（3.12.10）就是 comfy、qc、train 三個 venv 的基底，
+  `C:\Lumen\envs\wrinkle` 可以直接用它建立，**不需要安裝其他 Python 版本**。torch 用 cu130 的新版即可（不用 2.1.2，前提是實測通過）。
+- **程式授權**：`unet/unet_model.py` 的註解寫明改寫自 milesial/Pytorch-UNet，**GPLv3**。只在本機使用。
+- **紋理圖可以自己產生**：論文式 (1) 為 `T(x,y) = (1 − I(x,y) / (1 + I_G(σ)(x,y))) × 255`，高斯 σ = 5、核大小 21×21（引用 [14]）。
+  然後用 BiSeNet 臉部分割（face-parsing.PyTorch）遮掉臉以外的區域。`face_masking.py` 只保留類別 1（皮膚）和 10（鼻子），在 512² 上做，再放大 2 倍到 1024²。
+  - 還不確定的地方：I 是灰階還是逐通道、數值範圍是 0～255 還是 0～1、T 有沒有截斷（論文沒寫）。這些會改變紋理圖的亮度分布。
+    驗證方法（需 Jacky 同意下載）：拿 1 張 FFHQ 原圖和 repo 釋出的同一張 weak mask，比對我們算出來的紋理圖。
+  - 推論輸入：「臉以外遮成 0」的 RGB 和遮罩後的紋理圖，各縮放到 1024²，數值換成 [−1, 1]，合成 4 通道。輸出是 argmax 的二值遮罩。
+  - FFHQ 是對齊後的人臉（1024²，臉置中）；我們的圖是整張。需要先用 InsightFace landmark 做 FFHQ 式對齊裁切，這部分要新寫。
+- **需要的下載**（未下載）：
+  - stage2 U-Net 權重（Google Drive，大小未標示）；
+  - BiSeNet 臉部分割權重 `79999_iter.pth`（face-parsing.PyTorch，README 指向 Google Drive；約 50 MB，授權未查）；
+  - 若做上面的比對：1 張 FFHQ 原圖和對應的 weak mask。
