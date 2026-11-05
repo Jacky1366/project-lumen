@@ -257,3 +257,12 @@ v3 資料：P(是) 887 列（正例 379，18 場，271 組）；P(old) 913 列�
   - stage2 U-Net 權重（Google Drive，大小未標示）；
   - BiSeNet 臉部分割權重 `79999_iter.pth`（face-parsing.PyTorch，README 指向 Google Drive；約 50 MB，授權未查）；
   - 若做上面的比對：1 張 FFHQ 原圖和對應的 weak mask。
+
+## 11. 年齡成對比較結果與 Jacky 的決定（2026-11-04；`docs/judge-featsel/pairwise_age/`）
+
+- 結果（585d63e）：「成對比較可用」標準判定**可用**（重複一致率 0.80，n = 10；112 原對差不多比例 0.0446）。
+- Jacky 的決定（詳見 `docs/judge-featsel/pairwise_age/decisions.md`）：
+  1. 之後版本之間的年齡比較改用成對比較（同一頁混合兩邊的圖），old 備註照樣記錄作為輔助；具體設計之後再定。
+  2. 記錄（線索，不是結論）：同一組 28 張內，成對年齡分數與 wrinkle_mouthcorner_frac（ρ 0.758）、估計年齡（0.603）、
+     old 標記（0.582）相關；與 Base 負相關（−0.686）；與 calm 無關（−0.106）。n = 28、18 項多重比較；嘴角外側皺紋與 Base 互相糾纏。
+  3. 評審特徵篩選維持暫停，VLM 延後。
