@@ -60,3 +60,13 @@ analysis:
     hand_crease: [crease_area_mean, crease_area_p95, crease_area_frac, crease_nasolabial_mean, crease_nasolabial_p95,
                   crease_nasolabial_frac, crease_cheek_crease_mean, crease_cheek_crease_p95, crease_cheek_crease_frac]
   timing: 每對作答秒數的中位數、總時間（第一個到最後一個標記）
+  left_rate: 112 個原對中排除「差不多」後選「左」的比例（Jacky 2026-11-05 補充 2；只記錄）
+  spearman_note: 只記錄；報告註明 n = 28、多重比較，不做判定（Jacky 2026-11-05）
+
+# ---------- 「成對比較可用」標準（Jacky 2026-11-05 補充 1；建頁前 commit，跑完不改） ----------
+# 只回答「之後的年齡評估能不能改用成對比較」，不影響其他決定。
+usable:
+  min_repeat_n: 6                # 重複對中兩次都不是「差不多」的對數；< 6 → 「樣本不足」（不判可用或不可用）
+  min_repeat_agree: 0.75         # 上述對中兩次選同一張的比例 ≥ 0.75
+  max_tie_rate_originals: 0.30   # 112 個原對中「差不多」比例 ≤ 0.30
+  # 可用 ＝ n ≥ 6 且 一致率 ≥ 0.75 且 差不多比例 ≤ 0.30；n ≥ 6 但任一項不符 → 不可用
