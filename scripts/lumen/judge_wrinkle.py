@@ -37,6 +37,7 @@ import threading
 import time
 import urllib.request
 import zipfile
+import zlib
 from pathlib import Path
 
 import yaml
@@ -135,12 +136,36 @@ def do_fetch(args):
         tmp = dst.with_suffix(dst.suffix + ".part")
         print(f"{now()} 下載 {key}（{f['bytes']} bytes）", flush=True)
         if f.get("member"):
+            # zip 目錄只讀結尾（Range）→ 成員的本機標頭 → 壓縮資料一次以 Range 串流下載、自行解壓並檢查 CRC
+            # （2026-11-04 第 1 次：經 zipfile 讀成員時每 4 KB 就 seek 一次、緩衝失效，太慢，已中止）
             rf = RangeFile(url, ctx)
             with zipfile.ZipFile(io.BufferedReader(rf, buffer_size=1 << 20)) as z:
                 info = z.getinfo(f["member"])
-                with z.open(info) as src, open(tmp, "wb") as out:   # ZipExtFile 讀到結尾時檢查 CRC，不符會丟 BadZipFile
-                    shutil.copyfileobj(src, out, 1 << 20)
-            r.update(zip_bytes=rf.size, range_bytes_fetched=rf.fetched, crc32=f"{info.CRC:08x}")
+            if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                sys.exit(f"{key}：不支援的壓縮方式 {info.compress_type}")
+            rf.seek(info.header_offset)
+            hdr = rf.read(30)
+            if hdr[:4] != b"PK\x03\x04":
+                sys.exit(f"{key}：本機標頭不符")
+            n_name, n_extra = int.from_bytes(hdr[26:28], "little"), int.from_bytes(hdr[28:30], "little")
+            start = info.header_offset + 30 + n_name + n_extra
+            req = urllib.request.Request(url, headers={"Range": f"bytes={start}-{start + info.compress_size - 1}"})
+            dec = zlib.decompressobj(-15) if info.compress_type == zipfile.ZIP_DEFLATED else None
+            crc, got = 0, 0
+            with urllib.request.urlopen(req, context=ctx, timeout=300) as src, open(tmp, "wb") as out:
+                for b in iter(lambda: src.read(1 << 20), b""):
+                    got += len(b)
+                    d = dec.decompress(b) if dec else b
+                    crc = zlib.crc32(d, crc)
+                    out.write(d)
+                if dec:
+                    d = dec.flush()
+                    crc = zlib.crc32(d, crc)
+                    out.write(d)
+            if got != info.compress_size or crc != info.CRC:
+                tmp.unlink()
+                sys.exit(f"{key}：下載不完整或 CRC 不符（{got}/{info.compress_size}，crc {crc:08x} ≠ {info.CRC:08x}）")
+            r.update(zip_bytes=rf.size, range_bytes_fetched=rf.fetched + got, crc32=f"{info.CRC:08x}")
         else:
             with urllib.request.urlopen(url, context=ctx, timeout=300) as src, open(tmp, "wb") as out:
                 shutil.copyfileobj(src, out, 1 << 20)

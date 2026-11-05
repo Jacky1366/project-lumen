@@ -1,0 +1,739 @@
+{
+ "started_at": "2026-11-04T18:33:38",
+ "ffhq_image": "L:\\LumenData\\models\\wrinkle\\verify\\ffhq_00001.png",
+ "weak_mask": "L:\\LumenData\\models\\wrinkle\\verify\\weak_00001.png",
+ "official": {
+  "mode": "L",
+  "shape": [
+   1024,
+   1024
+  ],
+  "min": 0,
+  "max": 150,
+  "mean": 2.277,
+  "frac_zero": 0.7058,
+  "frac_255": 0.0,
+  "percentiles_nonzero": {
+   "1": 2.0,
+   "50": 4.0,
+   "90": 17.0,
+   "99": 54.0,
+   "99.9": 98.0
+  }
+ },
+ "criteria": {
+  "max_mae": 2.0,
+  "min_r": 0.95,
+  "erode_px": 2
+ },
+ "mask": {
+  "bisenet": {
+   "top_level": {
+    "cp.resnet.conv1.weight": "Tensor",
+    "cp.resnet.bn1.weight": "Tensor",
+    "cp.resnet.bn1.bias": "Tensor",
+    "cp.resnet.bn1.running_mean": "Tensor",
+    "cp.resnet.bn1.running_var": "Tensor",
+    "cp.resnet.bn1.num_batches_tracked": "Tensor",
+    "cp.resnet.layer1.0.conv1.weight": "Tensor",
+    "cp.resnet.layer1.0.bn1.weight": "Tensor",
+    "cp.resnet.layer1.0.bn1.bias": "Tensor",
+    "cp.resnet.layer1.0.bn1.running_mean": "Tensor",
+    "cp.resnet.layer1.0.bn1.running_var": "Tensor",
+    "cp.resnet.layer1.0.bn1.num_batches_tracked": "Tensor",
+    "cp.resnet.layer1.0.conv2.weight": "Tensor",
+    "cp.resnet.layer1.0.bn2.weight": "Tensor",
+    "cp.resnet.layer1.0.bn2.bias": "Tensor",
+    "cp.resnet.layer1.0.bn2.running_mean": "Tensor",
+    "cp.resnet.layer1.0.bn2.running_var": "Tensor",
+    "cp.resnet.layer1.0.bn2.num_batches_tracked": "Tensor",
+    "cp.resnet.layer1.1.conv1.weight": "Tensor",
+    "cp.resnet.layer1.1.bn1.weight": "Tensor",
+    "cp.resnet.layer1.1.bn1.bias": "Tensor",
+    "cp.resnet.layer1.1.bn1.running_mean": "Tensor",
+    "cp.resnet.layer1.1.bn1.running_var": "Tensor",
+    "cp.resnet.layer1.1.bn1.num_batches_tracked": "Tensor",
+    "cp.resnet.layer1.1.conv2.weight": "Tensor",
+    "cp.resnet.layer1.1.bn2.weight": "Tensor",
+    "cp.resnet.layer1.1.bn2.bias": "Tensor",
+    "cp.resnet.layer1.1.bn2.running_mean": "Tensor",
+    "cp.resnet.layer1.1.bn2.running_var": "Tensor",
+    "cp.resnet.layer1.1.bn2.num_batches_tracked": "Tensor",
+    "cp.resnet.layer2.0.conv1.weight": "Tensor",
+    "cp.resnet.layer2.0.bn1.weight": "Tensor",
+    "cp.resnet.layer2.0.bn1.bias": "Tensor",
+    "cp.resnet.layer2.0.bn1.running_mean": "Tensor",
+    "cp.resnet.layer2.0.bn1.running_var": "Tensor",
+    "cp.resnet.layer2.0.bn1.num_batches_tracked": "Tensor",
+    "cp.resnet.layer2.0.conv2.weight": "Tensor",
+    "cp.resnet.layer2.0.bn2.weight": "Tensor",
+    "cp.resnet.layer2.0.bn2.bias": "Tensor",
+    "cp.resnet.layer2.0.bn2.running_mean": "Tensor",
+    "cp.resnet.layer2.0.bn2.running_var": "Tensor",
+    "cp.resnet.layer2.0.bn2.num_batches_tracked": "Tensor",
+    "cp.resnet.layer2.0.downsample.0.weight": "Tensor",
+    "cp.resnet.layer2.0.downsample.1.weight": "Tensor",
+    "cp.resnet.layer2.0.downsample.1.bias": "Tensor",
+    "cp.resnet.layer2.0.downsample.1.running_mean": "Tensor",
+    "cp.resnet.layer2.0.downsample.1.running_var": "Tensor",
+    "cp.resnet.layer2.0.downsample.1.num_batches_tracked": "Tensor",
+    "cp.resnet.layer2.1.conv1.weight": "Tensor",
+    "cp.resnet.layer2.1.bn1.weight": "Tensor",
+    "cp.resnet.layer2.1.bn1.bias": "Tensor",
+    "cp.resnet.layer2.1.bn1.running_mean": "Tensor",
+    "cp.resnet.layer2.1.bn1.running_var": "Tensor",
+    "cp.resnet.layer2.1.bn1.num_batches_tracked": "Tensor",
+    "cp.resnet.layer2.1.conv2.weight": "Tensor",
+    "cp.resnet.layer2.1.bn2.weight": "Tensor",
+    "cp.resnet.layer2.1.bn2.bias": "Tensor",
+    "cp.resnet.layer2.1.bn2.running_mean": "Tensor",
+    "cp.resnet.layer2.1.bn2.running_var": "Tensor",
+    "cp.resnet.layer2.1.bn2.num_batches_tracked": "Tensor",
+    "cp.resnet.layer3.0.conv1.weight": "Tensor",
+    "cp.resnet.layer3.0.bn1.weight": "Tensor",
+    "cp.resnet.layer3.0.bn1.bias": "Tensor",
+    "cp.resnet.layer3.0.bn1.running_mean": "Tensor",
+    "cp.resnet.layer3.0.bn1.running_var": "Tensor",
+    "cp.resnet.layer3.0.bn1.num_batches_tracked": "Tensor",
+    "cp.resnet.layer3.0.conv2.weight": "Tensor",
+    "cp.resnet.layer3.0.bn2.weight": "Tensor",
+    "cp.resnet.layer3.0.bn2.bias": "Tensor",
+    "cp.resnet.layer3.0.bn2.running_mean": "Tensor",
+    "cp.resnet.layer3.0.bn2.running_var": "Tensor",
+    "cp.resnet.layer3.0.bn2.num_batches_tracked": "Tensor",
+    "cp.resnet.layer3.0.downsample.0.weight": "Tensor",
+    "cp.resnet.layer3.0.downsample.1.weight": "Tensor",
+    "cp.resnet.layer3.0.downsample.1.bias": "Tensor",
+    "cp.resnet.layer3.0.downsample.1.running_mean": "Tensor",
+    "cp.resnet.layer3.0.downsample.1.running_var": "Tensor",
+    "cp.resnet.layer3.0.downsample.1.num_batches_tracked": "Tensor",
+    "cp.resnet.layer3.1.conv1.weight": "Tensor",
+    "cp.resnet.layer3.1.bn1.weight": "Tensor",
+    "cp.resnet.layer3.1.bn1.bias": "Tensor",
+    "cp.resnet.layer3.1.bn1.running_mean": "Tensor",
+    "cp.resnet.layer3.1.bn1.running_var": "Tensor",
+    "cp.resnet.layer3.1.bn1.num_batches_tracked": "Tensor",
+    "cp.resnet.layer3.1.conv2.weight": "Tensor",
+    "cp.resnet.layer3.1.bn2.weight": "Tensor",
+    "cp.resnet.layer3.1.bn2.bias": "Tensor",
+    "cp.resnet.layer3.1.bn2.running_mean": "Tensor",
+    "cp.resnet.layer3.1.bn2.running_var": "Tensor",
+    "cp.resnet.layer3.1.bn2.num_batches_tracked": "Tensor",
+    "cp.resnet.layer4.0.conv1.weight": "Tensor",
+    "cp.resnet.layer4.0.bn1.weight": "Tensor",
+    "cp.resnet.layer4.0.bn1.bias": "Tensor",
+    "cp.resnet.layer4.0.bn1.running_mean": "Tensor",
+    "cp.resnet.layer4.0.bn1.running_var": "Tensor",
+    "cp.resnet.layer4.0.bn1.num_batches_tracked": "Tensor",
+    "cp.resnet.layer4.0.conv2.weight": "Tensor",
+    "cp.resnet.layer4.0.bn2.weight": "Tensor",
+    "cp.resnet.layer4.0.bn2.bias": "Tensor",
+    "cp.resnet.layer4.0.bn2.running_mean": "Tensor",
+    "cp.resnet.layer4.0.bn2.running_var": "Tensor",
+    "cp.resnet.layer4.0.bn2.num_batches_tracked": "Tensor",
+    "cp.resnet.layer4.0.downsample.0.weight": "Tensor",
+    "cp.resnet.layer4.0.downsample.1.weight": "Tensor",
+    "cp.resnet.layer4.0.downsample.1.bias": "Tensor",
+    "cp.resnet.layer4.0.downsample.1.running_mean": "Tensor",
+    "cp.resnet.layer4.0.downsample.1.running_var": "Tensor",
+    "cp.resnet.layer4.0.downsample.1.num_batches_tracked": "Tensor",
+    "cp.resnet.layer4.1.conv1.weight": "Tensor",
+    "cp.resnet.layer4.1.bn1.weight": "Tensor",
+    "cp.resnet.layer4.1.bn1.bias": "Tensor",
+    "cp.resnet.layer4.1.bn1.running_mean": "Tensor",
+    "cp.resnet.layer4.1.bn1.running_var": "Tensor",
+    "cp.resnet.layer4.1.bn1.num_batches_tracked": "Tensor",
+    "cp.resnet.layer4.1.conv2.weight": "Tensor",
+    "cp.resnet.layer4.1.bn2.weight": "Tensor",
+    "cp.resnet.layer4.1.bn2.bias": "Tensor",
+    "cp.resnet.layer4.1.bn2.running_mean": "Tensor",
+    "cp.resnet.layer4.1.bn2.running_var": "Tensor",
+    "cp.resnet.layer4.1.bn2.num_batches_tracked": "Tensor",
+    "cp.arm16.conv.conv.weight": "Tensor",
+    "cp.arm16.conv.bn.weight": "Tensor",
+    "cp.arm16.conv.bn.bias": "Tensor",
+    "cp.arm16.conv.bn.running_mean": "Tensor",
+    "cp.arm16.conv.bn.running_var": "Tensor",
+    "cp.arm16.conv.bn.num_batches_tracked": "Tensor",
+    "cp.arm16.conv_atten.weight": "Tensor",
+    "cp.arm16.bn_atten.weight": "Tensor",
+    "cp.arm16.bn_atten.bias": "Tensor",
+    "cp.arm16.bn_atten.running_mean": "Tensor",
+    "cp.arm16.bn_atten.running_var": "Tensor",
+    "cp.arm16.bn_atten.num_batches_tracked": "Tensor",
+    "cp.arm32.conv.conv.weight": "Tensor",
+    "cp.arm32.conv.bn.weight": "Tensor",
+    "cp.arm32.conv.bn.bias": "Tensor",
+    "cp.arm32.conv.bn.running_mean": "Tensor",
+    "cp.arm32.conv.bn.running_var": "Tensor",
+    "cp.arm32.conv.bn.num_batches_tracked": "Tensor",
+    "cp.arm32.conv_atten.weight": "Tensor",
+    "cp.arm32.bn_atten.weight": "Tensor",
+    "cp.arm32.bn_atten.bias": "Tensor",
+    "cp.arm32.bn_atten.running_mean": "Tensor",
+    "cp.arm32.bn_atten.running_var": "Tensor",
+    "cp.arm32.bn_atten.num_batches_tracked": "Tensor",
+    "cp.conv_head32.conv.weight": "Tensor",
+    "cp.conv_head32.bn.weight": "Tensor",
+    "cp.conv_head32.bn.bias": "Tensor",
+    "cp.conv_head32.bn.running_mean": "Tensor",
+    "cp.conv_head32.bn.running_var": "Tensor",
+    "cp.conv_head32.bn.num_batches_tracked": "Tensor",
+    "cp.conv_head16.conv.weight": "Tensor",
+    "cp.conv_head16.bn.weight": "Tensor",
+    "cp.conv_head16.bn.bias": "Tensor",
+    "cp.conv_head16.bn.running_mean": "Tensor",
+    "cp.conv_head16.bn.running_var": "Tensor",
+    "cp.conv_head16.bn.num_batches_tracked": "Tensor",
+    "cp.conv_avg.conv.weight": "Tensor",
+    "cp.conv_avg.bn.weight": "Tensor",
+    "cp.conv_avg.bn.bias": "Tensor",
+    "cp.conv_avg.bn.running_mean": "Tensor",
+    "cp.conv_avg.bn.running_var": "Tensor",
+    "cp.conv_avg.bn.num_batches_tracked": "Tensor",
+    "ffm.convblk.conv.weight": "Tensor",
+    "ffm.convblk.bn.weight": "Tensor",
+    "ffm.convblk.bn.bias": "Tensor",
+    "ffm.convblk.bn.running_mean": "Tensor",
+    "ffm.convblk.bn.running_var": "Tensor",
+    "ffm.convblk.bn.num_batches_tracked": "Tensor",
+    "ffm.conv1.weight": "Tensor",
+    "ffm.conv2.weight": "Tensor",
+    "conv_out.conv.conv.weight": "Tensor",
+    "conv_out.conv.bn.weight": "Tensor",
+    "conv_out.conv.bn.bias": "Tensor",
+    "conv_out.conv.bn.running_mean": "Tensor",
+    "conv_out.conv.bn.running_var": "Tensor",
+    "conv_out.conv.bn.num_batches_tracked": "Tensor",
+    "conv_out.conv_out.weight": "Tensor",
+    "conv_out16.conv.conv.weight": "Tensor",
+    "conv_out16.conv.bn.weight": "Tensor",
+    "conv_out16.conv.bn.bias": "Tensor",
+    "conv_out16.conv.bn.running_mean": "Tensor",
+    "conv_out16.conv.bn.running_var": "Tensor",
+    "conv_out16.conv.bn.num_batches_tracked": "Tensor",
+    "conv_out16.conv_out.weight": "Tensor",
+    "conv_out32.conv.conv.weight": "Tensor",
+    "conv_out32.conv.bn.weight": "Tensor",
+    "conv_out32.conv.bn.bias": "Tensor",
+    "conv_out32.conv.bn.running_mean": "Tensor",
+    "conv_out32.conv.bn.running_var": "Tensor",
+    "conv_out32.conv.bn.num_batches_tracked": "Tensor",
+    "conv_out32.conv_out.weight": "Tensor"
+   },
+   "tensors": 191,
+   "non_tensor_entries": 0
+  },
+  "ours_frac": 0.2942,
+  "R_pixels": 298840,
+  "official_nonzero_frac": 0.2942,
+  "official_nonzero_outside_ours": 4,
+  "official_nonzero_outside_ours_frac_of_nonzero": 1e-05
+ },
+ "variants": [
+  {
+   "variant": [
+    "mean",
+    "0_255",
+    "clip_round"
+   ],
+   "mae_R": 2.2906,
+   "r_R": 0.99374,
+   "within1_R": 0.112,
+   "within2_R": 0.7133,
+   "exact_R": 0.0235,
+   "maxabs_R": 18,
+   "mae_all": 0.6756,
+   "exact_all": 0.713,
+   "ours_R": {
+    "min": 0,
+    "max": 146,
+    "mean": 5.207
+   }
+  },
+  {
+   "variant": [
+    "pil_L",
+    "0_255",
+    "clip_round"
+   ],
+   "mae_R": 2.3406,
+   "r_R": 0.99543,
+   "within1_R": 0.1217,
+   "within2_R": 0.6628,
+   "exact_R": 0.0101,
+   "maxabs_R": 10,
+   "mae_all": 0.6897,
+   "exact_all": 0.7089,
+   "ours_R": {
+    "min": 0,
+    "max": 140,
+    "mean": 5.123
+   }
+  },
+  {
+   "variant": [
+    "cv2",
+    "0_255",
+    "clip_round"
+   ],
+   "mae_R": 2.3407,
+   "r_R": 0.99543,
+   "within1_R": 0.1219,
+   "within2_R": 0.6615,
+   "exact_R": 0.0102,
+   "maxabs_R": 10,
+   "mae_all": 0.6897,
+   "exact_all": 0.709,
+   "ours_R": {
+    "min": 0,
+    "max": 140,
+    "mean": 5.123
+   }
+  },
+  {
+   "variant": [
+    "mean",
+    "0_255",
+    "clip_floor"
+   ],
+   "mae_R": 2.5592,
+   "r_R": 0.99321,
+   "within1_R": 0.0599,
+   "within2_R": 0.6066,
+   "exact_R": 0.0123,
+   "maxabs_R": 18,
+   "mae_all": 0.7541,
+   "exact_all": 0.7097,
+   "ours_R": {
+    "min": 0,
+    "max": 146,
+    "mean": 4.924
+   }
+  },
+  {
+   "variant": [
+    "pil_L",
+    "0_255",
+    "clip_floor"
+   ],
+   "mae_R": 2.619,
+   "r_R": 0.99468,
+   "within1_R": 0.0447,
+   "within2_R": 0.6151,
+   "exact_R": 0.0032,
+   "maxabs_R": 10,
+   "mae_all": 0.7714,
+   "exact_all": 0.7069,
+   "ours_R": {
+    "min": 0,
+    "max": 140,
+    "mean": 4.842
+   }
+  },
+  {
+   "variant": [
+    "cv2",
+    "0_255",
+    "clip_floor"
+   ],
+   "mae_R": 2.6191,
+   "r_R": 0.99468,
+   "within1_R": 0.0452,
+   "within2_R": 0.6143,
+   "exact_R": 0.0033,
+   "maxabs_R": 10,
+   "mae_all": 0.7714,
+   "exact_all": 0.7069,
+   "ours_R": {
+    "min": 0,
+    "max": 140,
+    "mean": 4.842
+   }
+  },
+  {
+   "variant": [
+    "mean",
+    "0_255",
+    "abs"
+   ],
+   "mae_R": 3.8745,
+   "r_R": 0.73694,
+   "within1_R": 0.2431,
+   "within2_R": 0.5001,
+   "exact_R": 0.0688,
+   "maxabs_R": 253,
+   "mae_all": 1.18,
+   "exact_all": 0.726,
+   "ours_R": {
+    "min": 0,
+    "max": 255,
+    "mean": 8.276
+   }
+  },
+  {
+   "variant": [
+    "pil_L",
+    "0_255",
+    "abs"
+   ],
+   "mae_R": 3.8929,
+   "r_R": 0.74114,
+   "within1_R": 0.2547,
+   "within2_R": 0.4502,
+   "exact_R": 0.0571,
+   "maxabs_R": 253,
+   "mae_all": 1.1842,
+   "exact_all": 0.7225,
+   "ours_R": {
+    "min": 0,
+    "max": 255,
+    "mean": 8.165
+   }
+  },
+  {
+   "variant": [
+    "cv2",
+    "0_255",
+    "abs"
+   ],
+   "mae_R": 3.893,
+   "r_R": 0.74115,
+   "within1_R": 0.255,
+   "within2_R": 0.4488,
+   "exact_R": 0.0572,
+   "maxabs_R": 253,
+   "mae_all": 1.1843,
+   "exact_all": 0.7225,
+   "ours_R": {
+    "min": 0,
+    "max": 255,
+    "mean": 8.165
+   }
+  },
+  {
+   "variant": [
+    "mean",
+    "0_255",
+    "wrap"
+   ],
+   "mae_R": 93.1008,
+   "r_R": -0.36291,
+   "within1_R": 0.0599,
+   "within2_R": 0.2399,
+   "exact_R": 0.0123,
+   "maxabs_R": 253,
+   "mae_all": 27.4489,
+   "exact_all": 0.7097,
+   "ours_R": {
+    "min": 0,
+    "max": 255,
+    "mean": 96.96
+   }
+  },
+  {
+   "variant": [
+    "pil_L",
+    "0_255",
+    "wrap"
+   ],
+   "mae_R": 93.46,
+   "r_R": -0.36495,
+   "within1_R": 0.0447,
+   "within2_R": 0.245,
+   "exact_R": 0.0032,
+   "maxabs_R": 253,
+   "mae_all": 27.5493,
+   "exact_all": 0.7069,
+   "ours_R": {
+    "min": 0,
+    "max": 255,
+    "mean": 97.174
+   }
+  },
+  {
+   "variant": [
+    "cv2",
+    "0_255",
+    "wrap"
+   ],
+   "mae_R": 93.482,
+   "r_R": -0.36505,
+   "within1_R": 0.0452,
+   "within2_R": 0.2441,
+   "exact_R": 0.0033,
+   "maxabs_R": 253,
+   "mae_all": 27.5558,
+   "exact_all": 0.7069,
+   "ours_R": {
+    "min": 0,
+    "max": 255,
+    "mean": 97.196
+   }
+  },
+  {
+   "variant": [
+    "cv2",
+    "0_1",
+    "clip_floor"
+   ],
+   "mae_R": 164.1578,
+   "r_R": 0.51949,
+   "within1_R": 0.0,
+   "within2_R": 0.0,
+   "exact_R": 0.0,
+   "maxabs_R": 233,
+   "mae_all": 48.3646,
+   "exact_all": 0.7058,
+   "ours_R": {
+    "min": 109,
+    "max": 243,
+    "mean": 171.615
+   }
+  },
+  {
+   "variant": [
+    "cv2",
+    "0_1",
+    "wrap"
+   ],
+   "mae_R": 164.1578,
+   "r_R": 0.51949,
+   "within1_R": 0.0,
+   "within2_R": 0.0,
+   "exact_R": 0.0,
+   "maxabs_R": 233,
+   "mae_all": 48.3646,
+   "exact_all": 0.7058,
+   "ours_R": {
+    "min": 109,
+    "max": 243,
+    "mean": 171.615
+   }
+  },
+  {
+   "variant": [
+    "pil_L",
+    "0_1",
+    "clip_floor"
+   ],
+   "mae_R": 164.159,
+   "r_R": 0.51949,
+   "within1_R": 0.0,
+   "within2_R": 0.0,
+   "exact_R": 0.0,
+   "maxabs_R": 233,
+   "mae_all": 48.365,
+   "exact_all": 0.7058,
+   "ours_R": {
+    "min": 109,
+    "max": 243,
+    "mean": 171.616
+   }
+  },
+  {
+   "variant": [
+    "pil_L",
+    "0_1",
+    "wrap"
+   ],
+   "mae_R": 164.159,
+   "r_R": 0.51949,
+   "within1_R": 0.0,
+   "within2_R": 0.0,
+   "exact_R": 0.0,
+   "maxabs_R": 233,
+   "mae_all": 48.365,
+   "exact_all": 0.7058,
+   "ours_R": {
+    "min": 109,
+    "max": 243,
+    "mean": 171.616
+   }
+  },
+  {
+   "variant": [
+    "cv2",
+    "0_1",
+    "clip_round"
+   ],
+   "mae_R": 164.657,
+   "r_R": 0.51952,
+   "within1_R": 0.0,
+   "within2_R": 0.0,
+   "exact_R": 0.0,
+   "maxabs_R": 234,
+   "mae_all": 48.5115,
+   "exact_all": 0.7058,
+   "ours_R": {
+    "min": 110,
+    "max": 243,
+    "mean": 172.114
+   }
+  },
+  {
+   "variant": [
+    "cv2",
+    "0_1",
+    "abs"
+   ],
+   "mae_R": 164.657,
+   "r_R": 0.51952,
+   "within1_R": 0.0,
+   "within2_R": 0.0,
+   "exact_R": 0.0,
+   "maxabs_R": 234,
+   "mae_all": 48.5115,
+   "exact_all": 0.7058,
+   "ours_R": {
+    "min": 110,
+    "max": 243,
+    "mean": 172.114
+   }
+  },
+  {
+   "variant": [
+    "pil_L",
+    "0_1",
+    "clip_round"
+   ],
+   "mae_R": 164.6583,
+   "r_R": 0.51952,
+   "within1_R": 0.0,
+   "within2_R": 0.0,
+   "exact_R": 0.0,
+   "maxabs_R": 234,
+   "mae_all": 48.5118,
+   "exact_all": 0.7058,
+   "ours_R": {
+    "min": 110,
+    "max": 243,
+    "mean": 172.116
+   }
+  },
+  {
+   "variant": [
+    "pil_L",
+    "0_1",
+    "abs"
+   ],
+   "mae_R": 164.6583,
+   "r_R": 0.51952,
+   "within1_R": 0.0,
+   "within2_R": 0.0,
+   "exact_R": 0.0,
+   "maxabs_R": 234,
+   "mae_all": 48.5118,
+   "exact_all": 0.7058,
+   "ours_R": {
+    "min": 110,
+    "max": 243,
+    "mean": 172.116
+   }
+  },
+  {
+   "variant": [
+    "mean",
+    "0_1",
+    "clip_floor"
+   ],
+   "mae_R": 165.6093,
+   "r_R": 0.51183,
+   "within1_R": 0.0,
+   "within2_R": 0.0,
+   "exact_R": 0.0,
+   "maxabs_R": 234,
+   "mae_all": 48.7906,
+   "exact_all": 0.7058,
+   "ours_R": {
+    "min": 110,
+    "max": 244,
+    "mean": 173.067
+   }
+  },
+  {
+   "variant": [
+    "mean",
+    "0_1",
+    "wrap"
+   ],
+   "mae_R": 165.6093,
+   "r_R": 0.51183,
+   "within1_R": 0.0,
+   "within2_R": 0.0,
+   "exact_R": 0.0,
+   "maxabs_R": 234,
+   "mae_all": 48.7906,
+   "exact_all": 0.7058,
+   "ours_R": {
+    "min": 110,
+    "max": 244,
+    "mean": 173.067
+   }
+  },
+  {
+   "variant": [
+    "mean",
+    "0_1",
+    "clip_round"
+   ],
+   "mae_R": 166.1073,
+   "r_R": 0.51199,
+   "within1_R": 0.0,
+   "within2_R": 0.0,
+   "exact_R": 0.0,
+   "maxabs_R": 235,
+   "mae_all": 48.937,
+   "exact_all": 0.7058,
+   "ours_R": {
+    "min": 111,
+    "max": 244,
+    "mean": 173.565
+   }
+  },
+  {
+   "variant": [
+    "mean",
+    "0_1",
+    "abs"
+   ],
+   "mae_R": 166.1073,
+   "r_R": 0.51199,
+   "within1_R": 0.0,
+   "within2_R": 0.0,
+   "exact_R": 0.0,
+   "maxabs_R": 235,
+   "mae_all": 48.937,
+   "exact_all": 0.7058,
+   "ours_R": {
+    "min": 111,
+    "max": 244,
+    "mean": 173.565
+   }
+  }
+ ],
+ "best": {
+  "variant": [
+   "mean",
+   "0_255",
+   "clip_round"
+  ],
+  "mae_R": 2.2906,
+  "r_R": 0.99374,
+  "within1_R": 0.112,
+  "within2_R": 0.7133,
+  "exact_R": 0.0235,
+  "maxabs_R": 18,
+  "mae_all": 0.6756,
+  "exact_all": 0.713,
+  "ours_R": {
+   "min": 0,
+   "max": 146,
+   "mean": 5.207
+  }
+ },
+ "pass": false,
+ "vis_dir": "L:\\LumenData\\judge\\v3\\wrinkle\\texcheck",
+ "c_drive_new_files": [],
+ "finished_at": "2026-11-04T18:33:40"
+}

@@ -1,0 +1,51 @@
+{
+ "code": {
+  "ffhq_wrinkle": "aa3c66c819c91034c72b5272caece92de545257f",
+  "face_parsing": "d2e684cf1588b46145635e8fe7bcc29544e5537e"
+ },
+ "files": [
+  {
+   "key": "unet",
+   "drive_id": "19653Ikj54SKqeoOXImgJXh-s14NmF0yk",
+   "member": "stage2_wrinkle_finetune_unet/stage2_unet.pth",
+   "file": "L:\\LumenData\\models\\wrinkle\\stage2_unet.pth",
+   "zip_bytes": 876737783,
+   "range_bytes_fetched": 191696081,
+   "crc32": "2c8765bf",
+   "bytes": 207296760,
+   "sha256": "883034b3e0726dcdae946c312106dfde1d354ea5455fa21cba045a73058f4a25",
+   "downloaded_at": "2026-11-04T18:33:12"
+  },
+  {
+   "key": "bisenet",
+   "drive_id": "154JgKpzCPW82qINcVieuPH3fZ2e0P812",
+   "member": null,
+   "file": "L:\\LumenData\\models\\wrinkle\\79999_iter.pth",
+   "bytes": 53289463,
+   "sha256": "468e13ca13a9b43cc0881a9f99083a430e9c0a38abd935431d1c28ee94b26567",
+   "downloaded_at": "2026-11-04T18:33:14"
+  },
+  {
+   "key": "ffhq_image",
+   "drive_id": "1xFdaGg1bWKVKp1H6TMoeKkQB3-tspYNf",
+   "member": null,
+   "file": "L:\\LumenData\\models\\wrinkle\\verify\\ffhq_00001.png",
+   "bytes": 1278693,
+   "sha256": "b3bf86efd287f8ee9c7bab9718369e305a80a4983471620f33086d991d3a002e",
+   "downloaded_at": "2026-11-04T18:33:17"
+  },
+  {
+   "key": "weak_mask",
+   "drive_id": "1dLl7_ChsJNrZSQIbNGj21sm45hmH0ZxC",
+   "member": "weak_wrinkle_masks/00000/00001.png",
+   "file": "L:\\LumenData\\models\\wrinkle\\verify\\weak_00001.png",
+   "zip_bytes": 7455490740,
+   "range_bytes_fetched": 5606716,
+   "crc32": "ff36fe19",
+   "bytes": 148477,
+   "sha256": "b70f8eef1f92d84d3332059f23bd201894237364f68d0fabcdadede8ca45318a",
+   "downloaded_at": "2026-11-04T18:33:26"
+  }
+ ],
+ "finished_at": "2026-11-04T18:33:26"
+}
