@@ -35,7 +35,25 @@ candidates:                         # 順序 b → a → c（Jacky 2026-11-04 �
     expected_images: 992            # <out_dir>\v3\images.csv（像素去重後）全部有臉；dreamsim.csv 必須剛好 992 列、無缺值
   wrinkle:
     file: wrinkle.csv
-    columns: [wrinkle_forehead_frac, wrinkle_crowsfeet_frac, wrinkle_nasolabial_frac, wrinkle_total_frac]
+    columns: [wrinkle_forehead_frac, wrinkle_periocular_frac, wrinkle_nasolabial_frac, wrinkle_mouthcorner_frac, wrinkle_total_frac]
+    # 特徵定義（Jacky 2026-11-04 確認草案；20 張人工檢查 16/20 合理後、全部計算前 commit，看到 E1／E2 結果後不得修改）：
+    # 比較：hand vs hand+wrinkle（不是 hand+dreamsim）；5 個欄位一起加入、作為一組判定；不另外測單一區域。
+    # 皺紋遮罩：FFHQ-Wrinkle stage2 U-Net 的 argmax（judge.yaml 的 wrinkle；texture 變體依 outcheck）。
+    # 模型只輸出皺紋／背景，沒有分區 → 分區畫在 FFHQ 對齊後的 1024² 空間（InsightFace landmark 經同一個對齊仿射轉換）；
+    #   長度單位 = 臉寬 fw（106 點輪廓 x 範圍，同 skin_retouch.region_mask）。
+    #   - 法令紋 nasolabial：skin_retouch.region_mask "nasolabial"（preview_crease.yaml；同 hand 的 crease_nasolabial 區域，> 0.5 二值化）
+    #   - 嘴角外側 mouthcorner：skin_retouch.region_mask "cheek_crease"（同 hand 的 crease_cheek_crease 區域，> 0.5 二值化）
+    #   - 額頭 forehead（新）：68 點眉毛 17～26 往上 0.03 fw 為下緣，再往上 0.25 fw 為上緣，圍成的帶狀多邊形
+    #   - 眼周／魚尾紋 periocular（新）：每眼外眼角（36／45）往外 0.07 fw 為中心、半徑 0.07 × 0.06 fw 的橢圓，
+    #     加下眼瞼（36,41,40,39／42,47,46,45）往下 0.015～0.07 fw 的帶狀
+    #   - 每個區域都限制在 BiSeNet 皮膚＋鼻子遮罩內（也是模型看到的範圍）
+    # 比例 = 區域內皺紋像素 ÷ 區域像素；total = 4 區聯集上的比例。
+    # 側臉：一側的區域在皮膚遮罩內的比例 < 25% 視為看不到，只用看得到的一側
+    #   （左右以臉中線分，中線 = 106 點 72、73、74、80 的 x 平均，同 region_mask；額頭不分左右，整塊判斷）；
+    #   兩側都看不到 → 缺值，補訓練折中位數（judge_train.Design 現有做法）。
+    # 採用規則照 aa9e8ff 的 decision 不變（E2 合併 AUC 提高 ≥ 0.030；P(是)、P(old) 分開；採用不等於凍結新評審）。
+    definition_locked: true
+    expected_images: 992            # <out_dir>\v3\images.csv 全部；wrinkle.csv 必須剛好 992 列（缺值只能來自「兩側都看不到」）
   vlm:
     file: vlm.csv
     columns: [vlm_same_person, vlm_older_than_25, vlm_visible_lines, vlm_apparent_age]
