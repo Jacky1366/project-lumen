@@ -20,7 +20,10 @@ from common import APP_DIR, SCRIPTS_DIR, load, now_iso  # noqa: E402
 
 CFG = yaml.safe_load((APP_DIR / "configs" / "judge" / "judge.yaml").read_text(encoding="utf-8"))
 STAGE = os.environ.get("LUMEN_JUDGE_STAGE", "stage3_v3")
-DATA = Path(CFG["out_dir"]) / CFG[STAGE].get("data_subdir", "")
+# LUMEN_WRINKLE_DATA：改用另一個資料夾（需有 images.csv：sha256、path；m6_base 試點用，不動評審資料）；
+# 此時 features 的列數檢查改為 images.csv 的列數（featsel.yaml 的 expected_images 只適用評審資料）
+OVERRIDE = os.environ.get("LUMEN_WRINKLE_DATA")
+DATA = Path(OVERRIDE) if OVERRIDE else Path(CFG["out_dir"]) / CFG[STAGE].get("data_subdir", "")
 WDIR = DATA / "wrinkle"
 
 
@@ -128,8 +131,9 @@ def do_features(args):
         sys.exit(f"featsel.yaml 欄位與程式不符：{fcfg['columns']}")
     crease_cfg = yaml.safe_load((APP_DIR / CFG["features"]["crease_config"]).read_text(encoding="utf-8"))
     imgs = [r["sha256"] for r in csv.DictReader(open(DATA / "images.csv", encoding="utf-8"))]
-    if len(imgs) != fcfg["expected_images"]:
-        sys.exit(f"images.csv {len(imgs)} 列 ≠ {fcfg['expected_images']}")
+    expected = len(imgs) if OVERRIDE else fcfg["expected_images"]
+    if len(imgs) != expected:
+        sys.exit(f"images.csv {len(imgs)} 列 ≠ {expected}")
     lms = {d["sha256"]: d for d in map(json.loads, filter(str.strip, open(WDIR / "landmarks.jsonl", encoding="utf-8")))}
     masks = WDIR / "masks"
     miss = [s for s in imgs if s not in lms or not (masks / f"{s}.json").exists()]
@@ -182,8 +186,8 @@ def do_features(args):
                       for c in COLS for v in [[r[c] for r in rows if r[c] != ""]] if v}}
     (DATA / "wrinkle_summary.json").write_text(json.dumps(summ, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(summ, ensure_ascii=False, indent=1))
-    if len(rows) != fcfg["expected_images"]:
-        sys.exit(f"STOP：wrinkle.csv {len(rows)} 列 ≠ {fcfg['expected_images']}")
+    if len(rows) != expected:
+        sys.exit(f"STOP：wrinkle.csv {len(rows)} 列 ≠ {expected}")
 
 
 def main():

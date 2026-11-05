@@ -52,7 +52,10 @@ ROOT = Path(WC["root"])
 for _k, _sub in (("TORCH_HOME", "torch"), ("HF_HOME", "hf"), ("XDG_CACHE_HOME", "cache")):
     os.environ[_k] = str(ROOT / _sub)
 STAGE = os.environ.get("LUMEN_JUDGE_STAGE", "stage3_v3")
-DATA = Path(CFG["out_dir"]) / CFG[STAGE].get("data_subdir", "")
+# LUMEN_WRINKLE_DATA：改用另一個資料夾（需有 images.csv：sha256、path；m6_base 試點用，不動評審資料）
+JUDGE_WDIR = Path(CFG["out_dir"]) / CFG[STAGE].get("data_subdir", "") / "wrinkle"   # outcheck.json（模型輸出檢查）固定讀評審資料
+DATA = Path(os.environ["LUMEN_WRINKLE_DATA"]) if os.environ.get("LUMEN_WRINKLE_DATA") else \
+    Path(CFG["out_dir"]) / CFG[STAGE].get("data_subdir", "")
 WDIR = DATA / "wrinkle"
 MASKS = WDIR / "masks"
 T0 = time.time()
@@ -313,7 +316,7 @@ def texture(rgb, variant):
 
 def chosen_variant():
     """texcheck 2026-11-04 不通過（保留）；依新決定 3，改以 outcheck 通過為條件，變體 = wrinkle.outcheck.texture_variant。"""
-    p = WDIR / "outcheck.json"
+    p = JUDGE_WDIR / "outcheck.json"
     if not p.exists():
         sys.exit("缺少 outcheck.json（先跑 outcheck）")
     d = json.loads(p.read_text(encoding="utf-8"))

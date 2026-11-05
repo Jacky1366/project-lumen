@@ -21,8 +21,10 @@ from m1_common import (add_config_arg, append_jsonl, images_on_c_drive, jobs, lo
                        read_json, ref_items, run_dir, upsample_key, write_json)
 
 
-def flux3_graph(cfg, prompt, ref_names, seed, prefix):
-    m = cfg["models"]["flux3"]
+def flux3_graph(cfg, prompt, ref_names, seed, prefix, model_key="flux3"):
+    """FLUX 3 Klein 參考圖編輯。model_key 選 cfg["models"] 的哪一組（m6_base 的 B = flux3base）；
+    該組 negative: empty_prompt（非蒸餾的 Base，同 D2）時 negative 改為空 prompt 的編碼，其他照舊（ConditioningZeroOut）。"""
+    m = cfg["models"][model_key]
     g = {
         "1": {"class_type": "UNETLoader", "inputs": {"unet_name": m["unet"], "weight_dtype": "default"}},
         "2": {"class_type": "CLIPLoader",
@@ -43,10 +45,18 @@ def flux3_graph(cfg, prompt, ref_names, seed, prefix):
         "10": {"class_type": "VAEDecode", "inputs": {"samples": ["9", 0], "vae": ["3", 0]}},
         "11": {"class_type": "SaveImage", "inputs": {"images": ["10", 0], "filename_prefix": prefix}},
     }
+    if m.get("negative") == "empty_prompt":
+        g["5"] = {"class_type": "CLIPTextEncode", "inputs": {"clip": ["2", 0], "text": ""}}
+    elif m.get("negative", "zero_out") != "zero_out":
+        raise SystemExit(f"未知的 negative 設定：{m.get('negative')}")
     for i, name in enumerate(ref_names):
         g[f"6{i}"] = {"class_type": "LoadImage", "inputs": {"image": name}}
         g["7"]["inputs"][f"images.image{i}"] = [f"6{i}", 0]
     return g
+
+
+def flux3base_graph(cfg, prompt, ref_names, seed, prefix):
+    return flux3_graph(cfg, prompt, ref_names, seed, prefix, model_key="flux3base")
 
 
 def flux2_graph(cfg, prompt, ref_names, seed, prefix):
@@ -83,7 +93,7 @@ def flux2_graph(cfg, prompt, ref_names, seed, prefix):
     return g
 
 
-GRAPH = {"flux3": flux3_graph, "flux2": flux2_graph}
+GRAPH = {"flux3": flux3_graph, "flux3base": flux3base_graph, "flux2": flux2_graph}
 
 
 def prompt_for(job, upsampled):
@@ -162,7 +172,8 @@ def main():
                 rec = {k: j[k] for k in ("image_id", "condition", "model", "refs", "upsample_refs", "upsample_tag", "prompt_kind",
                                          "instruction_id", "group", "scene", "seed_index", "seed",
                                          "instruction", "prompt", "file", "blind")}
-                rec.update({"comfy_output": f"{images[0].get('subfolder', '')}/{images[0]['filename']}",
+                rec.update({"unet": cfg["models"][j["model"]]["unet"],
+                            "comfy_output": f"{images[0].get('subfolder', '')}/{images[0]['filename']}",
                             "wall_seconds": round(time.perf_counter() - t0, 1),
                             "exec_seconds": exec_seconds(entry), "prompt_id": entry["prompt_id"],
                             "vram_peak_mib": img_sampler.peak, "ram_peak_mib": img_sampler.ram_peak,
