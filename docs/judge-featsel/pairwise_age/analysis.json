@@ -1,0 +1,938 @@
+{
+ "analyzed_at": "2026-11-04T23:45:27",
+ "n_images": 28,
+ "n_pairs": 123,
+ "results_saved_at": "2026-11-05T06:45:00.135Z",
+ "tie_rate": {
+  "all_123": 0.0407,
+  "all_123_n": 5,
+  "originals_112": 0.0446,
+  "originals_112_n": 5
+ },
+ "left_rate_originals_no_tie": {
+  "rate": 0.5327,
+  "n": 107
+ },
+ "consistency": {
+  "exclude_tie": {
+   "n": 10,
+   "agree": 0.8
+  },
+  "include_tie": {
+   "n": 11,
+   "agree": 0.7273
+  },
+  "pairs": [
+   {
+    "pair": 40,
+    "orig_n": 41,
+    "repeat_n": 79,
+    "orig": null,
+    "repeat": 11,
+    "orig_choice": "tie",
+    "repeat_choice": "right"
+   },
+   {
+    "pair": 29,
+    "orig_n": 30,
+    "repeat_n": 87,
+    "orig": 8,
+    "repeat": 8,
+    "orig_choice": "left",
+    "repeat_choice": "right"
+   },
+   {
+    "pair": 20,
+    "orig_n": 21,
+    "repeat_n": 90,
+    "orig": 8,
+    "repeat": 6,
+    "orig_choice": "right",
+    "repeat_choice": "right"
+   },
+   {
+    "pair": 46,
+    "orig_n": 47,
+    "repeat_n": 94,
+    "orig": 2,
+    "repeat": 2,
+    "orig_choice": "left",
+    "repeat_choice": "right"
+   },
+   {
+    "pair": 63,
+    "orig_n": 64,
+    "repeat_n": 97,
+    "orig": 6,
+    "repeat": 6,
+    "orig_choice": "right",
+    "repeat_choice": "left"
+   },
+   {
+    "pair": 52,
+    "orig_n": 53,
+    "repeat_n": 106,
+    "orig": 15,
+    "repeat": 15,
+    "orig_choice": "right",
+    "repeat_choice": "left"
+   },
+   {
+    "pair": 76,
+    "orig_n": 77,
+    "repeat_n": 109,
+    "orig": 20,
+    "repeat": 14,
+    "orig_choice": "right",
+    "repeat_choice": "right"
+   },
+   {
+    "pair": 72,
+    "orig_n": 73,
+    "repeat_n": 113,
+    "orig": 11,
+    "repeat": 11,
+    "orig_choice": "left",
+    "repeat_choice": "right"
+   },
+   {
+    "pair": 77,
+    "orig_n": 78,
+    "repeat_n": 116,
+    "orig": 21,
+    "repeat": 21,
+    "orig_choice": "left",
+    "repeat_choice": "right"
+   },
+   {
+    "pair": 13,
+    "orig_n": 14,
+    "repeat_n": 117,
+    "orig": 9,
+    "repeat": 9,
+    "orig_choice": "left",
+    "repeat_choice": "right"
+   },
+   {
+    "pair": 73,
+    "orig_n": 74,
+    "repeat_n": 123,
+    "orig": 2,
+    "repeat": 2,
+    "orig_choice": "right",
+    "repeat_choice": "left"
+   }
+  ]
+ },
+ "usable": {
+  "rule": {
+   "min_repeat_n": 6,
+   "min_repeat_agree": 0.75,
+   "max_tie_rate_originals": 0.3
+  },
+  "repeat_n": 10,
+  "repeat_agree": 0.8,
+  "tie_rate_originals": 0.0446,
+  "verdict": "可用"
+ },
+ "bt": {
+  "prior_sd": 1.0,
+  "main_judgments": 107,
+  "ranking": [
+   {
+    "rank": 1,
+    "score": 1.7136,
+    "ci95": [
+     0.874,
+     2.152
+    ],
+    "rank_ci95": [
+     1,
+     6
+    ],
+    "score_all_no_tie": 1.5709,
+    "score_tie_as_half": 1.6186,
+    "older_wins": 7,
+    "ties": 1,
+    "games": 8,
+    "image_id": "N04orig_s2_ck1750",
+    "condition": "D-orig",
+    "expression": "soft smile",
+    "angle": "front",
+    "est_age": "34",
+    "old_2x2": "1",
+    "sha256": "2ddf9299d48aad6da41a19dceb6000a3b1930e17a4e04b158e912f1568a46cf2"
+   },
+   {
+    "rank": 2,
+    "score": 1.0822,
+    "ci95": [
+     0.294,
+     1.601
+    ],
+    "rank_ci95": [
+     1,
+     12
+    ],
+    "score_all_no_tie": 1.2807,
+    "score_tie_as_half": 1.0449,
+    "older_wins": 6,
+    "ties": 1,
+    "games": 8,
+    "image_id": "E01calm_s1_ck1750",
+    "condition": "D-calm",
+    "expression": "calm",
+    "angle": "front",
+    "est_age": "33",
+    "old_2x2": "1",
+    "sha256": "5283afe2a1bb4b071e11ac7e60a3894562cbbdf11317b493914ca0e08a5e70c6"
+   },
+   {
+    "rank": 3,
+    "score": 1.0708,
+    "ci95": [
+     0.421,
+     1.566
+    ],
+    "rank_ci95": [
+     1,
+     12
+    ],
+    "score_all_no_tie": 1.0272,
+    "score_tie_as_half": 1.061,
+    "older_wins": 7,
+    "ties": 0,
+    "games": 8,
+    "image_id": "N02calm_s1_ck1750",
+    "condition": "D-calm",
+    "expression": "calm",
+    "angle": "front",
+    "est_age": "34",
+    "old_2x2": "1",
+    "sha256": "0e116710e1f0a246e06e4ccb42d91ef73ce519a4f4be868086d16d4607ee7503"
+   },
+   {
+    "rank": 4,
+    "score": 1.0585,
+    "ci95": [
+     0.321,
+     1.641
+    ],
+    "rank_ci95": [
+     1,
+     12
+    ],
+    "score_all_no_tie": 1.0537,
+    "score_tie_as_half": 1.0721,
+    "older_wins": 7,
+    "ties": 0,
+    "games": 8,
+    "image_id": "E01orig_s2_ck1750",
+    "condition": "D-orig",
+    "expression": "soft smile",
+    "angle": "front",
+    "est_age": "35",
+    "old_2x2": "1",
+    "sha256": "07f8fe76e12509f59125608c58a3e1f89c8fc53319cd8b402a00eb754f5ed105"
+   },
+   {
+    "rank": 5,
+    "score": 1.057,
+    "ci95": [
+     0.273,
+     1.591
+    ],
+    "rank_ci95": [
+     1,
+     12
+    ],
+    "score_all_no_tie": 1.3427,
+    "score_tie_as_half": 1.0236,
+    "older_wins": 6,
+    "ties": 1,
+    "games": 8,
+    "image_id": "E01calm_s2_ck1750",
+    "condition": "D-calm",
+    "expression": "calm",
+    "angle": "front",
+    "est_age": "32",
+    "old_2x2": "1",
+    "sha256": "29482821ef0c6c76136ce60dda476fd6e29ad053a64b0b3a90540cad7ccd2121"
+   },
+   {
+    "rank": 6,
+    "score": 0.9543,
+    "ci95": [
+     0.235,
+     1.518
+    ],
+    "rank_ci95": [
+     1,
+     13
+    ],
+    "score_all_no_tie": 1.0357,
+    "score_tie_as_half": 0.953,
+    "older_wins": 7,
+    "ties": 0,
+    "games": 8,
+    "image_id": "N06orig_s1_ck1750",
+    "condition": "D-orig",
+    "expression": "soft smile",
+    "angle": "three_quarter",
+    "est_age": "32",
+    "old_2x2": "1",
+    "sha256": "8c51c3f47c89c4ebb3aa06dfcf59780d69b07e856cbffe874a2d26c215dc3268"
+   },
+   {
+    "rank": 7,
+    "score": 0.7427,
+    "ci95": [
+     -0.2,
+     1.493
+    ],
+    "rank_ci95": [
+     2,
+     18
+    ],
+    "score_all_no_tie": 0.8955,
+    "score_tie_as_half": 0.7342,
+    "older_wins": 6,
+    "ties": 0,
+    "games": 8,
+    "image_id": "E01orig_s1_ck1750",
+    "condition": "D-orig",
+    "expression": "soft smile",
+    "angle": "front",
+    "est_age": "31",
+    "old_2x2": "1",
+    "sha256": "0c70870b124cc8a50ed0ebff4b9782521a7f0ecac1b1ae4b59188bea1bc0c89f"
+   },
+   {
+    "rank": 8,
+    "score": 0.6559,
+    "ci95": [
+     -0.113,
+     1.246
+    ],
+    "rank_ci95": [
+     3,
+     17
+    ],
+    "score_all_no_tie": 0.4893,
+    "score_tie_as_half": 0.8169,
+    "older_wins": 4,
+    "ties": 3,
+    "games": 8,
+    "image_id": "N02calm_s2_ck1750",
+    "condition": "D-calm",
+    "expression": "calm",
+    "angle": "front",
+    "est_age": "31",
+    "old_2x2": "1",
+    "sha256": "a99d6c29b32495c9a3a68dc95d8a0b552c19c8bbcb922cf2961b7296630684e4"
+   },
+   {
+    "rank": 9,
+    "score": 0.6212,
+    "ci95": [
+     -0.054,
+     1.207
+    ],
+    "rank_ci95": [
+     3,
+     16
+    ],
+    "score_all_no_tie": 0.7515,
+    "score_tie_as_half": 0.61,
+    "older_wins": 6,
+    "ties": 0,
+    "games": 8,
+    "image_id": "N04calm_s1_ck1750",
+    "condition": "D-calm",
+    "expression": "calm",
+    "angle": "front",
+    "est_age": "28",
+    "old_2x2": "1",
+    "sha256": "45aa45f94ac40f91a66398428ac14d029e10638ac2a481b60172fbe44e9be152"
+   },
+   {
+    "rank": 10,
+    "score": 0.6191,
+    "ci95": [
+     -0.107,
+     1.261
+    ],
+    "rank_ci95": [
+     2,
+     16
+    ],
+    "score_all_no_tie": 0.6491,
+    "score_tie_as_half": 0.616,
+    "older_wins": 6,
+    "ties": 0,
+    "games": 8,
+    "image_id": "N04orig_s1_ck1750",
+    "condition": "D-orig",
+    "expression": "soft smile",
+    "angle": "front",
+    "est_age": "32",
+    "old_2x2": "1",
+    "sha256": "a7fed9e320cd184952cdd54633c422ad2b38b212a86a1492faa6433d8fb56671"
+   },
+   {
+    "rank": 11,
+    "score": 0.5646,
+    "ci95": [
+     -0.182,
+     1.28
+    ],
+    "rank_ci95": [
+     3,
+     17
+    ],
+    "score_all_no_tie": 0.5412,
+    "score_tie_as_half": 0.5793,
+    "older_wins": 6,
+    "ties": 0,
+    "games": 8,
+    "image_id": "N04calm_s2_ck1750",
+    "condition": "D-calm",
+    "expression": "calm",
+    "angle": "front",
+    "est_age": "32",
+    "old_2x2": "1",
+    "sha256": "933dc4372f8a2ce74ff181420a64c37151b939972554f62890b147362db87b79"
+   },
+   {
+    "rank": 12,
+    "score": 0.4379,
+    "ci95": [
+     -0.404,
+     1.135
+    ],
+    "rank_ci95": [
+     3,
+     19
+    ],
+    "score_all_no_tie": 0.1893,
+    "score_tie_as_half": 0.4364,
+    "older_wins": 5,
+    "ties": 0,
+    "games": 8,
+    "image_id": "N06orig_s2_ck1750",
+    "condition": "D-orig",
+    "expression": "soft smile",
+    "angle": "three_quarter",
+    "est_age": "35",
+    "old_2x2": "1",
+    "sha256": "ec758f43b74756e0e8daf03862972634af602e2faf0e5919878001b681bc1b94"
+   },
+   {
+    "rank": 13,
+    "score": 0.2099,
+    "ci95": [
+     -0.471,
+     0.926
+    ],
+    "rank_ci95": [
+     5,
+     19
+    ],
+    "score_all_no_tie": 0.2246,
+    "score_tie_as_half": 0.21,
+    "older_wins": 5,
+    "ties": 0,
+    "games": 8,
+    "image_id": "N07orig_s2_ck1750",
+    "condition": "D-orig",
+    "expression": "soft smile",
+    "angle": "three_quarter",
+    "est_age": "33",
+    "old_2x2": "1",
+    "sha256": "57a34417b57c8653c053aa42dedc74016f0aa7d8ed5a6bfbbd97b3f343537b40"
+   },
+   {
+    "rank": 14,
+    "score": 0.0614,
+    "ci95": [
+     -0.699,
+     0.826
+    ],
+    "rank_ci95": [
+     6,
+     21
+    ],
+    "score_all_no_tie": 0.0975,
+    "score_tie_as_half": 0.063,
+    "older_wins": 5,
+    "ties": 0,
+    "games": 8,
+    "image_id": "N04orig_s1_ck1750",
+    "condition": "B-orig",
+    "expression": "soft smile",
+    "angle": "front",
+    "est_age": "34",
+    "old_2x2": "1",
+    "sha256": "c29f24af2d672fcd5b60439ccddf8af54c1cac8b46ef9b70d221a9eebaed5eb6"
+   },
+   {
+    "rank": 15,
+    "score": -0.0922,
+    "ci95": [
+     -0.711,
+     0.587
+    ],
+    "rank_ci95": [
+     9,
+     21
+    ],
+    "score_all_no_tie": -0.0953,
+    "score_tie_as_half": -0.0941,
+    "older_wins": 4,
+    "ties": 0,
+    "games": 8,
+    "image_id": "E03orig_s2_ck1750",
+    "condition": "D-orig",
+    "expression": "soft smile",
+    "angle": "three_quarter",
+    "est_age": "33",
+    "old_2x2": "0",
+    "sha256": "66b32da88e7d14ee02dc566a78e27397e3a3c296889b3ab9ff29f16f13f8be41"
+   },
+   {
+    "rank": 16,
+    "score": -0.1318,
+    "ci95": [
+     -0.752,
+     0.545
+    ],
+    "rank_ci95": [
+     9,
+     22
+    ],
+    "score_all_no_tie": -0.1548,
+    "score_tie_as_half": -0.1325,
+    "older_wins": 4,
+    "ties": 0,
+    "games": 8,
+    "image_id": "E03calm_s2_ck1750",
+    "condition": "D-calm",
+    "expression": "calm",
+    "angle": "three_quarter",
+    "est_age": "31",
+    "old_2x2": "1",
+    "sha256": "ec1c61dffd7e35077f22c7f75fc995ac054a1e378fa289fa586d3edd584a8593"
+   },
+   {
+    "rank": 17,
+    "score": -0.1496,
+    "ci95": [
+     -0.816,
+     0.562
+    ],
+    "rank_ci95": [
+     9,
+     22
+    ],
+    "score_all_no_tie": -0.3866,
+    "score_tie_as_half": -0.1525,
+    "older_wins": 3,
+    "ties": 0,
+    "games": 8,
+    "image_id": "N02orig_s1_ck1750",
+    "condition": "B-orig",
+    "expression": "soft smile",
+    "angle": "front",
+    "est_age": "30",
+    "old_2x2": "1",
+    "sha256": "b455fe0f3054fe3f3839ebf5005e253569839730b8e560daede3b85341ce336e"
+   },
+   {
+    "rank": 18,
+    "score": -0.3629,
+    "ci95": [
+     -1.084,
+     0.356
+    ],
+    "rank_ci95": [
+     11,
+     24
+    ],
+    "score_all_no_tie": -0.3716,
+    "score_tie_as_half": -0.3517,
+    "older_wins": 3,
+    "ties": 0,
+    "games": 8,
+    "image_id": "E03orig_s1_ck1750",
+    "condition": "D-orig",
+    "expression": "soft smile",
+    "angle": "three_quarter",
+    "est_age": "36",
+    "old_2x2": "1",
+    "sha256": "c425e5fd18ba4dea6dfc1312af9316d0dafe63e0fb5ff36ade64c77035e25696"
+   },
+   {
+    "rank": 19,
+    "score": -0.3959,
+    "ci95": [
+     -1.229,
+     0.562
+    ],
+    "rank_ci95": [
+     10,
+     25
+    ],
+    "score_all_no_tie": -0.2001,
+    "score_tie_as_half": -0.4162,
+    "older_wins": 2,
+    "ties": 1,
+    "games": 8,
+    "image_id": "N07calm_s2_ck1750",
+    "condition": "D-calm",
+    "expression": "calm",
+    "angle": "three_quarter",
+    "est_age": "31",
+    "old_2x2": "1",
+    "sha256": "759d9f9c2eb496742ebde0a8ddded0023a30dbc69c7ed07f5cf5454b00748b95"
+   },
+   {
+    "rank": 20,
+    "score": -0.5847,
+    "ci95": [
+     -1.191,
+     0.068
+    ],
+    "rank_ci95": [
+     14,
+     25
+    ],
+    "score_all_no_tie": -0.6066,
+    "score_tie_as_half": -0.5759,
+    "older_wins": 2,
+    "ties": 0,
+    "games": 8,
+    "image_id": "N04calm_s1_ck1750",
+    "condition": "B-calm",
+    "expression": "calm",
+    "angle": "front",
+    "est_age": "27",
+    "old_2x2": "1",
+    "sha256": "060f0fe114ff18a850f251c1c7fc824c3fb9c7743434c1ea7fb21553d47d285f"
+   },
+   {
+    "rank": 21,
+    "score": -0.5934,
+    "ci95": [
+     -1.174,
+     0.089
+    ],
+    "rank_ci95": [
+     14,
+     25
+    ],
+    "score_all_no_tie": -0.6108,
+    "score_tie_as_half": -0.5794,
+    "older_wins": 2,
+    "ties": 1,
+    "games": 8,
+    "image_id": "N07calm_s1_ck1750",
+    "condition": "D-calm",
+    "expression": "calm",
+    "angle": "three_quarter",
+    "est_age": "31",
+    "old_2x2": "1",
+    "sha256": "14c5920ce945fced943252e7a3f4808661a5d407a99cb3ce79b079eee6b7a3ee"
+   },
+   {
+    "rank": 22,
+    "score": -0.8052,
+    "ci95": [
+     -1.413,
+     -0.084
+    ],
+    "rank_ci95": [
+     15,
+     27
+    ],
+    "score_all_no_tie": -0.8475,
+    "score_tie_as_half": -0.8034,
+    "older_wins": 2,
+    "ties": 0,
+    "games": 8,
+    "image_id": "N02calm_s1_ck1750",
+    "condition": "B-calm",
+    "expression": "calm",
+    "angle": "front",
+    "est_age": "27",
+    "old_2x2": "1",
+    "sha256": "f9e151ce94226a2981894eb5b32e0b8adca72e18a2c9b385225b34caddaf40f8"
+   },
+   {
+    "rank": 23,
+    "score": -0.9714,
+    "ci95": [
+     -1.492,
+     -0.214
+    ],
+    "rank_ci95": [
+     17,
+     27
+    ],
+    "score_all_no_tie": -0.9812,
+    "score_tie_as_half": -0.9767,
+    "older_wins": 1,
+    "ties": 0,
+    "games": 8,
+    "image_id": "N07orig_s1_ck1750",
+    "condition": "D-orig",
+    "expression": "soft smile",
+    "angle": "three_quarter",
+    "est_age": "31",
+    "old_2x2": "0",
+    "sha256": "4f357bb65854ba625713a0892fcbc841662368a699fee31113de40676bea9e8a"
+   },
+   {
+    "rank": 24,
+    "score": -1.1765,
+    "ci95": [
+     -1.679,
+     -0.45
+    ],
+    "rank_ci95": [
+     18,
+     28
+    ],
+    "score_all_no_tie": -1.1835,
+    "score_tie_as_half": -1.1743,
+    "older_wins": 1,
+    "ties": 0,
+    "games": 8,
+    "image_id": "E10orig_s1_ck1750",
+    "condition": "B-orig",
+    "expression": "soft smile",
+    "angle": "over_shoulder",
+    "est_age": "28",
+    "old_2x2": "0",
+    "sha256": "2ce36215d92a63b24c34a759117595c2669b1758c3b0c1487c8b2e08490db5d7"
+   },
+   {
+    "rank": 25,
+    "score": -1.2582,
+    "ci95": [
+     -1.672,
+     -0.602
+    ],
+    "rank_ci95": [
+     20,
+     28
+    ],
+    "score_all_no_tie": -1.2337,
+    "score_tie_as_half": -1.2645,
+    "older_wins": 0,
+    "ties": 1,
+    "games": 8,
+    "image_id": "E07calm_s1_ck1750",
+    "condition": "B-calm",
+    "expression": "calm",
+    "angle": "front",
+    "est_age": "29",
+    "old_2x2": "0",
+    "sha256": "ca395aa7270e3f6e0b3d1ff9b02bd7711539dceaea5ae3a120dea91a19a395a9"
+   },
+   {
+    "rank": 26,
+    "score": -1.3015,
+    "ci95": [
+     -1.718,
+     -0.566
+    ],
+    "rank_ci95": [
+     20,
+     28
+    ],
+    "score_all_no_tie": -1.316,
+    "score_tie_as_half": -1.2997,
+    "older_wins": 0,
+    "ties": 1,
+    "games": 8,
+    "image_id": "E05calm_s1_ck1750",
+    "condition": "B-calm",
+    "expression": "calm",
+    "angle": "down",
+    "est_age": "25",
+    "old_2x2": "0",
+    "sha256": "e7941f9a2e14b623e8429ebb02cab5c147bbc71538c9c7ef9763b4e3875d175e"
+   },
+   {
+    "rank": 27,
+    "score": -1.3646,
+    "ci95": [
+     -1.762,
+     -0.746
+    ],
+    "rank_ci95": [
+     21,
+     28
+    ],
+    "score_all_no_tie": -1.4875,
+    "score_tie_as_half": -1.3656,
+    "older_wins": 0,
+    "ties": 0,
+    "games": 8,
+    "image_id": "N07orig_s2_ck1750",
+    "condition": "B-orig",
+    "expression": "soft smile",
+    "angle": "three_quarter",
+    "est_age": "32",
+    "old_2x2": "1",
+    "sha256": "17671b2c371adda8b3460af119da67bd71cb1a12fc07c3d9f26745305c996864"
+   },
+   {
+    "rank": 28,
+    "score": -1.661,
+    "ci95": [
+     -2.047,
+     -0.933
+    ],
+    "rank_ci95": [
+     23,
+     28
+    ],
+    "score_all_no_tie": -1.6733,
+    "score_tie_as_half": -1.6525,
+    "older_wins": 0,
+    "ties": 0,
+    "games": 8,
+    "image_id": "E01calm_s1_ck1750",
+    "condition": "B-calm",
+    "expression": "calm",
+    "angle": "front",
+    "est_age": "26",
+    "old_2x2": "0",
+    "sha256": "a405e152a11eaed1e50541ab959ea906d30f2a7745211cc7bfebd7b9b4e9cf8d"
+   }
+  ],
+  "spearman_main_vs_all_no_tie": 0.9885,
+  "spearman_main_vs_tie_as_half": 0.9967
+ },
+ "spearman": {
+  "note": "只記錄；報告註明 n = 28、多重比較，不做判定（Jacky 2026-11-05）",
+  "count": 18,
+  "rows": [
+   {
+    "item": "est_age",
+    "n": 28,
+    "rho": 0.6029,
+    "p": 0.0007
+   },
+   {
+    "item": "old_2x2",
+    "n": 28,
+    "rho": 0.5819,
+    "p": 0.0012
+   },
+   {
+    "item": "base",
+    "n": 28,
+    "rho": -0.6864,
+    "p": 0.0001
+   },
+   {
+    "item": "calm",
+    "n": 28,
+    "rho": -0.1061,
+    "p": 0.591
+   },
+   {
+    "item": "wrinkle_forehead_frac",
+    "n": 28,
+    "rho": null,
+    "p": null,
+    "note": "常數"
+   },
+   {
+    "item": "wrinkle_periocular_frac",
+    "n": 28,
+    "rho": 0.1653,
+    "p": 0.4006
+   },
+   {
+    "item": "wrinkle_nasolabial_frac",
+    "n": 28,
+    "rho": 0.4179,
+    "p": 0.0269
+   },
+   {
+    "item": "wrinkle_mouthcorner_frac",
+    "n": 28,
+    "rho": 0.7579,
+    "p": 0.0
+   },
+   {
+    "item": "wrinkle_total_frac",
+    "n": 28,
+    "rho": 0.6169,
+    "p": 0.0005
+   },
+   {
+    "item": "crease_area_mean",
+    "n": 28,
+    "rho": 0.2091,
+    "p": 0.2856
+   },
+   {
+    "item": "crease_area_p95",
+    "n": 28,
+    "rho": 0.0947,
+    "p": 0.6317
+   },
+   {
+    "item": "crease_area_frac",
+    "n": 28,
+    "rho": 0.4171,
+    "p": 0.0272
+   },
+   {
+    "item": "crease_nasolabial_mean",
+    "n": 28,
+    "rho": 0.2113,
+    "p": 0.2805
+   },
+   {
+    "item": "crease_nasolabial_p95",
+    "n": 28,
+    "rho": 0.2436,
+    "p": 0.2117
+   },
+   {
+    "item": "crease_nasolabial_frac",
+    "n": 28,
+    "rho": 0.1867,
+    "p": 0.3413
+   },
+   {
+    "item": "crease_cheek_crease_mean",
+    "n": 28,
+    "rho": 0.1984,
+    "p": 0.3114
+   },
+   {
+    "item": "crease_cheek_crease_p95",
+    "n": 28,
+    "rho": 0.2578,
+    "p": 0.1853
+   },
+   {
+    "item": "crease_cheek_crease_frac",
+    "n": 28,
+    "rho": 0.2549,
+    "p": 0.1905
+   }
+  ]
+ },
+ "timing": {
+  "median_sec_per_pair": 1.91,
+  "total_min": 6.0,
+  "changed_answers": 0
+ }
+}
