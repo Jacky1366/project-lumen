@@ -20,6 +20,9 @@ FFHQ-Wrinkle stage2 U-Net（labhai/ffhq-wrinkle-dataset，固定 commit）＋ Bi
 模式：
     fetch     下載 4 個檔案（zip 內的檔案以 HTTP Range 只取該檔，CRC 檢查）→ <root>\\weights.json（SHA-256）
     texcheck  FFHQ 00001：自行產生 texture map 的各變體 vs 官方弱標記 → <資料夾>\\wrinkle\\texcheck.json（判定規則在 judge.yaml）
+              （2026-11-04 不通過，結果保留不改）
+    outcheck  模型輸出對照（Jacky 2026-11-04 新決定 3）：FFHQ 00001～00005 各跑兩次 U-Net（官方弱標記 vs 自己的 texture），
+              皺紋遮罩 IoU → <資料夾>\\wrinkle\\outcheck.json（判定規則在 judge.yaml 的 wrinkle.outcheck）
     smoke     1 張（--sha）：VRAM／RAM 峰值、每張秒數；遮罩存檔；結束時檢查 C 槽新檔 → <資料夾>\\wrinkle\\smoke.json
     infer     --shas 檔案（每行一個 sha256）的圖 → masks\\（可續跑）
 """
@@ -121,10 +124,25 @@ class RangeFile(io.RawIOBase):
         return len(d)
 
 
+def fetch_items():
+    """files ＋ outcheck.samples 內新增的檔（字串 = 指向 files 的 key，已含在 files）。"""
+    items = list(WC["files"].items())
+    for sid, smp in WC.get("outcheck", {}).get("samples", {}).items():
+        for kind in ("ffhq", "weak"):
+            if isinstance(smp[kind], dict):
+                items.append((f"outcheck_{kind}_{sid}", smp[kind]))
+    return items
+
+
+def sample_path(sid, kind):
+    v = WC["outcheck"]["samples"][sid][kind]
+    return fpath(v) if isinstance(v, str) else ROOT / v["file"]
+
+
 def do_fetch(args):
     ctx = ssl.create_default_context(cafile=os.environ.get("SSL_CERT_FILE"))
     rec = {"code": {"ffhq_wrinkle": WC["code_commit"], "face_parsing": WC["faceparse_commit"]}, "files": []}
-    for key, f in WC["files"].items():
+    for key, f in fetch_items():
         dst = ROOT / f["file"]
         dst.parent.mkdir(parents=True, exist_ok=True)
         url = drive_url(f["drive_id"])
@@ -292,13 +310,14 @@ def texture(rgb, variant):
 
 
 def chosen_variant():
-    p = WDIR / "texcheck.json"
+    """texcheck 2026-11-04 不通過（保留）；依新決定 3，改以 outcheck 通過為條件，變體 = wrinkle.outcheck.texture_variant。"""
+    p = WDIR / "outcheck.json"
     if not p.exists():
-        sys.exit("缺少 texcheck.json（先跑 texcheck）")
+        sys.exit("缺少 outcheck.json（先跑 outcheck）")
     d = json.loads(p.read_text(encoding="utf-8"))
     if not d.get("pass"):
-        sys.exit("texcheck 未通過，停止")
-    return tuple(d["best"]["variant"])
+        sys.exit("outcheck 未通過，停止")
+    return tuple(WC["outcheck"]["texture_variant"])
 
 
 def ffhq_align(img, lm68, out=1024, transform_size=4096):
@@ -458,6 +477,62 @@ def do_texcheck(args):
         sys.exit("STOP：texture map 對照不通過")
 
 
+# ---------- outcheck（新決定 3） ----------
+def do_outcheck(args):
+    import numpy as np
+    from PIL import Image
+    import torch
+    block_downloads()
+    oc = WC["outcheck"]
+    variant = tuple(oc["texture_variant"])
+    device = WC["device"] if torch.cuda.is_available() else "cpu"
+    res = {"started_at": now(), "rule": oc["pass"], "texture_variant": list(variant), "device": device}
+    pk = Peaks()
+    parse_net, res["bisenet"] = load_bisenet(device)
+    unet, res["unet"] = load_unet(device)        # weights_only=True、無白名單；失敗就 sys.exit STOP
+    vis = WDIR / "outcheck"
+    vis.mkdir(parents=True, exist_ok=True)
+    rows = []
+
+    def run(masked, tex):
+        x = np.concatenate([masked.transpose(2, 0, 1).astype(np.float32), tex[None].astype(np.float32)], 0) / 255.0 * 2.0 - 1.0
+        with torch.inference_mode():
+            return unet(torch.from_numpy(x)[None].to(device)).argmax(1)[0].cpu().numpy().astype(bool)
+    for sid in oc["samples"]:
+        rgb = np.asarray(Image.open(sample_path(sid, "ffhq")).convert("RGB"), np.uint8)
+        off = np.asarray(Image.open(sample_path(sid, "weak")), np.uint8)
+        if off.ndim != 2 or off.shape != rgb.shape[:2] or rgb.shape[:2] != (WC["img_size"],) * 2:
+            sys.exit(f"STOP：{sid} 大小或通道不符：rgb {rgb.shape}、weak {off.shape}")
+        keep = np.isin(parse_face(parse_net, rgb, device), WC["keep_classes"])
+        masked = rgb * keep[..., None]
+        ours = texture(rgb, variant) * keep
+        t = time.time()
+        pa = run(masked, off)
+        pb = run(masked, ours)
+        if device == "cuda":
+            torch.cuda.synchronize()
+        inter, union = int((pa & pb).sum()), int((pa | pb).sum())
+        iou = 1.0 if union == 0 else inter / union
+        rows.append({"id": sid, "iou": round(iou, 5), "union_zero": union == 0, "wrinkle_px_official_tex": int(pa.sum()),
+                     "wrinkle_px_ours_tex": int(pb.sum()), "intersection_px": inter, "union_px": union, "skin_px": int(keep.sum()),
+                     "tex_mae_in_mask": round(float(np.abs(ours[keep].astype(int) - off[keep].astype(int)).mean()), 4),
+                     "sec_two_runs": round(time.time() - t, 3)})
+        Image.fromarray(pa.astype(np.uint8) * 255).save(vis / f"{sid}_pred_official_tex.png")
+        Image.fromarray(pb.astype(np.uint8) * 255).save(vis / f"{sid}_pred_ours_tex.png")
+        print(json.dumps(rows[-1], ensure_ascii=False), flush=True)
+    ious = [r["iou"] for r in rows]
+    res.update(samples=rows, mean_iou=round(float(np.mean(ious)), 5), min_iou=round(float(min(ious)), 5))
+    res["pass"] = bool(res["mean_iou"] >= oc["pass"]["min_mean_iou"] and res["min_iou"] >= oc["pass"]["min_each_iou"])
+    res["peaks"] = pk.done()
+    res["vis_dir"] = str(vis)
+    res["c_drive_new_files"] = c_drive_new_files(T0)
+    res["finished_at"] = now()
+    write_json(WDIR / "outcheck.json", res)
+    print(json.dumps({k: v for k, v in res.items() if k != "samples"}, ensure_ascii=False, indent=1))
+    if not res["pass"]:
+        sys.exit("STOP：模型輸出對照不通過")
+
+
 # ---------- C 槽檢查、峰值 ----------
 WATCH_EXT = {".png", ".jpg", ".jpeg", ".webp", ".pth", ".pt", ".bin", ".safetensors", ".ckpt", ".onnx", ".zip", ".tar", ".npy"}
 
@@ -465,6 +540,10 @@ WATCH_EXT = {".png", ".jpg", ".jpeg", ".webp", ".pth", ".pt", ".bin", ".safetens
 def c_drive_new_files(since):
     roots = [Path(r"C:\Lumen"), Path.home() / ".cache", Path.home() / "AppData" / "Local" / "torch"]
     skip = {Path(r"C:\Lumen\envs").resolve()}
+    tracked = set()      # repo 原有檔案（Jacky 2026-11-04 決定 1；docs/judge-featsel/wrinkle/c_drive_exceptions.md）
+    for repo in WC.get("c_check_exclude_git", []):
+        out = subprocess.run(["git", "-C", repo, "ls-files", "-z"], capture_output=True, text=True, encoding="utf-8").stdout
+        tracked |= {str((Path(repo) / f).resolve()).lower() for f in out.split("\0") if f}
     hits = []
     for root in roots:
         if not root.exists():
@@ -476,7 +555,7 @@ def c_drive_new_files(since):
             for fn in fns:
                 p = Path(dp) / fn
                 try:
-                    if p.suffix.lower() in WATCH_EXT and p.stat().st_mtime >= since:
+                    if p.suffix.lower() in WATCH_EXT and p.stat().st_mtime >= since and str(p.resolve()).lower() not in tracked:
                         hits.append(str(p))
                 except OSError:
                     pass
@@ -587,11 +666,11 @@ def do_infer(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["fetch", "texcheck", "smoke", "infer"])
+    ap.add_argument("mode", choices=["fetch", "texcheck", "outcheck", "smoke", "infer"])
     ap.add_argument("--sha", help="smoke：指定圖片（sha256）")
     ap.add_argument("--shas", help="infer：sha256 清單檔")
     args = ap.parse_args()
-    {"fetch": do_fetch, "texcheck": do_texcheck, "smoke": do_smoke, "infer": do_infer}[args.mode](args)
+    {"fetch": do_fetch, "texcheck": do_texcheck, "outcheck": do_outcheck, "smoke": do_smoke, "infer": do_infer}[args.mode](args)
 
 
 if __name__ == "__main__":

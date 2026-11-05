@@ -82,3 +82,25 @@ wrinkle:
   # 比較範圍 R = 自己的 BiSeNet 臉部遮罩（類別 1、10）內縮 2 px；另記錄整張圖與遮罩一致度（只記錄）。
   # 通過：至少一個變體在 R 內 MAE ≤ 2（灰階級）且 Pearson r ≥ 0.95；之後一律用 R 內 MAE 最小的變體。否則停止（不自行改公式）。
   texcheck_pass: {max_mae: 2.0, min_r: 0.95, erode_px: 2}
+  # 模型輸出對照（新決定，Jacky 2026-11-04「決定 3」；不是修改上面的 texcheck_pass，texcheck 結果「不通過」保留不改；只做這一輪）。
+  # 依據：官方推論輸入為 RGB＋texture map 4 通道（inference.py 25-28、55-60、138-160；README.md 224-231）→ 走「使用 texture map」分支。
+  # 樣本：FFHQ images1024x1024\00000\00001～00005（已是 FFHQ 對齊，不再對齊）＋對應官方弱標記（zip 內以 HTTP Range 只取該檔，CRC 檢查）。
+  # 每張跑兩次 U-Net（weights_only=True、不加白名單；載入失敗就停）：RGB 相同（自己的 BiSeNet 遮罩，類別 1、10 以外 = 0），
+  #   texture A = 官方弱標記（原樣），B = 自己的 texture（變體固定為 texcheck R 內 MAE 最小者：RGB 平均、0～255、clip 後四捨五入）× 自己的遮罩。
+  # IoU = 皺紋類別（argmax = 1）在整張 1024² 的交集／聯集；聯集為 0 時記 1.0（另記錄）。
+  # 通過 = 5 張 IoU 平均 ≥ 0.85 且每張 ≥ 0.75 → 冒煙測試 → 2e 20 張人工檢查頁；不通過 → 停止，皺紋方向結束，不再調整公式或門檻。
+  outcheck:
+    texture_variant: [mean, 0_255, clip_round]
+    pass: {min_mean_iou: 0.85, min_each_iou: 0.75}
+    samples:                                     # file 在 root 之下；ffhq = images1024x1024 單檔，weak = weak-wrinkle-masks.zip 成員
+      "00001": {ffhq: ffhq_image, weak: weak_mask}   # 沿用 files 的兩個檔
+      "00002": {ffhq: {drive_id: 1xBaWXmZoiSM91uhjenyU6_jmVdIqjV_d, file: verify\ffhq_00002.png, bytes: 983526},
+                weak: {drive_id: 1dLl7_ChsJNrZSQIbNGj21sm45hmH0ZxC, member: weak_wrinkle_masks/00000/00002.png, file: verify\weak_00002.png, bytes: 140475}}
+      "00003": {ffhq: {drive_id: 1wwIGDbieFOKjTtWAVfbYv1BnvmtKWlLD, file: verify\ffhq_00003.png, bytes: 1456759},
+                weak: {drive_id: 1dLl7_ChsJNrZSQIbNGj21sm45hmH0ZxC, member: weak_wrinkle_masks/00000/00003.png, file: verify\weak_00003.png, bytes: 129587}}
+      "00004": {ffhq: {drive_id: 1wjb7xWJ93E5fUaE6gvWZYtnDpIO3lxNV, file: verify\ffhq_00004.png, bytes: 1449873},
+                weak: {drive_id: 1dLl7_ChsJNrZSQIbNGj21sm45hmH0ZxC, member: weak_wrinkle_masks/00000/00004.png, file: verify\weak_00004.png, bytes: 135379}}
+      "00005": {ffhq: {drive_id: 1wh4ZlvrRL34_Y3g4VQGkcUVOQ-SZMi2V, file: verify\ffhq_00005.png, bytes: 1072972},
+                weak: {drive_id: 1dLl7_ChsJNrZSQIbNGj21sm45hmH0ZxC, member: weak_wrinkle_masks/00000/00005.png, file: verify\weak_00005.png, bytes: 122750}}
+  # C 槽檢查例外（Jacky 2026-11-04 決定 1）：下列 clone 內 git ls-files 列出的 repo 原有檔案不算新檔（docs/judge-featsel/wrinkle/c_drive_exceptions.md）
+  c_check_exclude_git: [C:\Lumen\ffhq-wrinkle, C:\Lumen\ffhq-wrinkle\face-parsing]

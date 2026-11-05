@@ -11,10 +11,10 @@
 #   -Stage stage3_v2：評審 v2（docs/judge-plan.md 15.3；資料 L:\LumenData\judge\v2\）；適用 table-v2／features／train／exam-predict
 #   -Experiment v01_basestr -Model <name>：exam-predict 改用該實驗（第二次考試）；模型名稱由 -Model 指定（預設 experiment 的 judge_exam.model）
 #   -Mode dreamsim-fetch／dreamsim-smoke／dreamsim -Stage stage3_v3：judge_dreamsim.py（dreamsim 環境；權重與快取在 L:\LumenData\models\dreamsim\）
-#   -Mode wrinkle-fetch／wrinkle-texcheck／wrinkle-smoke [-Image <sha256>]／wrinkle-infer -Image <sha 清單檔> -Stage stage3_v3：judge_wrinkle.py（wrinkle 環境）
+#   -Mode wrinkle-fetch／wrinkle-texcheck／wrinkle-outcheck／wrinkle-smoke [-Image <sha256>]／wrinkle-infer -Image <sha 清單檔> -Stage stage3_v3：judge_wrinkle.py（wrinkle 環境）
 #   -Mode wrinkle-lmk -Image <sha 清單檔>：judge_wrinkle_lmk.py landmarks（qc 環境，InsightFace CPU）
 #   -Mode featsel -Stage stage3_v3 -RunName <名稱> -Sets dumb,hand[,hand+<候選>]：judge_featsel.py（train 環境，只用 CPU；configs\judgeeatsel.yaml）
-param([Parameter(Mandatory = $true)][ValidateSet('table', 'features', 'vlm-smoke', 'vlm', 'train', 'exam-predict', 'featsel', 'dreamsim-fetch', 'dreamsim-smoke', 'dreamsim', 'wrinkle-fetch', 'wrinkle-texcheck', 'wrinkle-smoke', 'wrinkle-infer', 'wrinkle-lmk')][string]$Mode, [string]$Image,
+param([Parameter(Mandatory = $true)][ValidateSet('table', 'features', 'vlm-smoke', 'vlm', 'train', 'exam-predict', 'featsel', 'dreamsim-fetch', 'dreamsim-smoke', 'dreamsim', 'wrinkle-fetch', 'wrinkle-texcheck', 'wrinkle-outcheck', 'wrinkle-smoke', 'wrinkle-infer', 'wrinkle-lmk')][string]$Mode, [string]$Image,
       [ValidateSet('stage3', 'stage3_v2', 'stage3_v3')][string]$Stage = 'stage3', [string]$Experiment = 'v01_age2x2', [string]$Model,
       [string]$RunName, [string]$Sets,   # RunName：不可用 $Name（load_env.ps1 的迴圈會覆蓋 $name）
       [string]$LogBase, [switch]$Inner)
