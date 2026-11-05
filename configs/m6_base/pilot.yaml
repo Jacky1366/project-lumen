@@ -1,0 +1,257 @@
+# M6 方向 A「Base 生成資料集」試點（Jacky 2026-11-05；生成前 commit，跑完不改規則）
+# 一次只改一個變數：D ＝ 現行資料集生成流程（v0.1 正式生成的設定）；B ＝ 完全相同，只把生成模型換成 Klein Base。
+# 不使用任何 LoRA（規則 14：v0.1 未通過規則 b）。不做正面。
+# 程式：scripts\lumen\m6_base.py（prepare／preflight／dry-run／score／check-smoke／wrinkle-list／blind-build／blind-serve／
+#       blind-merge／pairwise-*／decide）；生成用 scripts\m1_generate.py（--config 本檔；D、B 同一個 flux3_graph，
+#       B 的 negative 改為空 prompt 的編碼，同 D2）；執行器 scripts\run_m6_base.ps1（獨立程序，watch_job.py 監看）
+
+comfy_url: http://127.0.0.1:8188
+experiment_root: L:\LumenData\experiments\m6_base
+run: 20261105_run001
+comfy_prefix: m6_base
+
+# 題目、擴寫文字、年齡下限（stage0）來源（唯讀；不更新 v0.1 run 的任何檔案）
+source_run: L:\LumenData\characters\luna\runs\20261026_v01full001
+
+references:
+  dir: L:\LumenData\characters\luna\reference
+  ref1: ref1.png
+  ref2: ref2.png
+  ref1_flip: ref1_flip.png
+  paths:
+    ref1_flip: L:\LumenData\characters\luna\reference_derived\ref1_flip.png
+  upload_names: {ref1: lumen_m6b_ref1.png, ref2: lumen_m6b_ref2.png, ref1_flip: lumen_m6b_ref1_flip.png}
+  comfy_input_dir: L:\LumenData\comfy\input   # 上傳後比對 SHA-256
+
+# 生成前檢查（Jacky：VRAM ≥ 9,500、RAM ≥ 18,432 MiB；同 pipeline.yaml preflight）；不足就等 5 分鐘再查，最多重試 3 次，仍不足就停止
+min_free_vram_mib: 9500
+min_free_ram_mib: 18432
+preflight_retry: {wait_seconds: 300, retries: 3}
+poll_interval: 0.5
+timeouts:
+  upsample: 300
+  generate: 900          # 只是逾時上限：Base 加兩張參考圖、50 步 × 真 CFG，單張可能數分鐘
+
+width: 832
+height: 1216
+
+models:
+  flux3:                 # D：luna.yaml models.generation ＋ generation（Distilled int8；dry-run 逐項比對）
+    unet: flux3-image-klein-int8-convrot.safetensors
+    text_encoder: qwen3vl_4b_int8_convrot.safetensors
+    clip_type: flux3
+    vae: flux2-vae.safetensors
+    steps: 16
+    cfg: 1.0
+    sampler: euler
+    scheduler: simple
+  flux3base:             # B：只換生成模型 → Klein Base，用 D2 的 Base 生成方式（pipeline.yaml 的 klein_base；dry-run 逐項比對）
+    unet: model.safetensors          # L:\LumenData\models\aitk\diffusion_models\（extra_model_paths.yaml 的 lumen_aitk）
+    text_encoder: qwen3vl_4b_int8_convrot.safetensors
+    clip_type: flux3
+    vae: flux2-vae.safetensors
+    steps: 50
+    cfg: 3.5
+    sampler: euler
+    scheduler: simple
+    negative: empty_prompt           # 非蒸餾版用真正的 CFG：negative 為空 prompt 的編碼（參考圖同樣接到 positive 與 negative）
+    unet_check:                      # 生成 B 之前比對（全檔 SHA-256 ＋ 標頭沒有 ref_time_in = 非蒸餾版）
+      file: L:\LumenData\models\aitk\diffusion_models\model.safetensors
+      sha256: 5c921759dc03663dbb67df11d8e3d317d2d5b893b31b969c95dc77ebf861b19c
+
+# 參考圖：依題目方向（v0.1 拍攝清單的 references）。朝右（3/4 右）用 ref1_flip＋Ref2，其他 Ref1＋Ref2；擴寫與生成都用同一組
+conditions:
+  D: {model: flux3,     refs: [r1, ref2], prompt: upsampled, blind: true}
+  B: {model: flux3base, refs: [r1, ref2], prompt: upsampled, blind: true}
+ref_rotation:
+  r1:
+    A007_s0: ref1
+    A009_s0: ref1
+    A010_s0: ref1
+    A027_s0: ref1
+    C119_s0: ref1
+    C124_s0: ref1
+    A038_s0: ref1_flip
+    A040_s0: ref1_flip
+    A042_s0: ref1_flip
+    A045_s0: ref1_flip
+    A046_s0: ref1_flip
+    A048_s0: ref1_flip
+    B061_s0: ref1
+    B065_s0: ref1
+    B070_s0: ref1
+    B072_s0: ref1
+    B074_s0: ref1
+    B075_s0: ref1
+    B078_s0: ref1
+    B087_s0: ref1
+    B088_s0: ref1
+    B094_s0: ref1
+    B096_s0: ref1
+    B098_s0: ref1
+model_order: [flux3, flux3base]
+
+scales:
+  # 冒煙 3 張（與正式同一份工作，正式時跳過、計入 48 張）：D、B 各一張 3/4 右（ref1_flip 接線）＋ B 一張側臉
+  smoke:
+    seed_index: [0]
+    blocks:
+      - {instructions: ["A038"], conditions: [D, B]}
+      - {instructions: ["B078"], conditions: [B]}
+  # 正式 48 張：24 題 × 1 seed × 2 條件
+  full:
+    seed_index: [0]
+    conditions: [D, B]
+    instructions: [A007, A009, A010, A027, C119, C124, A038, A040, A042, A045, A046, A048,
+                   B061, B065, B070, B072, B074, B075, B078, B087, B088, B094, B096, B098]
+
+# 題目：v0.1 正式 run 拍攝清單（round 0）中 3/4 左、3/4 右、低頭、側臉各 6 題：依角度把題目照 shot_item 排序，
+#   以同一個 random.Random(20261105) 依序 sample(6)（3/4 左從 A、C 組合併的 46 題抽）；指令原文照抄（prepare 逐字比對）。
+# 擴寫：直接沿用 v0.1 正式生成的擴寫文字（同一個 upsampler 設定、同一組參考圖；prepare 比對指令原文與參考圖後複製）。
+#   D、B 用同一段擴寫文字（同樣的 prompt）。
+# seed：本試點新訂 20261105001～024（D、B 同題同 seed；不用 v0.1 的 seed，避免 D 重現 Jacky 看過的圖）
+instructions:
+  - {id: "A007", group: A, angle: three-quarter left, facing: frame-left, scene: home_living_room, lighting: window light, framing: half body, expression: calm, makeup: natural,
+     outfit: "an oversized white button-up", seeds: [20261105001], source_seed: 20261030007,
+     text: "Waist-up photo of the woman in the image, head in three-quarter view toward frame-left, wearing an oversized white button-up, with a calm expression, natural makeup, in her living room at home, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "A009", group: A, angle: three-quarter left, facing: frame-left, scene: hotel_lobby, lighting: warm indoor, framing: close-up, expression: calm, makeup: natural,
+     outfit: "a red fitted bodycon midi dress", seeds: [20261105002], source_seed: 20261030009,
+     text: "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-left, wearing a red fitted bodycon midi dress, with a calm expression, natural makeup, in a hotel lobby, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "A010", group: A, angle: three-quarter left, facing: frame-left, scene: city_street, lighting: overcast, framing: half body, expression: soft smile, makeup: natural,
+     outfit: "a fitted black mini dress with a denim jacket", seeds: [20261105003], source_seed: 20261030010,
+     text: "Waist-up photo of the woman in the image, head in three-quarter view toward frame-left, wearing a fitted black mini dress with a denim jacket, with a soft smile, natural makeup, on a city street, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "A027", group: A, angle: three-quarter left, facing: frame-left, scene: city_street, lighting: golden hour, framing: half body, expression: soft smile, makeup: natural,
+     outfit: "a leather jacket", seeds: [20261105004], source_seed: 20261030027,
+     text: "Waist-up photo of the woman in the image, head in three-quarter view toward frame-left, wearing a leather jacket, with a soft smile, natural makeup, on a city street, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "C119", group: C, angle: three-quarter left, facing: frame-left, scene: park, lighting: golden hour, framing: half body, expression: calm, makeup: natural,
+     outfit: "a floral off-the-shoulder sundress", seeds: [20261105005], source_seed: 20261030119,
+     text: "Waist-up photo of the woman in the image, head in three-quarter view toward frame-left, wearing a floral off-the-shoulder sundress, with a calm expression, natural makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "C124", group: C, angle: three-quarter left, facing: frame-left, scene: park, lighting: overcast, framing: full body, expression: calm, makeup: soft glam,
+     outfit: "a floral off-the-shoulder sundress", seeds: [20261105006], source_seed: 20261030124,
+     text: "Full-body photo of the woman in the image, head in three-quarter view toward frame-left, wearing a floral off-the-shoulder sundress, with a calm expression, soft glam makeup, in a park, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "A038", group: A, angle: three-quarter right, facing: frame-right, scene: bookstore, lighting: warm indoor, framing: half body, expression: soft smile, makeup: natural,
+     outfit: "a navy crewneck sweater", seeds: [20261105007], source_seed: 20261030038,
+     text: "Waist-up photo of the woman in the image, head in three-quarter view toward frame-right, wearing a navy crewneck sweater, with a soft smile, natural makeup, between the shelves of a bookstore, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "A040", group: A, angle: three-quarter right, facing: frame-right, scene: hotel_lobby, lighting: window light, framing: half body, expression: calm, makeup: natural,
+     outfit: "a beige trench coat", seeds: [20261105008], source_seed: 20261030040,
+     text: "Waist-up photo of the woman in the image, head in three-quarter view toward frame-right, wearing a beige trench coat, with a calm expression, natural makeup, in a hotel lobby, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "A042", group: A, angle: three-quarter right, facing: frame-right, scene: home_living_room, lighting: warm indoor, framing: half body, expression: soft smile, makeup: natural,
+     outfit: "a pastel knit top", seeds: [20261105009], source_seed: 20261030042,
+     text: "Waist-up photo of the woman in the image, head in three-quarter view toward frame-right, wearing a pastel knit top, with a soft smile, natural makeup, in her living room at home, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "A045", group: A, angle: three-quarter right, facing: frame-right, scene: park, lighting: golden hour, framing: close-up, expression: calm, makeup: natural,
+     outfit: "a floral off-the-shoulder sundress", seeds: [20261105010], source_seed: 20261030045,
+     text: "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-right, wearing a floral off-the-shoulder sundress, with a calm expression, natural makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "A046", group: A, angle: three-quarter right, facing: frame-right, scene: hotel_lobby, lighting: warm indoor, framing: half body, expression: soft smile, makeup: natural,
+     outfit: "an emerald wrap dress", seeds: [20261105011], source_seed: 20261030046,
+     text: "Waist-up photo of the woman in the image, head in three-quarter view toward frame-right, wearing an emerald wrap dress, with a soft smile, natural makeup, in a hotel lobby, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "A048", group: A, angle: three-quarter right, facing: frame-right, scene: cafe, lighting: warm indoor, framing: close-up, expression: calm, makeup: natural,
+     outfit: "a cream knit sweater", seeds: [20261105012], source_seed: 20261030048,
+     text: "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-right, wearing a cream knit sweater, with a calm expression, natural makeup, in a cozy café, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "B061", group: B, angle: looking down, facing: null, scene: bookstore, lighting: warm indoor, framing: half body, expression: calm, makeup: natural,
+     outfit: "an oversized graphic tee with denim shorts", seeds: [20261105013], source_seed: 20261030061,
+     text: "Waist-up photo of the woman in the image, looking down with her head tilted down, wearing an oversized graphic tee with denim shorts, with a calm expression, natural makeup, between the shelves of a bookstore, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "B065", group: B, angle: looking down, facing: null, scene: park, lighting: overcast, framing: half body, expression: calm, makeup: natural,
+     outfit: "a light blue sundress", seeds: [20261105014], source_seed: 20261030065,
+     text: "Waist-up photo of the woman in the image, looking down with her head tilted down, wearing a light blue sundress, with a calm expression, natural makeup, in a park, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "B070", group: B, angle: looking down, facing: null, scene: cafe, lighting: warm indoor, framing: close-up, expression: calm, makeup: natural,
+     outfit: "a cream knit sweater", seeds: [20261105015], source_seed: 20261030070,
+     text: "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing a cream knit sweater, with a calm expression, natural makeup, in a cozy café, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "B072", group: B, angle: looking down, facing: null, scene: bookstore, lighting: window light, framing: close-up, expression: thoughtful, makeup: natural,
+     outfit: "a navy crewneck sweater", seeds: [20261105016], source_seed: 20261030072,
+     text: "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing a navy crewneck sweater, with a thoughtful expression, natural makeup, between the shelves of a bookstore, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "B074", group: B, angle: looking down, facing: null, scene: home_living_room, lighting: window light, framing: close-up, expression: calm, makeup: natural,
+     outfit: "an oversized white button-up", seeds: [20261105017], source_seed: 20261030074,
+     text: "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing an oversized white button-up, with a calm expression, natural makeup, in her living room at home, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "B075", group: B, angle: looking down, facing: null, scene: home_living_room, lighting: warm indoor, framing: close-up, expression: soft smile, makeup: natural,
+     outfit: "a soft grey loungewear set", seeds: [20261105018], source_seed: 20261030075,
+     text: "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing a soft grey loungewear set, with a soft smile, natural makeup, in her living room at home, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "B078", group: B, angle: profile, facing: frame-left, scene: park, lighting: golden hour, framing: half body, expression: laughing, makeup: natural,
+     outfit: "a rust corduroy jacket", seeds: [20261105019], source_seed: 20261030078,
+     text: "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing a rust corduroy jacket, laughing, natural makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "B087", group: B, angle: profile, facing: frame-left, scene: bookstore, lighting: window light, framing: close-up, expression: soft smile, makeup: natural,
+     outfit: "an oversized graphic tee with denim shorts", seeds: [20261105020], source_seed: 20261030087,
+     text: "Close-up head-and-shoulders photo of the woman in the image, strict side profile facing frame-left, wearing an oversized graphic tee with denim shorts, with a soft smile, natural makeup, between the shelves of a bookstore, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "B088", group: B, angle: profile, facing: frame-left, scene: city_street, lighting: golden hour, framing: half body, expression: calm, makeup: natural,
+     outfit: "a fitted black mini dress with a denim jacket", seeds: [20261105021], source_seed: 20261030088,
+     text: "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing a fitted black mini dress with a denim jacket, with a calm expression, natural makeup, on a city street, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "B094", group: B, angle: profile, facing: frame-left, scene: hotel_lobby, lighting: window light, framing: close-up, expression: laughing, makeup: natural,
+     outfit: "an emerald wrap dress", seeds: [20261105022], source_seed: 20261030094,
+     text: "Close-up head-and-shoulders photo of the woman in the image, strict side profile facing frame-left, wearing an emerald wrap dress, laughing, natural makeup, in a hotel lobby, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "B096", group: B, angle: profile, facing: frame-left, scene: home_living_room, lighting: warm indoor, framing: half body, expression: laughing, makeup: natural,
+     outfit: "a pastel knit top", seeds: [20261105023], source_seed: 20261030096,
+     text: "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing a pastel knit top, laughing, natural makeup, in her living room at home, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {id: "B098", group: B, angle: profile, facing: frame-left, scene: bookstore, lighting: warm indoor, framing: half body, expression: soft smile, makeup: natural,
+     outfit: "a plaid button-up shirt", seeds: [20261105024], source_seed: 20261030098,
+     text: "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing a plaid button-up shirt, with a soft smile, natural makeup, between the shelves of a bookstore, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+
+# ---------- 品質關卡（v0.1 正式設定：luna.yaml thresholds、pipeline.yaml gate，s3_gate 同一套程式） ----------
+# 逐張：s3_gate.evaluate（臉、角度、相似度、ref2_lean、年齡下限 = v0.1 run 的 stage0、照抄旗標、場景、模糊、臉部大小）
+# 整批（每個條件分開、各 24 張）：s3_gate.decide（姿勢例外照抄圖不在 copy_quota.angles → copy_quota 淘汰；
+#   3/4 右的照抄名額 = floor(0.10 × 24) = 2；重複 CLIP ≥ 0.95 → duplicate）；沒有入選目標（不設上限，合格即通過）
+# 產出率 ＝ 通過張數／24（偵測不到臉算未通過）
+gate:
+  per_condition_images: 24
+  copy_quota_slots: 2
+
+# ---------- 盲測（第 2 步） ----------
+blind:
+  port: 8779
+  shuffle_seed: 20261105
+  show: all              # 48 張全部（含品質關卡淘汰的圖），隨機順序，只顯示臉部裁切（同平常的盲測頁：Ref1 在上、是／不確定／不是、備註、too young）
+  note_placeholder: "備註（可選；例：old、紋路、same）"
+  too_young: true
+  old_match: contains    # old = 備註含 old（common.note_flags）
+
+# ---------- 成對比較（第 3 步：Jacky 說「盲測完成」後） ----------
+# 圖片：D、B 中 Jacky 標「是」的圖，混在同一頁；問題「哪一張看起來比較老？」，左／差不多／右（1／2／3），Backspace 回上一對
+# 沿用 configs/judge/pairwise_age.yaml 的設計（Ref1 在上、只顯示臉部裁切、自動存檔、計時、圖檔名改成新的隨機 ID）
+# D 或 B 的「是」< 6 張 → 不做成對比較，判定 (3) 為「樣本不足」
+pairwise:
+  port: 8780
+  min_yes_each: 6
+  seed: 20261106         # 配對、檔名的 rng
+  # 每張出現次數 k：N = 張數；k = 8（N ≥ 9），否則 k = 不超過 N − 1 的最大偶數（偶數才能左右剛好各半）→ 對數 = N × k／2
+  k_max: 8
+  graph: circulant_then_swaps   # 同 pairwise_age：環狀 k-regular → 2 萬次雙邊交換（保持度數、不重複、連通）
+  swaps: 20000
+  sides: euler_orientation      # 每張左右各 k／2
+  order: greedy_no_adjacent     # 相鄰兩對沒有共同的圖
+  repeats:                      # 左右對調的重複對：n = round(0.10 × 對數)；從前 round(對數 × 80／112) 對中抽，
+    frac: 0.10                  # 插在原對之後至少 round(對數 × 30／112) 對（pairwise_age 的 80、30 按對數比例縮放）
+    from_first_ratio: 0.714286  # 80／112
+    min_gap_ratio: 0.267857     # 30／112
+  bt: {main: originals_no_tie, prior_sd: 1.0, bootstrap: {n: 1000, seed: 20261106}}   # 同 pairwise_age
+  record_only: [all_no_tie, tie_as_half, consistency, tie_rate, left_rate, timing, usable_rule_of_pairwise_age]
+
+# ---------- 判定（第 4 步；Jacky 2026-11-05，照寫，不改門檻） ----------
+decision:
+  status: fixed
+  decided: "2026-11-05"
+  # B 有效 ＝ (1)(2)(3) 都成立
+  min_gate_yield_B: 0.20          # (1) B 的品質關卡產出率（通過／24）≥ 20%
+  max_yes_drop_vs_D: 0.10         # (2) B 的盲測「是」比例 ≥ D 的「是」比例 − 10pp（「是」比例 ＝ 是／24；不確定、偵測不到臉都算非是）
+  pairwise_B_younger: true        # (3) 成對比較：B 的「是」圖平均 BT 分數（主分數）< D 的「是」圖平均（B 比較年輕；嚴格小於）
+  min_yes_each_for_3: 6           # D 或 B 的「是」< 6 張 → (3) 為「樣本不足」，視同 B 無效
+  # 只記錄（不判定）：各角度的關卡產出率與「是」、對 Ref1 相似度、ref2_lean（d 平均、淘汰比例）、估計年齡、角度正確率
+  #   （angle_ok；另列 direction_ok）、嘴角外側皺紋比例（wrinkle_mouthcorner_frac，FFHQ-Wrinkle，featsel.yaml 的定義）、
+  #   old 比例、每張生成時間；基準對照：v0.1 正式生成各角度的產出率與「是」（run 的 stage3.json、blind_summary.json）、
+  #   D2 診斷中 Base 的數字（v0 run 的 eval\v0diag_d2）
+  record_only: [by_angle_gate_yield, by_angle_yes, sim_ref1, ref2_lean, est_age, angle_ok_rate, direction_ok_rate,
+                wrinkle_mouthcorner_frac, old_rate, seconds_per_image, baseline_v01_full, baseline_d2_base]
+
+# 嘴角外側皺紋（只記錄）：judge_wrinkle_lmk.py landmarks → judge_wrinkle.py infer（wrinkle 環境，GPU；judge.yaml preflight.wrinkle
+#   3000／8192）→ judge_wrinkle_lmk.py features；資料夾以環境變數 LUMEN_WRINKLE_DATA 指到 <run>\eval\wrinkle_data（不動 judge v3）
+wrinkle:
+  data_subdir: eval\wrinkle_data
+
+# ---------- 第 5 步（只有 B 有效時）：完整 Base 資料集生成 ----------
+# 新的正式 run（命名照現有慣例：<YYYYMMDD>_v1basefull001），luna.yaml scale v01 的設定（非正面入選目標 70：3/4 左 25、
+#   3/4 右 15、低頭 15、側臉 15；oversample；補抽 2 輪），只把生成模型換成 Base（同上 flux3base）；不做正面
+#   （v01 scale 的 record_only 正面 10 張不生成）。開跑前估總時間，> 10 小時就停下回報、不開跑。
+#   新程式路徑先實際跑過（docs/operating.md）；watch_job.py 監看；不更新 v0.1 run 的任何檔案。
+#   跑完建盲測頁（只放通過品質關卡的圖，同 v0.1 正式盲測的方式）→ 停下，不訓練，不做結論。
+full_run:
+  scale: v01
+  skip_record_only_front: true
+  max_estimated_hours: 10
+  blind_port: 8781
