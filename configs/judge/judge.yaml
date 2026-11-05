@@ -6,6 +6,7 @@ preflight:                   # 開跑前 VRAM／RAM（不足就等 5 分鐘再�
   train: {min_free_vram_mib: 0, min_free_ram_mib: 4096}           # 階段 3：scikit-learn，只用 CPU
   predict: {min_free_vram_mib: 0, min_free_ram_mib: 4096}         # judge.py predict：InsightFace CPU，不載入 CLIP
   dreamsim: {min_free_vram_mib: 3000, min_free_ram_mib: 8192}    # DreamSim ensemble（3 個 ViT-B/16，估計 1.5～2 GB；冒煙實測後再確認）
+  wrinkle: {min_free_vram_mib: 3000, min_free_ram_mib: 8192}     # 皺紋 U-Net（1024²）＋ BiSeNet（512²）；暫定，冒煙實測後請 Jacky 確認
 features:                    # judge_dataset.py features
   crop_tight_expand: 0.30    # 同盲測頁的臉部裁切（pipeline.yaml face_crop.expand）
   crop_wide_expand: 1.20     # 含頭髮與頭型的寬裁切（CLIP 與 VLM）
@@ -58,3 +59,26 @@ dreamsim:
   dino_weights_url: https://dl.fbaipublicfiles.com/dino/dino_vitbase16_pretrain/dino_vitbase16_pretrain.pth
   device: cuda
   cpu_max_sec_per_image: 5                     # CPU 每張 > 5 秒：停下回報（featsel.yaml limits）
+# 皺紋分割（FFHQ-Wrinkle；Jacky 2026-11-04 決定 4 與 2a～2e；docs/judge-featsel-plan.md 10.3）：環境 C:\Lumen\envs\wrinkle；
+# scripts\lumen\judge_wrinkle.py。只在本機做個人非商業研究；權重不進 Git、不散布。
+wrinkle:
+  root: L:\LumenData\models\wrinkle            # 權重、驗證用 FFHQ 圖與弱標記、weights.json；TORCH_HOME 等快取也在此之下
+  code_dir: C:\Lumen\ffhq-wrinkle              # github.com/labhai/ffhq-wrinkle-dataset（不進 Git）
+  code_commit: aa3c66c819c91034c72b5272caece92de545257f
+  faceparse_dir: C:\Lumen\ffhq-wrinkle\face-parsing   # github.com/zllrunning/face-parsing.PyTorch（BiSeNet；MIT）
+  faceparse_commit: d2e684cf1588b46145635e8fe7bcc29544e5537e
+  files:                                       # Google Drive（drive.usercontent.google.com）；zip 內的檔案以 HTTP Range 只取該檔（CRC 檢查）
+    unet:   {drive_id: 19653Ikj54SKqeoOXImgJXh-s14NmF0yk, member: stage2_wrinkle_finetune_unet/stage2_unet.pth, file: stage2_unet.pth, bytes: 207296760}
+    bisenet: {drive_id: 154JgKpzCPW82qINcVieuPH3fZ2e0P812, file: 79999_iter.pth, bytes: 53289463}
+    ffhq_image: {drive_id: 1xFdaGg1bWKVKp1H6TMoeKkQB3-tspYNf, file: verify\ffhq_00001.png, bytes: 1278693}   # FFHQ images1024x1024\00000\00001.png
+    weak_mask: {drive_id: 1dLl7_ChsJNrZSQIbNGj21sm45hmH0ZxC, member: weak_wrinkle_masks/00000/00001.png, file: verify\weak_00001.png, bytes: 148477}
+  device: cuda
+  img_size: 1024                               # U-Net 推論大小（README 建議）
+  parse_size: 512                              # BiSeNet 輸入（test.py：PIL BILINEAR 縮到 512²），結果最近鄰放大 2 倍（face_masking.py）
+  keep_classes: [1, 10]                        # 皮膚、鼻子（face_masking.py）；其他遮成 0
+  texture: {sigma: 5, ksize: 21}               # 論文式 (1)：T = (1 − I／(1 + I_G)) × 255
+  # texture map 對照（事先定，跑完不改；Jacky 2026-11-04 決定 2c）：FFHQ 00001 自行產生 vs 官方弱標記 weak_00001.png
+  # 變體：灰階 {PIL L, cv2 RGB2GRAY, RGB 平均} × I 的範圍 {0～255, 0～1} × 轉 uint8 {clip 後四捨五入, clip 後捨去, 不 clip 直接轉 uint8, 絕對值}；
+  # 比較範圍 R = 自己的 BiSeNet 臉部遮罩（類別 1、10）內縮 2 px；另記錄整張圖與遮罩一致度（只記錄）。
+  # 通過：至少一個變體在 R 內 MAE ≤ 2（灰階級）且 Pearson r ≥ 0.95；之後一律用 R 內 MAE 最小的變體。否則停止（不自行改公式）。
+  texcheck_pass: {max_mae: 2.0, min_r: 0.95, erode_px: 2}
