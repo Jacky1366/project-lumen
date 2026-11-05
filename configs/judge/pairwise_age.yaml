@@ -1,0 +1,62 @@
+# B 成對比較（年齡）計畫（Jacky 2026-11-05 指示；建頁前 commit，跑完不改）。評審特徵篩選暫停、VLM 延後。
+# 程式（之後建）：scripts\lumen\judge_pairwise.py（qc 環境，CPU）build／serve／analyze。不生成任何新圖片。
+stage: stage3_v3
+
+# ---------- 圖片 ----------
+images:
+  source: v01_age2x2             # labels.csv 的 source
+  label: "yes"                   # Jacky 標「是」的圖
+  expected: 28                   # 不是 28 張就停
+  # 臉部裁切：直接複製 v01_age2x2 盲測頁原本的裁切（和當時盲測完全相同的檔案，不重新裁切；SHA-256 記錄在 key）
+  crop_dir: L:\LumenData\characters\luna\runs\20261026_v01full001\eval\age2x2\blind\img   # <blind_id>.png（512²，face_crop expand 0.30）
+  ref1_crop: L:\LumenData\characters\luna\runs\20261026_v01full001\eval\age2x2\blind\ref1.png
+  rename_seed: 20261105          # 頁面上的圖檔名改成新的隨機 ID（不沿用 blind_id）；對照表放在頁面資料夾之外
+
+# ---------- 配對 ----------
+pairing:
+  seed: 20261105                 # random.Random(seed)，以下各步依序使用同一個 rng
+  k: 8                           # 每張圖在不重複的對中剛好出現 8 次 → 28 × 8 ／ 2 = 112 對
+  graph: circulant_then_swaps    # 1) 28 張依 rng 打亂後排成環，連到前後各 4 個（8-regular）
+  swaps: 20000                   # 2) 2 萬次雙邊交換（保持每張 8 次、不重複、不自配、整張圖連通；不符合的交換略過）
+  sides: euler_orientation       # 3) 尤拉迴路定方向：每張剛好左 4 次、右 4 次
+  order: greedy_no_adjacent      # 4) 依序從剩下的對中隨機抽一對，與上一對沒有共同的圖；卡住就重來
+  repeats:                       # 5) 左右對調的重複對（量一致性）
+    n: 11                        #    round(0.10 × 112)
+    from_first: 80               #    從前 80 對中抽
+    min_gap: 30                  #    插在原對之後至少 30 對的位置，前後兩對都不含同一張圖
+  total: 123                     # 112 ＋ 11
+  # 原型檢查（2026-11-05，seed 20261105）：每張 8 次、左右各 4；含重複後每張出現 8～10 次、左 4～6；重複間隔 32～103 對
+
+# ---------- 頁面 ----------
+page:
+  port: 8778
+  dir: L:\LumenData\judge\v3\pairwise_age\page      # 伺服器只提供這個資料夾；對照表 key.json 在上一層
+  question: "哪一張看起來比較老？"
+  choices: {left: "左", tie: "差不多", right: "右"}
+  keys: {"1": left, "2": tie, "3": right, Backspace: back}   # 選完自動跳下一對；Backspace 回上一對（可改答案）
+  top_fixed: ref1                # 上方固定顯示 Ref1 臉部裁切（只作參考）
+  show_ids: false                # 不顯示圖片 ID、條件、分數；只顯示第幾對／123
+  autosave: true                 # 每次標記即 POST 存到 <dir>\results.json（L:）；重開時載入並從第一個未標記的對繼續
+  timing: true                   # 每對記錄顯示時間、作答時間、毫秒數；改答案時保留每次作答的紀錄（history）
+
+# ---------- 分析（analyze；只記錄，不做判定） ----------
+analysis:
+  bt:
+    main: originals_no_tie       # 主要分數：112 個原對中不是「差不多」的結果（設計平衡、每張 8 次）
+    record_only: [all_no_tie, tie_as_half]   # 另記錄：含 11 個重複對；「差不多」算各半勝
+    prior_sd: 1.0                # MAP：log 強度 θ ~ N(0, 1)（全勝或全敗的圖分數仍有限）；分數高 = 看起來比較老
+    bootstrap: {n: 1000, seed: 20261105}     # 以對為單位重抽 → 每張分數 95% 區間、排名區間
+  consistency:                   # 11 個重複對（原對 vs 左右對調）
+    - exclude_tie: 兩次都不是「差不多」的對中，兩次選到同一張的比例（另報 n）
+    - include_tie: 三選項（左張／右張換算成同一張圖、差不多）兩次相同的比例（分母 11）
+  tie_rate: [all_123, originals_112]
+  ranking: true                  # BT 分數排序（附條件、原表情、角度、估計年齡、2×2 old 標記）
+  spearman:                      # 分數 vs 各項（n = 28；只記錄 ρ 與 p，不做判定）
+    est_age: features.csv est_age
+    old_2x2: labels.csv old（0／1）
+    base: condition B-* = 1、D-* = 0
+    calm: condition *-calm = 1、*-orig = 0
+    wrinkle: [wrinkle_forehead_frac, wrinkle_periocular_frac, wrinkle_nasolabial_frac, wrinkle_mouthcorner_frac, wrinkle_total_frac]
+    hand_crease: [crease_area_mean, crease_area_p95, crease_area_frac, crease_nasolabial_mean, crease_nasolabial_p95,
+                  crease_nasolabial_frac, crease_cheek_crease_mean, crease_cheek_crease_p95, crease_cheek_crease_frac]
+  timing: 每對作答秒數的中位數、總時間（第一個到最後一個標記）
