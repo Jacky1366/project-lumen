@@ -1,0 +1,47 @@
+{
+ "finished_at": "2026-11-04T22:11:10-07:00",
+ "images": 992,
+ "seconds": 54.1,
+ "file": "L:\\LumenData\\judge\\v3\\wrinkle.csv",
+ "process_peak_wset_mib": 108,
+ "missing": {
+  "wrinkle_forehead_frac": 0,
+  "wrinkle_periocular_frac": 0,
+  "wrinkle_nasolabial_frac": 0,
+  "wrinkle_mouthcorner_frac": 0,
+  "wrinkle_total_frac": 0
+ },
+ "any_missing_images": 0,
+ "stats": {
+  "wrinkle_forehead_frac": {
+   "mean": 0.00069,
+   "median": 0.0,
+   "p95": 0.0,
+   "zero_frac": 0.9647
+  },
+  "wrinkle_periocular_frac": {
+   "mean": 0.0664,
+   "median": 0.07366,
+   "p95": 0.11977,
+   "zero_frac": 0.0817
+  },
+  "wrinkle_nasolabial_frac": {
+   "mean": 0.12963,
+   "median": 0.14216,
+   "p95": 0.24095,
+   "zero_frac": 0.12
+  },
+  "wrinkle_mouthcorner_frac": {
+   "mean": 0.06318,
+   "median": 0.06502,
+   "p95": 0.13323,
+   "zero_frac": 0.1875
+  },
+  "wrinkle_total_frac": {
+   "mean": 0.02199,
+   "median": 0.023,
+   "p95": 0.03769,
+   "zero_frac": 0.0323
+  }
+ }
+}

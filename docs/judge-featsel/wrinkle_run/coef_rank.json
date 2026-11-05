@@ -1,0 +1,148 @@
+﻿{
+ "yes": {
+  "C": 0.1,
+  "n_features": 35,
+  "wrinkle": [
+   {
+    "rank": 4,
+    "feature": "wrinkle_periocular_frac",
+    "coef": 0.369
+   },
+   {
+    "rank": 8,
+    "feature": "wrinkle_total_frac",
+    "coef": -0.286
+   },
+   {
+    "rank": 13,
+    "feature": "wrinkle_mouthcorner_frac",
+    "coef": -0.226
+   },
+   {
+    "rank": 22,
+    "feature": "wrinkle_nasolabial_frac",
+    "coef": 0.115
+   },
+   {
+    "rank": 32,
+    "feature": "wrinkle_forehead_frac",
+    "coef": 0.038
+   }
+  ],
+  "top10": [
+   {
+    "feature": "d_ref2_minus_ref1",
+    "coef": -0.567
+   },
+   {
+    "feature": "sim_ref1",
+    "coef": 0.445
+   },
+   {
+    "feature": "pitch",
+    "coef": -0.377
+   },
+   {
+    "feature": "wrinkle_periocular_frac",
+    "coef": 0.369
+   },
+   {
+    "feature": "corner_lift",
+    "coef": 0.351
+   },
+   {
+    "feature": "mouth_w",
+    "coef": -0.335
+   },
+   {
+    "feature": "crease_cheek_crease_p95",
+    "coef": 0.3
+   },
+   {
+    "feature": "wrinkle_total_frac",
+    "coef": -0.286
+   },
+   {
+    "feature": "sim_anchor",
+    "coef": 0.285
+   },
+   {
+    "feature": "yaw",
+    "coef": 0.278
+   }
+  ]
+ },
+ "old": {
+  "C": 10.0,
+  "n_features": 35,
+  "wrinkle": [
+   {
+    "rank": 11,
+    "feature": "wrinkle_total_frac",
+    "coef": -0.613
+   },
+   {
+    "rank": 12,
+    "feature": "wrinkle_periocular_frac",
+    "coef": 0.548
+   },
+   {
+    "rank": 13,
+    "feature": "wrinkle_nasolabial_frac",
+    "coef": 0.455
+   },
+   {
+    "rank": 26,
+    "feature": "wrinkle_mouthcorner_frac",
+    "coef": 0.184
+   },
+   {
+    "rank": 34,
+    "feature": "wrinkle_forehead_frac",
+    "coef": 0.067
+   }
+  ],
+  "top10": [
+   {
+    "feature": "shape_jaw_w_over_len",
+    "coef": -2.669
+   },
+   {
+    "feature": "shape_chin_angle_6_10",
+    "coef": 1.945
+   },
+   {
+    "feature": "crease_area_frac",
+    "coef": 1.847
+   },
+   {
+    "feature": "crease_nasolabial_frac",
+    "coef": -1.809
+   },
+   {
+    "feature": "shape_cheek_w_over_len",
+    "coef": 1.531
+   },
+   {
+    "feature": "shape_chin_angle_5_11",
+    "coef": -1.427
+   },
+   {
+    "feature": "crease_nasolabial_mean",
+    "coef": 1.184
+   },
+   {
+    "feature": "crease_area_p95",
+    "coef": -0.993
+   },
+   {
+    "feature": "crease_area_mean",
+    "coef": -0.919
+   },
+   {
+    "feature": "mouth_w",
+    "coef": 0.883
+   }
+  ]
+ }
+}
