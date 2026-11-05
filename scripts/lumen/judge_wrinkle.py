@@ -303,6 +303,8 @@ VARIANTS = [(g, s, c) for g in ("pil_L", "cv2", "mean") for s in ("0_255", "0_1"
 
 def texture(rgb, variant):
     g, s, c = variant
+    if g not in ("pil_L", "cv2", "mean") or s not in ("0_255", "0_1") or c not in ("clip_round", "clip_floor", "wrap", "abs"):
+        sys.exit(f"STOP：texture 變體不明：{variant}")
     I = gray(rgb, g)
     if s == "0_1":
         I = I / 255.0

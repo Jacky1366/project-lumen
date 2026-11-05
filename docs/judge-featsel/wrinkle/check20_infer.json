@@ -1,0 +1,16 @@
+{
+ "finished_at": "2026-11-04T19:54:41",
+ "images": 20,
+ "computed": 20,
+ "seconds": 16.4,
+ "load_sec": 1.5,
+ "peaks": {
+  "process_rss_peak_mib": 1349,
+  "gpu_used_before_mib": 2139,
+  "nvidia_smi_peak_used_mib": 4811,
+  "nvidia_smi_peak_minus_before_mib": 2672,
+  "torch_max_allocated_mib": 1968,
+  "torch_max_reserved_mib": 2478
+ },
+ "c_drive_new_files": []
+}

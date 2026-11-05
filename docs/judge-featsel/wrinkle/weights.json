@@ -9,12 +9,9 @@
    "drive_id": "19653Ikj54SKqeoOXImgJXh-s14NmF0yk",
    "member": "stage2_wrinkle_finetune_unet/stage2_unet.pth",
    "file": "L:\\LumenData\\models\\wrinkle\\stage2_unet.pth",
-   "zip_bytes": 876737783,
-   "range_bytes_fetched": 191696081,
-   "crc32": "2c8765bf",
    "bytes": 207296760,
    "sha256": "883034b3e0726dcdae946c312106dfde1d354ea5455fa21cba045a73058f4a25",
-   "downloaded_at": "2026-11-04T18:33:12"
+   "note": "已存在，未重新下載"
   },
   {
    "key": "bisenet",
@@ -23,7 +20,7 @@
    "file": "L:\\LumenData\\models\\wrinkle\\79999_iter.pth",
    "bytes": 53289463,
    "sha256": "468e13ca13a9b43cc0881a9f99083a430e9c0a38abd935431d1c28ee94b26567",
-   "downloaded_at": "2026-11-04T18:33:14"
+   "note": "已存在，未重新下載"
   },
   {
    "key": "ffhq_image",
@@ -32,20 +29,101 @@
    "file": "L:\\LumenData\\models\\wrinkle\\verify\\ffhq_00001.png",
    "bytes": 1278693,
    "sha256": "b3bf86efd287f8ee9c7bab9718369e305a80a4983471620f33086d991d3a002e",
-   "downloaded_at": "2026-11-04T18:33:17"
+   "note": "已存在，未重新下載"
   },
   {
    "key": "weak_mask",
    "drive_id": "1dLl7_ChsJNrZSQIbNGj21sm45hmH0ZxC",
    "member": "weak_wrinkle_masks/00000/00001.png",
    "file": "L:\\LumenData\\models\\wrinkle\\verify\\weak_00001.png",
-   "zip_bytes": 7455490740,
-   "range_bytes_fetched": 5606716,
-   "crc32": "ff36fe19",
    "bytes": 148477,
    "sha256": "b70f8eef1f92d84d3332059f23bd201894237364f68d0fabcdadede8ca45318a",
-   "downloaded_at": "2026-11-04T18:33:26"
+   "note": "已存在，未重新下載"
+  },
+  {
+   "key": "outcheck_ffhq_00002",
+   "drive_id": "1xBaWXmZoiSM91uhjenyU6_jmVdIqjV_d",
+   "member": null,
+   "file": "L:\\LumenData\\models\\wrinkle\\verify\\ffhq_00002.png",
+   "bytes": 983526,
+   "sha256": "6d33fc123f60fe6cb9852eeb743d6e3b643f24cd794bbb3205210a6a941a4bee",
+   "downloaded_at": "2026-11-04T19:50:14"
+  },
+  {
+   "key": "outcheck_weak_00002",
+   "drive_id": "1dLl7_ChsJNrZSQIbNGj21sm45hmH0ZxC",
+   "member": "weak_wrinkle_masks/00000/00002.png",
+   "file": "L:\\LumenData\\models\\wrinkle\\verify\\weak_00002.png",
+   "zip_bytes": 7455490740,
+   "range_bytes_fetched": 5598495,
+   "crc32": "8ed68556",
+   "bytes": 140475,
+   "sha256": "9a6b71e6cd55daceee9707a449504aa46e4629dd5295371bb5d31f6863c35f81",
+   "downloaded_at": "2026-11-04T19:50:23"
+  },
+  {
+   "key": "outcheck_ffhq_00003",
+   "drive_id": "1wwIGDbieFOKjTtWAVfbYv1BnvmtKWlLD",
+   "member": null,
+   "file": "L:\\LumenData\\models\\wrinkle\\verify\\ffhq_00003.png",
+   "bytes": 1456759,
+   "sha256": "cbede299ec1bb921d9ea60b6b6b5dcb3f8bb6025f7dc163c7af744089e011f71",
+   "downloaded_at": "2026-11-04T19:50:24"
+  },
+  {
+   "key": "outcheck_weak_00003",
+   "drive_id": "1dLl7_ChsJNrZSQIbNGj21sm45hmH0ZxC",
+   "member": "weak_wrinkle_masks/00000/00003.png",
+   "file": "L:\\LumenData\\models\\wrinkle\\verify\\weak_00003.png",
+   "zip_bytes": 7455490740,
+   "range_bytes_fetched": 5587596,
+   "crc32": "a58ccba5",
+   "bytes": 129587,
+   "sha256": "724b0b0f5667b1ce7ba747df547d048400fb1874de091a3807d16776635f9bb2",
+   "downloaded_at": "2026-11-04T19:50:32"
+  },
+  {
+   "key": "outcheck_ffhq_00004",
+   "drive_id": "1wjb7xWJ93E5fUaE6gvWZYtnDpIO3lxNV",
+   "member": null,
+   "file": "L:\\LumenData\\models\\wrinkle\\verify\\ffhq_00004.png",
+   "bytes": 1449873,
+   "sha256": "33d406d2cd3e32dedb86523fb9a6d0b6fc000a158864115ce473e8e4b936d832",
+   "downloaded_at": "2026-11-04T19:50:34"
+  },
+  {
+   "key": "outcheck_weak_00004",
+   "drive_id": "1dLl7_ChsJNrZSQIbNGj21sm45hmH0ZxC",
+   "member": "weak_wrinkle_masks/00000/00004.png",
+   "file": "L:\\LumenData\\models\\wrinkle\\verify\\weak_00004.png",
+   "zip_bytes": 7455490740,
+   "range_bytes_fetched": 5593292,
+   "crc32": "9c967537",
+   "bytes": 135379,
+   "sha256": "529dad6e2c377127ab098e64043b71794b3b69fd8b1d7b1986bd089ec04367d2",
+   "downloaded_at": "2026-11-04T19:50:42"
+  },
+  {
+   "key": "outcheck_ffhq_00005",
+   "drive_id": "1wh4ZlvrRL34_Y3g4VQGkcUVOQ-SZMi2V",
+   "member": null,
+   "file": "L:\\LumenData\\models\\wrinkle\\verify\\ffhq_00005.png",
+   "bytes": 1072972,
+   "sha256": "d70eb9526758ce0ce34a60bd40371c612667f02b10ae49657be8c0de64b9e4bb",
+   "downloaded_at": "2026-11-04T19:50:43"
+  },
+  {
+   "key": "outcheck_weak_00005",
+   "drive_id": "1dLl7_ChsJNrZSQIbNGj21sm45hmH0ZxC",
+   "member": "weak_wrinkle_masks/00000/00005.png",
+   "file": "L:\\LumenData\\models\\wrinkle\\verify\\weak_00005.png",
+   "zip_bytes": 7455490740,
+   "range_bytes_fetched": 5580496,
+   "crc32": "73bb4c13",
+   "bytes": 122750,
+   "sha256": "7e30cc728a5ea5ce5e1734e5061af068c6e387e37624c4d0af2b7607c88bc542",
+   "downloaded_at": "2026-11-04T19:50:51"
   }
  ],
- "finished_at": "2026-11-04T18:33:26"
+ "finished_at": "2026-11-04T19:50:51"
 }

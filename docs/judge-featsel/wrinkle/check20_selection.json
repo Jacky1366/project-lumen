@@ -1,0 +1,226 @@
+{
+ "seed": 20261104,
+ "cells": [
+  [
+   "front",
+   "calm",
+   4
+  ],
+  [
+   "front",
+   "smile",
+   4
+  ],
+  [
+   "three_quarter",
+   "calm",
+   3
+  ],
+  [
+   "three_quarter",
+   "smile",
+   3
+  ],
+  [
+   "down",
+   "calm",
+   3
+  ],
+  [
+   "down",
+   "smile",
+   3
+  ]
+ ],
+ "conflict_shas_excluded": 0,
+ "pool_sizes": {
+  "front×calm": 137,
+  "front×smile": 202,
+  "three_quarter×calm": 116,
+  "three_quarter×smile": 103,
+  "down×calm": 15,
+  "down×smile": 35
+ },
+ "picks": [
+  {
+   "sha256": "6dc10a30614aa4ee3c9a43c43fa53f643ce6c46b56d92a672141f26dc322d72e",
+   "angle": "front",
+   "expression": "calm",
+   "cell_expr": "calm",
+   "old": "0",
+   "lines": "0",
+   "path": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0pilot001\\candidates\\C\\C042.png"
+  },
+  {
+   "sha256": "a17ec133cd784ea7491b8e249a14ed793afc470ba471cece7b621c91fb33ee71",
+   "angle": "front",
+   "expression": "calm",
+   "cell_expr": "calm",
+   "old": "1",
+   "lines": "0",
+   "path": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\rejected\\A\\A014.png"
+  },
+  {
+   "sha256": "b434a5186c777e934e2ed79998c58a6de55ce436c9722282fcd96439f6a4a8ca",
+   "angle": "front",
+   "expression": "calm",
+   "cell_expr": "calm",
+   "old": "1",
+   "lines": "0",
+   "path": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0pilot001\\rejected\\A\\A005.png"
+  },
+  {
+   "sha256": "f0fd758268518bb25defc8917daeee12010e683c4fa878f1edfd2baca9d3d466",
+   "angle": "front",
+   "expression": "calm",
+   "cell_expr": "calm",
+   "old": "0",
+   "lines": "0",
+   "path": "L:\\LumenData\\experiments\\m3b\\20261021_run001\\candidates\\R1\\R1_A011_s0.png"
+  },
+  {
+   "sha256": "bb48384827daa0aba21bce40c2fc34ff8a6cc29ca576068317219d6141e66c00",
+   "angle": "front",
+   "expression": "soft smile",
+   "cell_expr": "smile",
+   "old": "1",
+   "lines": "0",
+   "path": "L:\\LumenData\\experiments\\m5_front\\20261023_run001\\candidates\\RC\\RC_D113_s0.png"
+  },
+  {
+   "sha256": "0651d4a76929e8f012075e1def97cce3b1bb1eb06f3d1f4bb49f5ce636b2a794",
+   "angle": "front",
+   "expression": "laughing",
+   "cell_expr": "smile",
+   "old": "0",
+   "lines": "0",
+   "path": "L:\\LumenData\\experiments\\v01_front\\20261025_run001\\candidates\\RAJ\\RAJ_C088_s0.png"
+  },
+  {
+   "sha256": "44e126be4db4b2d495e58d50a72cfa264630a6b2296e188ad3b47145bf4b9b36",
+   "angle": "front",
+   "expression": "laughing",
+   "cell_expr": "smile",
+   "old": "0",
+   "lines": "0",
+   "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\pilot_eval\\E07_s2_ck1000.png"
+  },
+  {
+   "sha256": "7892913c227a5d321e2860906fcc9468de255eaabc4ae612dd1171bd33f008a4",
+   "angle": "front",
+   "expression": "soft smile",
+   "cell_expr": "smile",
+   "old": "0",
+   "lines": "0",
+   "path": "L:\\LumenData\\experiments\\v01_front\\20261025_run001\\candidates\\CUR\\CUR_A010_s1.png"
+  },
+  {
+   "sha256": "0ee318b83a0447ebba6ada1d7a6cc96212adc3981da4a10efc80bb827a3333e0",
+   "angle": "three_quarter",
+   "expression": "calm",
+   "cell_expr": "calm",
+   "old": "0",
+   "lines": "0",
+   "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\candidates\\A\\A003.png"
+  },
+  {
+   "sha256": "a2ff90c7211bdfe7632b879c17a7c3071384e3f40f66a1bb33292c89f87792cf",
+   "angle": "three_quarter",
+   "expression": "calm",
+   "cell_expr": "calm",
+   "old": "0",
+   "lines": "0",
+   "path": "L:\\LumenData\\experiments\\m3b\\20261021_run001\\candidates\\R1\\R1_A023_s0.png"
+  },
+  {
+   "sha256": "f047614cc6733e9b9f77791056819e913d7b6d15a9e28b6a5a15976078104322",
+   "angle": "three_quarter",
+   "expression": "calm",
+   "cell_expr": "calm",
+   "old": "1",
+   "lines": "1",
+   "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\pilot_eval\\N08_s2_ck1750.png"
+  },
+  {
+   "sha256": "aa2978f6c92f8c8b3e44447cc868648ff49b6218952d16a56fcd77bfb8f46d42",
+   "angle": "three_quarter",
+   "expression": "soft smile",
+   "cell_expr": "smile",
+   "old": "0",
+   "lines": "0",
+   "path": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\eval\\v0eval\\E03_s2_ck2000.png"
+  },
+  {
+   "sha256": "b9e491662167999dd4616ecba193a91569aff52b8f6896efbf8df54960564fe4",
+   "angle": "three_quarter",
+   "expression": "laughing",
+   "cell_expr": "smile",
+   "old": "0",
+   "lines": "1",
+   "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\rejected\\C\\C126.png"
+  },
+  {
+   "sha256": "be8f7483a8e8660ae1a8792630d41d809a58f839bb905c96355aa740a763d615",
+   "angle": "three_quarter",
+   "expression": "laughing",
+   "cell_expr": "smile",
+   "old": "0",
+   "lines": "0",
+   "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\pilot_eval\\N05_s1_ck2000.png"
+  },
+  {
+   "sha256": "b2d2d79604e8519d42b4aa2526190683118809c74a002cf4654cdd7fd1d7d1f4",
+   "angle": "down",
+   "expression": "calm",
+   "cell_expr": "calm",
+   "old": "0",
+   "lines": "0",
+   "path": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\rejected\\B\\B078.png"
+  },
+  {
+   "sha256": "43e6e19bae3b2690ca7b33f4ec30ed260f5d73e0b3f90138e5c79fa1efc9ae9d",
+   "angle": "down",
+   "expression": "calm",
+   "cell_expr": "calm",
+   "old": "1",
+   "lines": "0",
+   "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s15\\E05calm_s2_ck1750.png"
+  },
+  {
+   "sha256": "8a1ff620e8e70b1ac22172ad55458eae8746739970645662340bb190946220f3",
+   "angle": "down",
+   "expression": "calm",
+   "cell_expr": "calm",
+   "old": "0",
+   "lines": "0",
+   "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\rejected\\B\\B074.png"
+  },
+  {
+   "sha256": "bd66e24949631c2990a8baae6aa15cb0b3f321d5212b6ff982b41d8d5d2a8372",
+   "angle": "down",
+   "expression": "soft smile",
+   "cell_expr": "smile",
+   "old": "0",
+   "lines": "0",
+   "path": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\eval\\v0eval\\E05_s1_ck2000.png"
+  },
+  {
+   "sha256": "08dd523fd1cc73353dc85f14a4a04d8fcd50036b9bd8b47aa093d1f7590b6db5",
+   "angle": "down",
+   "expression": "laughing",
+   "cell_expr": "smile",
+   "old": "0",
+   "lines": "0",
+   "path": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\candidates\\B\\B071.png"
+  },
+  {
+   "sha256": "d8aed5b37db6d1caae93f498abd3db8c583cd84732bddad80b757f77b1f6614b",
+   "angle": "down",
+   "expression": "soft smile",
+   "cell_expr": "smile",
+   "old": "1",
+   "lines": "0",
+   "path": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\eval\\v0eval\\E05_s2_base.png"
+  }
+ ]
+}

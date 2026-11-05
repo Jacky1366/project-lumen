@@ -90,7 +90,7 @@ wrinkle:
   # IoU = 皺紋類別（argmax = 1）在整張 1024² 的交集／聯集；聯集為 0 時記 1.0（另記錄）。
   # 通過 = 5 張 IoU 平均 ≥ 0.85 且每張 ≥ 0.75 → 冒煙測試 → 2e 20 張人工檢查頁；不通過 → 停止，皺紋方向結束，不再調整公式或門檻。
   outcheck:
-    texture_variant: [mean, 0_255, clip_round]
+    texture_variant: [mean, "0_255", clip_round]   # 加引號：YAML 1.1 會把 0_255 讀成八進位 173（2026-11-04 outcheck、第 1 次 smoke 記錄為 173；texture() 只在 "0_1" 時除 255，計算等同 0～255）
     pass: {min_mean_iou: 0.85, min_each_iou: 0.75}
     samples:                                     # file 在 root 之下；ffhq = images1024x1024 單檔，weak = weak-wrinkle-masks.zip 成員
       "00001": {ffhq: ffhq_image, weak: weak_mask}   # 沿用 files 的兩個檔
