@@ -12,9 +12,9 @@
 #   -Experiment v01_basestr -Model <name>：exam-predict 改用該實驗（第二次考試）；模型名稱由 -Model 指定（預設 experiment 的 judge_exam.model）
 #   -Mode dreamsim-fetch／dreamsim-smoke／dreamsim -Stage stage3_v3：judge_dreamsim.py（dreamsim 環境；權重與快取在 L:\LumenData\models\dreamsim\）
 #   -Mode wrinkle-fetch／wrinkle-texcheck／wrinkle-outcheck／wrinkle-smoke [-Image <sha256>]／wrinkle-infer -Image <sha 清單檔> -Stage stage3_v3：judge_wrinkle.py（wrinkle 環境）
-#   -Mode wrinkle-lmk -Image <sha 清單檔>：judge_wrinkle_lmk.py landmarks（qc 環境，InsightFace CPU）
+#   -Mode wrinkle-lmk -Image <sha 清單檔>：judge_wrinkle_lmk.py landmarks（qc 環境，InsightFace CPU）；-Mode wrinkle-feat：judge_wrinkle_lmk.py features（qc 環境，CPU）→ wrinkle.csv
 #   -Mode featsel -Stage stage3_v3 -RunName <名稱> -Sets dumb,hand[,hand+<候選>]：judge_featsel.py（train 環境，只用 CPU；configs\judgeeatsel.yaml）
-param([Parameter(Mandatory = $true)][ValidateSet('table', 'features', 'vlm-smoke', 'vlm', 'train', 'exam-predict', 'featsel', 'dreamsim-fetch', 'dreamsim-smoke', 'dreamsim', 'wrinkle-fetch', 'wrinkle-texcheck', 'wrinkle-outcheck', 'wrinkle-smoke', 'wrinkle-infer', 'wrinkle-lmk')][string]$Mode, [string]$Image,
+param([Parameter(Mandatory = $true)][ValidateSet('table', 'features', 'vlm-smoke', 'vlm', 'train', 'exam-predict', 'featsel', 'dreamsim-fetch', 'dreamsim-smoke', 'dreamsim', 'wrinkle-fetch', 'wrinkle-texcheck', 'wrinkle-outcheck', 'wrinkle-smoke', 'wrinkle-infer', 'wrinkle-lmk', 'wrinkle-feat')][string]$Mode, [string]$Image,
       [ValidateSet('stage3', 'stage3_v2', 'stage3_v3')][string]$Stage = 'stage3', [string]$Experiment = 'v01_age2x2', [string]$Model,
       [string]$RunName, [string]$Sets,   # RunName：不可用 $Name（load_env.ps1 的迴圈會覆蓋 $name）
       [string]$LogBase, [switch]$Inner)
@@ -61,7 +61,7 @@ function Log($msg) { Write-Output "[$(Get-Date -Format s)] $msg" }
 $env:LUMEN_JUDGE_STAGE = $Stage
 $rc = 0; $errText = $null; $info = [ordered]@{ mode = $Mode; stage = $Stage; experiment = $Experiment }
 try {
-    $key = $(if ($Mode -eq 'features') { 'features' } elseif ($Mode -in 'train', 'table', 'featsel') { 'train' } elseif ($Mode -eq 'exam-predict') { 'predict' } elseif ($Mode -like 'dreamsim*') { 'dreamsim' } elseif ($Mode -eq 'wrinkle-lmk') { 'predict' } elseif ($Mode -like 'wrinkle*') { 'wrinkle' } else { 'vlm' })
+    $key = $(if ($Mode -eq 'features') { 'features' } elseif ($Mode -in 'train', 'table', 'featsel') { 'train' } elseif ($Mode -eq 'exam-predict') { 'predict' } elseif ($Mode -like 'dreamsim*') { 'dreamsim' } elseif ($Mode -in 'wrinkle-lmk', 'wrinkle-feat') { 'predict' } elseif ($Mode -like 'wrinkle*') { 'wrinkle' } else { 'vlm' })
     $pf = & $qc -X utf8 -c "import yaml; f = yaml.safe_load(open(r'configs\judge\judge.yaml', encoding='utf-8'))['preflight']['$key']; print(f['min_free_vram_mib'], f['min_free_ram_mib'])"
     if ($LASTEXITCODE) { throw '讀不到 judge.yaml 的 preflight' }
     $minV, $minR = [int]($pf -split ' ')[0], [int]($pf -split ' ')[1]
@@ -93,6 +93,8 @@ try {
         & $ds -X utf8 scripts\lumen\judge_dreamsim.py $sub
     } elseif ($Mode -eq 'wrinkle-lmk') {
         & $qc -X utf8 scripts\lumen\judge_wrinkle_lmk.py landmarks --shas $Image
+    } elseif ($Mode -eq 'wrinkle-feat') {
+        & $qc -X utf8 scripts\lumen\judge_wrinkle_lmk.py features
     } elseif ($Mode -like 'wrinkle*') {
         $sub = $Mode.Substring(8)
         $wa = @($sub)
