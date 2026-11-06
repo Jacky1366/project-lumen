@@ -1,0 +1,55 @@
+{
+  "checked_at": "2026-11-05T17:05:27-07:00",
+  "problems": [],
+  "images": {
+    "D_A038_s0": {
+      "seconds": 80.5,
+      "vram_peak_mib": 11456,
+      "ram_peak_mib": 23073,
+      "face": true,
+      "reasons": []
+    },
+    "B_A038_s0": {
+      "seconds": 275.0,
+      "vram_peak_mib": 11487,
+      "ram_peak_mib": 28642,
+      "face": true,
+      "reasons": []
+    },
+    "B_B078_s0": {
+      "seconds": 204.9,
+      "vram_peak_mib": 11575,
+      "ram_peak_mib": 29116,
+      "face": true,
+      "reasons": []
+    }
+  },
+  "generate_summary": [
+    {
+      "scale": "smoke",
+      "model": "flux3",
+      "images": 1,
+      "seconds": 84.0,
+      "vram_baseline_mib": 1347,
+      "vram_peak_mib": 11456,
+      "vram_after_free_mib": 1357,
+      "ram_baseline_mib": 12177,
+      "ram_peak_mib": 23094,
+      "ram_after_free_mib": 12567,
+      "finished_at": "2026-11-05T16:54:38"
+    },
+    {
+      "scale": "smoke",
+      "model": "flux3base",
+      "images": 2,
+      "seconds": 483.4,
+      "vram_baseline_mib": 1357,
+      "vram_peak_mib": 11567,
+      "vram_after_free_mib": 1058,
+      "ram_baseline_mib": 12570,
+      "ram_peak_mib": 28961,
+      "ram_after_free_mib": 12707,
+      "finished_at": "2026-11-05T17:02:45"
+    }
+  ]
+}

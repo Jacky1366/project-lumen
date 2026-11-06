@@ -1,0 +1,42 @@
+{
+  "scale": "full",
+  "jobs": 48,
+  "problems": [],
+  "model_check": {
+    "D": {
+      "unet": true,
+      "text_encoder": true,
+      "vae": true,
+      "clip_type": true,
+      "steps": true,
+      "cfg": true,
+      "sampler": true,
+      "scheduler": true,
+      "negative": true
+    },
+    "B": {
+      "text_encoder": true,
+      "vae": true,
+      "clip_type": true,
+      "unet": true,
+      "steps": true,
+      "cfg": true,
+      "sampler": true,
+      "scheduler": true,
+      "negative": true,
+      "unet_check": true
+    },
+    "size": true
+  },
+  "unet_check": {
+    "file": "L:\\LumenData\\models\\aitk\\diffusion_models\\model.safetensors",
+    "sha256": "5c921759dc03663dbb67df11d8e3d317d2d5b893b31b969c95dc77ebf861b19c",
+    "expected": "5c921759dc03663dbb67df11d8e3d317d2d5b893b31b969c95dc77ebf861b19c",
+    "sha_ok": true,
+    "flow_map_keys": false,
+    "non_distilled": true,
+    "ok": true,
+    "checked_at": "2026-11-05T17:05:36-07:00"
+  },
+  "checked_at": "2026-11-05T17:05:36-07:00"
+}

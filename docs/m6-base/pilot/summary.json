@@ -1,0 +1,3486 @@
+{
+  "summarized_at": "2026-11-05T18:33:16-07:00",
+  "wrinkle_file": "L:\\LumenData\\experiments\\m6_base\\20261105_run001\\eval\\wrinkle_data\\wrinkle.csv",
+  "by_condition": {
+    "D": {
+      "n": 24,
+      "faces": 24,
+      "gate_pass": 11,
+      "gate_yield": 0.4583,
+      "reasons": {
+        "copy_quota": 5,
+        "angle_mismatch": 8,
+        "low_similarity": 1,
+        "ref2_lean": 1
+      },
+      "sim_ref1_mean": 0.73,
+      "sim_ref2_mean": 0.4056,
+      "anchor_mean": 0.661,
+      "ref2_lean_d_mean": -0.3245,
+      "ref2_lean_rate": 0.0417,
+      "angle_ok_rate": 0.6667,
+      "direction_ok_rate": 1.0,
+      "est_age": {
+        "mean": 29.4,
+        "min": 25,
+        "max": 36
+      },
+      "wrinkle_mouthcorner_frac_mean": 0.051,
+      "wrinkle_mouthcorner_n": 24,
+      "seconds_per_image": {
+        "mean": 22.7,
+        "median": 16.4,
+        "min": 14.8,
+        "max": 80.5
+      },
+      "by_angle": {
+        "three-quarter left": {
+          "n": 6,
+          "faces": 6,
+          "gate_pass": 3,
+          "gate_yield": 0.5,
+          "reasons": {
+            "copy_quota": 2,
+            "angle_mismatch": 1
+          },
+          "sim_ref1_mean": 0.7873,
+          "sim_ref2_mean": 0.4878,
+          "anchor_mean": 0.7422,
+          "ref2_lean_d_mean": -0.2995,
+          "ref2_lean_rate": 0.0,
+          "angle_ok_rate": 0.8333,
+          "direction_ok_rate": 1.0,
+          "est_age": {
+            "mean": 30.8,
+            "min": 28,
+            "max": 33
+          },
+          "wrinkle_mouthcorner_frac_mean": 0.0672,
+          "wrinkle_mouthcorner_n": 6,
+          "seconds_per_image": {
+            "mean": 30.2,
+            "median": 23.1,
+            "min": 15.8,
+            "max": 77.7
+          }
+        },
+        "three-quarter right": {
+          "n": 6,
+          "faces": 6,
+          "gate_pass": 3,
+          "gate_yield": 0.5,
+          "reasons": {
+            "copy_quota": 3
+          },
+          "sim_ref1_mean": 0.8252,
+          "sim_ref2_mean": 0.3539,
+          "anchor_mean": 0.6863,
+          "ref2_lean_d_mean": -0.4713,
+          "ref2_lean_rate": 0.0,
+          "angle_ok_rate": 1.0,
+          "direction_ok_rate": 1.0,
+          "est_age": {
+            "mean": 28.8,
+            "min": 27,
+            "max": 30
+          },
+          "wrinkle_mouthcorner_frac_mean": 0.059,
+          "wrinkle_mouthcorner_n": 6,
+          "seconds_per_image": {
+            "mean": 27.8,
+            "median": 16.1,
+            "min": 15.3,
+            "max": 80.5
+          }
+        },
+        "looking down": {
+          "n": 6,
+          "faces": 6,
+          "gate_pass": 5,
+          "gate_yield": 0.8333,
+          "reasons": {
+            "angle_mismatch": 1
+          },
+          "sim_ref1_mean": 0.7381,
+          "sim_ref2_mean": 0.4422,
+          "anchor_mean": 0.6869,
+          "ref2_lean_d_mean": -0.2959,
+          "ref2_lean_rate": 0.0,
+          "angle_ok_rate": 0.8333,
+          "direction_ok_rate": null,
+          "est_age": {
+            "mean": 27.7,
+            "min": 26,
+            "max": 30
+          },
+          "wrinkle_mouthcorner_frac_mean": 0.041,
+          "wrinkle_mouthcorner_n": 6,
+          "seconds_per_image": {
+            "mean": 16.9,
+            "median": 16.8,
+            "min": 15.3,
+            "max": 18.5
+          }
+        },
+        "profile": {
+          "n": 6,
+          "faces": 6,
+          "gate_pass": 0,
+          "gate_yield": 0.0,
+          "reasons": {
+            "angle_mismatch": 6,
+            "low_similarity": 1,
+            "ref2_lean": 1
+          },
+          "sim_ref1_mean": 0.5696,
+          "sim_ref2_mean": 0.3385,
+          "anchor_mean": 0.5285,
+          "ref2_lean_d_mean": -0.2311,
+          "ref2_lean_rate": 0.1667,
+          "angle_ok_rate": 0.0,
+          "direction_ok_rate": 1.0,
+          "est_age": {
+            "mean": 30.3,
+            "min": 25,
+            "max": 36
+          },
+          "wrinkle_mouthcorner_frac_mean": 0.0366,
+          "wrinkle_mouthcorner_n": 6,
+          "seconds_per_image": {
+            "mean": 16.1,
+            "median": 15.3,
+            "min": 14.8,
+            "max": 18.5
+          }
+        }
+      }
+    },
+    "B": {
+      "n": 24,
+      "faces": 24,
+      "gate_pass": 11,
+      "gate_yield": 0.4583,
+      "reasons": {
+        "low_similarity": 9,
+        "angle_mismatch": 5,
+        "age_below_min": 3,
+        "blur": 1,
+        "ref2_lean": 2
+      },
+      "sim_ref1_mean": 0.6494,
+      "sim_ref2_mean": 0.4059,
+      "anchor_mean": 0.6143,
+      "ref2_lean_d_mean": -0.2435,
+      "ref2_lean_rate": 0.0833,
+      "angle_ok_rate": 0.7917,
+      "direction_ok_rate": 1.0,
+      "est_age": {
+        "mean": 25.8,
+        "min": 22,
+        "max": 30
+      },
+      "wrinkle_mouthcorner_frac_mean": 0.0221,
+      "wrinkle_mouthcorner_n": 24,
+      "seconds_per_image": {
+        "mean": 205.4,
+        "median": 201.4,
+        "min": 188.3,
+        "max": 275.0
+      },
+      "by_angle": {
+        "three-quarter left": {
+          "n": 6,
+          "faces": 6,
+          "gate_pass": 4,
+          "gate_yield": 0.6667,
+          "reasons": {
+            "low_similarity": 2,
+            "ref2_lean": 2
+          },
+          "sim_ref1_mean": 0.6655,
+          "sim_ref2_mean": 0.4907,
+          "anchor_mean": 0.673,
+          "ref2_lean_d_mean": -0.1749,
+          "ref2_lean_rate": 0.3333,
+          "angle_ok_rate": 1.0,
+          "direction_ok_rate": 1.0,
+          "est_age": {
+            "mean": 26.7,
+            "min": 25,
+            "max": 30
+          },
+          "wrinkle_mouthcorner_frac_mean": 0.0173,
+          "wrinkle_mouthcorner_n": 6,
+          "seconds_per_image": {
+            "mean": 209.3,
+            "median": 200.8,
+            "min": 188.3,
+            "max": 268.8
+          }
+        },
+        "three-quarter right": {
+          "n": 6,
+          "faces": 6,
+          "gate_pass": 3,
+          "gate_yield": 0.5,
+          "reasons": {
+            "low_similarity": 3
+          },
+          "sim_ref1_mean": 0.7325,
+          "sim_ref2_mean": 0.3745,
+          "anchor_mean": 0.6443,
+          "ref2_lean_d_mean": -0.358,
+          "ref2_lean_rate": 0.0,
+          "angle_ok_rate": 1.0,
+          "direction_ok_rate": 1.0,
+          "est_age": {
+            "mean": 25.8,
+            "min": 24,
+            "max": 28
+          },
+          "wrinkle_mouthcorner_frac_mean": 0.0337,
+          "wrinkle_mouthcorner_n": 6,
+          "seconds_per_image": {
+            "mean": 212.2,
+            "median": 201.2,
+            "min": 192.1,
+            "max": 275.0
+          }
+        },
+        "looking down": {
+          "n": 6,
+          "faces": 6,
+          "gate_pass": 2,
+          "gate_yield": 0.3333,
+          "reasons": {
+            "angle_mismatch": 1,
+            "low_similarity": 4,
+            "age_below_min": 3,
+            "blur": 1
+          },
+          "sim_ref1_mean": 0.633,
+          "sim_ref2_mean": 0.4054,
+          "anchor_mean": 0.6044,
+          "ref2_lean_d_mean": -0.2276,
+          "ref2_lean_rate": 0.0,
+          "angle_ok_rate": 0.8333,
+          "direction_ok_rate": null,
+          "est_age": {
+            "mean": 24.2,
+            "min": 22,
+            "max": 30
+          },
+          "wrinkle_mouthcorner_frac_mean": 0.0093,
+          "wrinkle_mouthcorner_n": 6,
+          "seconds_per_image": {
+            "mean": 197.3,
+            "median": 197.1,
+            "min": 192.0,
+            "max": 204.4
+          }
+        },
+        "profile": {
+          "n": 6,
+          "faces": 6,
+          "gate_pass": 2,
+          "gate_yield": 0.3333,
+          "reasons": {
+            "angle_mismatch": 4
+          },
+          "sim_ref1_mean": 0.5667,
+          "sim_ref2_mean": 0.3532,
+          "anchor_mean": 0.5354,
+          "ref2_lean_d_mean": -0.2135,
+          "ref2_lean_rate": 0.0,
+          "angle_ok_rate": 0.3333,
+          "direction_ok_rate": 1.0,
+          "est_age": {
+            "mean": 26.5,
+            "min": 24,
+            "max": 29
+          },
+          "wrinkle_mouthcorner_frac_mean": 0.0279,
+          "wrinkle_mouthcorner_n": 6,
+          "seconds_per_image": {
+            "mean": 202.9,
+            "median": 204.4,
+            "min": 194.7,
+            "max": 204.9
+          }
+        }
+      }
+    }
+  },
+  "copy_quota": {
+    "D": {
+      "angles": [
+        "three-quarter right"
+      ],
+      "max_ratio": 0.1,
+      "dataset_target": 24,
+      "slots": 2,
+      "used_before": 0,
+      "granted": [
+        "D_A040_s0",
+        "D_A048_s0"
+      ],
+      "denied": [
+        "D_A038_s0",
+        "D_A046_s0",
+        "D_A042_s0"
+      ],
+      "used_after": 2
+    },
+    "B": {
+      "angles": [
+        "three-quarter right"
+      ],
+      "max_ratio": 0.1,
+      "dataset_target": 24,
+      "slots": 2,
+      "used_before": 0,
+      "granted": [
+        "B_A046_s0",
+        "B_A042_s0"
+      ],
+      "denied": [],
+      "used_after": 2
+    }
+  },
+  "generate_summary": [
+    {
+      "scale": "smoke",
+      "model": "flux3",
+      "images": 1,
+      "seconds": 84.0,
+      "vram_baseline_mib": 1347,
+      "vram_peak_mib": 11456,
+      "vram_after_free_mib": 1357,
+      "ram_baseline_mib": 12177,
+      "ram_peak_mib": 23094,
+      "ram_after_free_mib": 12567,
+      "finished_at": "2026-11-05T16:54:38"
+    },
+    {
+      "scale": "smoke",
+      "model": "flux3base",
+      "images": 2,
+      "seconds": 483.4,
+      "vram_baseline_mib": 1357,
+      "vram_peak_mib": 11567,
+      "vram_after_free_mib": 1058,
+      "ram_baseline_mib": 12570,
+      "ram_peak_mib": 28961,
+      "ram_after_free_mib": 12707,
+      "finished_at": "2026-11-05T17:02:45"
+    },
+    {
+      "scale": "full",
+      "model": "flux3",
+      "images": 23,
+      "seconds": 468.7,
+      "vram_baseline_mib": 1052,
+      "vram_peak_mib": 11879,
+      "vram_after_free_mib": 715,
+      "ram_baseline_mib": 11759,
+      "ram_peak_mib": 24186,
+      "ram_after_free_mib": 13443,
+      "finished_at": "2026-11-05T17:13:36"
+    },
+    {
+      "scale": "full",
+      "model": "flux3base",
+      "images": 22,
+      "seconds": 4454.8,
+      "vram_baseline_mib": 715,
+      "vram_peak_mib": 11857,
+      "vram_after_free_mib": 747,
+      "ram_baseline_mib": 13409,
+      "ram_peak_mib": 29276,
+      "ram_after_free_mib": 11485,
+      "finished_at": "2026-11-05T18:27:54"
+    }
+  ],
+  "baselines": {
+    "v01_full": {
+      "stage3_by_angle": {
+        "front/-": {
+          "candidates": 10,
+          "selected": 0,
+          "pending": 2,
+          "rejected": 8,
+          "reasons": {
+            "angle_mismatch": 4,
+            "ref2_lean": 5
+          },
+          "pass_rate": 0.2
+        },
+        "looking down/-": {
+          "candidates": 26,
+          "selected": 15,
+          "pending": 1,
+          "rejected": 10,
+          "reasons": {
+            "low_similarity": 7,
+            "angle_mismatch": 3,
+            "ref2_lean": 1
+          },
+          "pass_rate": 0.615
+        },
+        "profile/frame-left": {
+          "candidates": 73,
+          "selected": 12,
+          "pending": 0,
+          "rejected": 61,
+          "reasons": {
+            "angle_mismatch": 52,
+            "low_similarity": 13,
+            "ref2_lean": 5,
+            "scene_mismatch": 2,
+            "age_below_min": 2
+          },
+          "pass_rate": 0.164
+        },
+        "three-quarter left/frame-left": {
+          "candidates": 56,
+          "selected": 25,
+          "pending": 0,
+          "rejected": 31,
+          "reasons": {
+            "copy_quota": 27,
+            "angle_mismatch": 1,
+            "ref2_lean": 2,
+            "low_similarity": 3
+          },
+          "pass_rate": 0.446
+        },
+        "three-quarter right/frame-right": {
+          "candidates": 28,
+          "selected": 9,
+          "pending": 0,
+          "rejected": 19,
+          "reasons": {
+            "copy_quota": 15,
+            "low_similarity": 2,
+            "duplicate": 2
+          },
+          "pass_rate": 0.321
+        }
+      },
+      "source": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval",
+      "blind_by_status": {
+        "selected": {
+          "n": 61,
+          "yes": 26,
+          "unsure": 12,
+          "no": 23,
+          "unlabeled": 0,
+          "yes_rate": 0.4262,
+          "no_rate": 0.377,
+          "unsure_rate": 0.1967,
+          "old": 4,
+          "old_rate": 0.0656,
+          "lines": 3,
+          "lines_rate": 0.0492,
+          "same": 0,
+          "same_rate": 0.0,
+          "too_young": 0,
+          "too_young_rate": 0.0,
+          "age_mean": 29.2
+        },
+        "pending": {
+          "n": 0,
+          "yes": 0,
+          "unsure": 0,
+          "no": 0,
+          "unlabeled": 0,
+          "yes_rate": null,
+          "no_rate": null,
+          "unsure_rate": null,
+          "old": 0,
+          "old_rate": null,
+          "lines": 0,
+          "lines_rate": null,
+          "same": 0,
+          "same_rate": null,
+          "too_young": 0,
+          "too_young_rate": null,
+          "age_mean": null
+        },
+        "rejected": {
+          "n": 0,
+          "yes": 0,
+          "unsure": 0,
+          "no": 0,
+          "unlabeled": 0,
+          "yes_rate": null,
+          "no_rate": null,
+          "unsure_rate": null,
+          "old": 0,
+          "old_rate": null,
+          "lines": 0,
+          "lines_rate": null,
+          "same": 0,
+          "same_rate": null,
+          "too_young": 0,
+          "too_young_rate": null,
+          "age_mean": null
+        }
+      },
+      "blind_all": {
+        "n": 61,
+        "yes": 26,
+        "unsure": 12,
+        "no": 23,
+        "unlabeled": 0,
+        "yes_rate": 0.4262,
+        "no_rate": 0.377,
+        "unsure_rate": 0.1967,
+        "old": 4,
+        "old_rate": 0.0656,
+        "lines": 3,
+        "lines_rate": 0.0492,
+        "same": 0,
+        "same_rate": 0.0,
+        "too_young": 0,
+        "too_young_rate": 0.0,
+        "age_mean": 29.2
+      }
+    },
+    "d2_base": {
+      "source": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\eval",
+      "v0diag_d2": {
+        "scored_at": "2026-10-23T02:11:00-07:00",
+        "set": "v0_diag_d2",
+        "run": "20261021_v0full001",
+        "conditions": [
+          {
+            "cond": "base",
+            "step": null,
+            "n": 20,
+            "faces": 20,
+            "gate_pass_rate": 0.0,
+            "angle_dir_ok_rate": 0.8,
+            "identity_pass_rate": 0.0,
+            "memorized_rate": 0.0,
+            "ref2_lean_rate": 0.85,
+            "scene_ok_rate": 0.95,
+            "outfit_ok_rate": 0.9,
+            "pose_copy": 0,
+            "composition_copy": 0,
+            "sim_mean": 0.0885,
+            "anchor_mean": 0.0813,
+            "ref2_lean_d_mean": -0.0374,
+            "age": {
+              "mean": 31.7,
+              "min": 23,
+              "max": 45,
+              "overage_flag": true
+            },
+            "by_group": {
+              "front": {
+                "n": 8,
+                "faces": 8,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.75,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 1.0,
+                "scene_ok_rate": 0.875,
+                "outfit_ok_rate": 0.75,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.0688,
+                "anchor_mean": 0.0698,
+                "ref2_lean_d_mean": -0.0177,
+                "age": {
+                  "mean": 34.9,
+                  "min": 24,
+                  "max": 45,
+                  "overage_flag": true
+                }
+              },
+              "three-quarter right": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.5,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 1.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.0836,
+                "anchor_mean": 0.0599,
+                "ref2_lean_d_mean": -0.0643,
+                "age": {
+                  "mean": 28.5,
+                  "min": 28,
+                  "max": 29,
+                  "overage_flag": false
+                }
+              },
+              "profile-left": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.5,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.1114,
+                "anchor_mean": 0.0649,
+                "ref2_lean_d_mean": -0.1114,
+                "age": {
+                  "mean": 30.5,
+                  "min": 30,
+                  "max": 31,
+                  "overage_flag": true
+                }
+              },
+              "looking down": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.5,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 1.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.1572,
+                "anchor_mean": 0.1652,
+                "ref2_lean_d_mean": -0.0305,
+                "age": {
+                  "mean": 24,
+                  "min": 23,
+                  "max": 25,
+                  "overage_flag": false
+                }
+              },
+              "three-quarter left": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 1.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.0721,
+                "anchor_mean": 0.0771,
+                "ref2_lean_d_mean": -0.0118,
+                "age": {
+                  "mean": 34.5,
+                  "min": 29,
+                  "max": 40,
+                  "overage_flag": true
+                }
+              },
+              "profile-right": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.5,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.0742,
+                "anchor_mean": 0.0505,
+                "ref2_lean_d_mean": -0.0616,
+                "age": {
+                  "mean": 31.5,
+                  "min": 24,
+                  "max": 39,
+                  "overage_flag": true
+                }
+              },
+              "over shoulder": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.5,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.1116,
+                "anchor_mean": 0.1164,
+                "ref2_lean_d_mean": -0.0232,
+                "age": {
+                  "mean": 28.5,
+                  "min": 27,
+                  "max": 30,
+                  "overage_flag": false
+                }
+              }
+            },
+            "seen": {
+              "n": 10,
+              "faces": 10,
+              "gate_pass_rate": 0.0,
+              "angle_dir_ok_rate": 0.7,
+              "identity_pass_rate": 0.0,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.9,
+              "scene_ok_rate": 1.0,
+              "outfit_ok_rate": 0.9,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.1082,
+              "anchor_mean": 0.0947,
+              "ref2_lean_d_mean": -0.0536,
+              "age": {
+                "mean": 29.3,
+                "min": 23,
+                "max": 35,
+                "overage_flag": true
+              }
+            },
+            "unseen": {
+              "n": 10,
+              "faces": 10,
+              "gate_pass_rate": 0.0,
+              "angle_dir_ok_rate": 0.9,
+              "identity_pass_rate": 0.0,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.8,
+              "scene_ok_rate": 0.9,
+              "outfit_ok_rate": 0.9,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.0689,
+              "anchor_mean": 0.068,
+              "ref2_lean_d_mean": -0.0211,
+              "age": {
+                "mean": 34.1,
+                "min": 24,
+                "max": 45,
+                "overage_flag": true
+              }
+            }
+          },
+          {
+            "cond": "ck2000",
+            "step": 2000,
+            "n": 20,
+            "faces": 20,
+            "gate_pass_rate": 0.25,
+            "angle_dir_ok_rate": 0.85,
+            "identity_pass_rate": 0.25,
+            "memorized_rate": 0.0,
+            "ref2_lean_rate": 0.0,
+            "scene_ok_rate": 1.0,
+            "outfit_ok_rate": 1.0,
+            "pose_copy": 0,
+            "composition_copy": 0,
+            "sim_mean": 0.5686,
+            "anchor_mean": 0.5164,
+            "ref2_lean_d_mean": -0.2499,
+            "age": {
+              "mean": 27.4,
+              "min": 23,
+              "max": 33,
+              "overage_flag": false
+            },
+            "by_group": {
+              "front": {
+                "n": 8,
+                "faces": 8,
+                "gate_pass_rate": 0.125,
+                "angle_dir_ok_rate": 0.625,
+                "identity_pass_rate": 0.125,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5613,
+                "anchor_mean": 0.5108,
+                "ref2_lean_d_mean": -0.245,
+                "age": {
+                  "mean": 28.4,
+                  "min": 25,
+                  "max": 33,
+                  "overage_flag": false
+                }
+              },
+              "three-quarter right": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.5,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.5,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.6552,
+                "anchor_mean": 0.6048,
+                "ref2_lean_d_mean": -0.2713,
+                "age": {
+                  "mean": 28.5,
+                  "min": 28,
+                  "max": 29,
+                  "overage_flag": false
+                }
+              },
+              "profile-left": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4694,
+                "anchor_mean": 0.3881,
+                "ref2_lean_d_mean": -0.2718,
+                "age": {
+                  "mean": 25,
+                  "min": 23,
+                  "max": 27,
+                  "overage_flag": false
+                }
+              },
+              "looking down": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.5,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.5,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.6517,
+                "anchor_mean": 0.6067,
+                "ref2_lean_d_mean": -0.2609,
+                "age": {
+                  "mean": 25,
+                  "min": 25,
+                  "max": 25,
+                  "overage_flag": false
+                }
+              },
+              "three-quarter left": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4891,
+                "anchor_mean": 0.4476,
+                "ref2_lean_d_mean": -0.2093,
+                "age": {
+                  "mean": 26.5,
+                  "min": 26,
+                  "max": 27,
+                  "overage_flag": false
+                }
+              },
+              "profile-right": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4666,
+                "anchor_mean": 0.4329,
+                "ref2_lean_d_mean": -0.1894,
+                "age": {
+                  "mean": 26,
+                  "min": 26,
+                  "max": 26,
+                  "overage_flag": false
+                }
+              },
+              "over shoulder": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 1.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 1.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.7087,
+                "anchor_mean": 0.6406,
+                "ref2_lean_d_mean": -0.3167,
+                "age": {
+                  "mean": 29.5,
+                  "min": 29,
+                  "max": 30,
+                  "overage_flag": true
+                }
+              }
+            },
+            "seen": {
+              "n": 10,
+              "faces": 10,
+              "gate_pass_rate": 0.2,
+              "angle_dir_ok_rate": 0.8,
+              "identity_pass_rate": 0.2,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.0,
+              "scene_ok_rate": 1.0,
+              "outfit_ok_rate": 1.0,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.5802,
+              "anchor_mean": 0.5246,
+              "ref2_lean_d_mean": -0.2591,
+              "age": {
+                "mean": 27.4,
+                "min": 23,
+                "max": 33,
+                "overage_flag": false
+              }
+            },
+            "unseen": {
+              "n": 10,
+              "faces": 10,
+              "gate_pass_rate": 0.3,
+              "angle_dir_ok_rate": 0.9,
+              "identity_pass_rate": 0.3,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.0,
+              "scene_ok_rate": 1.0,
+              "outfit_ok_rate": 1.0,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.5569,
+              "anchor_mean": 0.5081,
+              "ref2_lean_d_mean": -0.2408,
+              "age": {
+                "mean": 27.4,
+                "min": 25,
+                "max": 31,
+                "overage_flag": false
+              }
+            }
+          }
+        ],
+        "ranking": {
+          "order": [
+            "ck2000"
+          ],
+          "excluded_memorized": [],
+          "blind_conditions": [
+            "ck2000",
+            "base"
+          ]
+        },
+        "prompts": {
+          "E01": {
+            "text": "a photo of lnaxv, a woman facing the camera, close-up, wearing a cream knit sweater, soft smile, natural makeup, in a cafe, window light",
+            "group": "front",
+            "seen": true
+          },
+          "E02": {
+            "text": "a photo of lnaxv, a woman facing the camera, half-body shot, wearing a denim jacket over a striped tee, calm expression, natural makeup, in a bookstore, warm indoor light",
+            "group": "front",
+            "seen": true
+          },
+          "E03": {
+            "text": "a photo of lnaxv, a woman in three-quarter view facing right, half-body shot, wearing a plaid button-up shirt, soft smile, natural makeup, in a park, overcast light",
+            "group": "three-quarter right",
+            "seen": true
+          },
+          "E04": {
+            "text": "a photo of lnaxv, a woman in side profile facing left, half-body shot, wearing a camel cardigan, calm expression, natural makeup, in a living room at home, window light",
+            "group": "profile-left",
+            "seen": true
+          },
+          "E05": {
+            "text": "a photo of lnaxv, a woman looking down, in three-quarter view facing left, half-body shot, wearing a black blazer with a silk blouse, soft smile, natural makeup, on a city street, golden hour light",
+            "group": "looking down",
+            "seen": true
+          },
+          "E06": {
+            "text": "a photo of lnaxv, a woman facing the camera, close-up, wearing a mustard yellow knit top, calm expression, natural makeup, in an art gallery, window light",
+            "group": "front",
+            "seen": false
+          },
+          "E07": {
+            "text": "a photo of lnaxv, a woman facing the camera, half-body shot, wearing a red floral sundress, laughing, natural makeup, on a beach, golden hour light",
+            "group": "front",
+            "seen": false
+          },
+          "E08": {
+            "text": "a photo of lnaxv, a woman in three-quarter view facing left, close-up, wearing an olive bomber jacket, calm expression, natural makeup, in a train station, overcast light",
+            "group": "three-quarter left",
+            "seen": false
+          },
+          "E09": {
+            "text": "a photo of lnaxv, a woman in side profile facing right, half-body shot, wearing a beige trench coat, thoughtful expression, natural makeup, on a rooftop terrace, golden hour light",
+            "group": "profile-right",
+            "seen": false
+          },
+          "E10": {
+            "text": "a photo of lnaxv, a woman looking back over her shoulder, in three-quarter view facing left, half-body shot, wearing a green satin blouse, soft smile, natural makeup, in a flower market, overcast light",
+            "group": "over shoulder",
+            "seen": false
+          }
+        },
+        "ref1_age": 24,
+        "min_age": 24,
+        "checkpoint_copies": {
+          "ck2000": {
+            "step": 2000,
+            "source": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\lora\\lumen_luna_20261021_v0full001\\lumen_luna_20261021_v0full001.safetensors",
+            "comfy_copy": "L:\\LumenData\\models\\loras\\lumen\\lumen_luna_20261021_v0full001.safetensors",
+            "sha256": "0c8c05a7961e678b15093c0810b0e5454f38c36b52de68540048b94a90bdb777",
+            "copy_sha256": "0c8c05a7961e678b15093c0810b0e5454f38c36b52de68540048b94a90bdb777",
+            "match": true,
+            "lora_name": "lumen\\lumen_luna_20261021_v0full001.safetensors"
+          }
+        },
+        "generate_summary": {
+          "set": "v0_diag_d2",
+          "images": 40,
+          "failed": [],
+          "seconds": 2325.2,
+          "vram_peak_mib": 11750,
+          "ram_peak_mib": 27513,
+          "c_drive_new_images": [],
+          "finished_at": "2026-10-23T02:08:11-07:00"
+        },
+        "lora_load_warnings": [],
+        "problems": [],
+        "decision_rules": {
+          "status": "fixed",
+          "decided": "2026-10-22",
+          "auto_rank": {
+            "exclude_memorized_rate_above": 0.1,
+            "primary": "gate_pass_rate",
+            "tie_if_diff_at_most": 0.1,
+            "sim_tie_below": 0.02
+          },
+          "rule_a": {
+            "exclude_memorized_rate_above": 0.1,
+            "primary": "blind_yes_rate",
+            "tie_if_diff_below": 0.15,
+            "sim_tie_below": 0.02,
+            "min_gain_over_base": 0.25
+          },
+          "rule_b": {
+            "front_blind_yes_min": 0.5,
+            "front_angle_ok_min": 0.75,
+            "trained_angles": [
+              "front",
+              "three-quarter left",
+              "three-quarter right",
+              "profile-left",
+              "looking down"
+            ],
+            "trained_angle_ok_min": 0.7,
+            "memorized_rate_max": 0.1,
+            "record_only_angles": [
+              "profile-right",
+              "over shoulder"
+            ]
+          }
+        }
+      },
+      "pilot_eval": {
+        "scored_at": "2026-10-23T11:18:16-07:00",
+        "set": "pilot",
+        "run": "20261021_v0full001",
+        "pilot": null,
+        "conditions": [
+          {
+            "cond": "base",
+            "step": null,
+            "n": 40,
+            "faces": 40,
+            "gate_pass_rate": 0.0,
+            "angle_dir_ok_rate": 0.8,
+            "identity_pass_rate": 0.0,
+            "memorized_rate": 0.0,
+            "ref2_lean_rate": 0.825,
+            "scene_ok_rate": 0.975,
+            "outfit_ok_rate": 0.95,
+            "pose_copy": 0,
+            "composition_copy": 0,
+            "sim_mean": 0.101,
+            "sim_median": 0.1033,
+            "anchor_mean": 0.0989,
+            "ref2_lean_d_mean": -0.0321,
+            "age": {
+              "mean": 34.8,
+              "min": 25,
+              "max": 49,
+              "overage_flag": true
+            },
+            "by_group": {
+              "front": {
+                "n": 16,
+                "faces": 16,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.75,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.8125,
+                "scene_ok_rate": 0.9375,
+                "outfit_ok_rate": 0.875,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.0967,
+                "sim_median": 0.1008,
+                "anchor_mean": 0.0889,
+                "ref2_lean_d_mean": -0.0407,
+                "age": {
+                  "mean": 39.3,
+                  "min": 32,
+                  "max": 49,
+                  "overage_flag": true
+                }
+              },
+              "three-quarter right": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.8333,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.8333,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.0734,
+                "sim_median": 0.064,
+                "anchor_mean": 0.0667,
+                "ref2_lean_d_mean": -0.0321,
+                "age": {
+                  "mean": 30.2,
+                  "min": 26,
+                  "max": 38,
+                  "overage_flag": true
+                }
+              },
+              "profile-left": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.75,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.5,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.1037,
+                "sim_median": 0.0914,
+                "anchor_mean": 0.0714,
+                "ref2_lean_d_mean": -0.0847,
+                "age": {
+                  "mean": 30,
+                  "min": 25,
+                  "max": 37,
+                  "overage_flag": true
+                }
+              },
+              "looking down": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.75,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 1.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.1258,
+                "sim_median": 0.128,
+                "anchor_mean": 0.1671,
+                "ref2_lean_d_mean": 0.0355,
+                "age": {
+                  "mean": 27.8,
+                  "min": 26,
+                  "max": 31,
+                  "overage_flag": false
+                }
+              },
+              "three-quarter left": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.8333,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.1308,
+                "sim_median": 0.1318,
+                "anchor_mean": 0.1197,
+                "ref2_lean_d_mean": -0.0561,
+                "age": {
+                  "mean": 37,
+                  "min": 31,
+                  "max": 43,
+                  "overage_flag": true
+                }
+              },
+              "profile-right": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.5,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 1.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.0305,
+                "sim_median": 0.0305,
+                "anchor_mean": 0.0485,
+                "ref2_lean_d_mean": 0.0224,
+                "age": {
+                  "mean": 32,
+                  "min": 30,
+                  "max": 34,
+                  "overage_flag": true
+                }
+              },
+              "over shoulder": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 1.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.1446,
+                "sim_median": 0.1446,
+                "anchor_mean": 0.1825,
+                "ref2_lean_d_mean": 0.0245,
+                "age": {
+                  "mean": 33,
+                  "min": 31,
+                  "max": 35,
+                  "overage_flag": true
+                }
+              }
+            },
+            "seen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.0,
+              "angle_dir_ok_rate": 0.8,
+              "identity_pass_rate": 0.0,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.85,
+              "scene_ok_rate": 1.0,
+              "outfit_ok_rate": 0.95,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.0997,
+              "sim_median": 0.1041,
+              "anchor_mean": 0.095,
+              "ref2_lean_d_mean": -0.0362,
+              "age": {
+                "mean": 35.2,
+                "min": 25,
+                "max": 47,
+                "overage_flag": true
+              }
+            },
+            "unseen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.0,
+              "angle_dir_ok_rate": 0.8,
+              "identity_pass_rate": 0.0,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.8,
+              "scene_ok_rate": 0.95,
+              "outfit_ok_rate": 0.95,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.1023,
+              "sim_median": 0.1033,
+              "anchor_mean": 0.1029,
+              "ref2_lean_d_mean": -0.0279,
+              "age": {
+                "mean": 34.5,
+                "min": 26,
+                "max": 49,
+                "overage_flag": true
+              }
+            }
+          },
+          {
+            "cond": "ck250",
+            "step": 250,
+            "n": 40,
+            "faces": 40,
+            "gate_pass_rate": 0.0,
+            "angle_dir_ok_rate": 0.825,
+            "identity_pass_rate": 0.0,
+            "memorized_rate": 0.0,
+            "ref2_lean_rate": 0.7,
+            "scene_ok_rate": 0.975,
+            "outfit_ok_rate": 0.925,
+            "pose_copy": 0,
+            "composition_copy": 0,
+            "sim_mean": 0.234,
+            "sim_median": 0.2349,
+            "anchor_mean": 0.2324,
+            "ref2_lean_d_mean": -0.0688,
+            "age": {
+              "mean": 35.5,
+              "min": 26,
+              "max": 48,
+              "overage_flag": true
+            },
+            "by_group": {
+              "front": {
+                "n": 16,
+                "faces": 16,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.8125,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.75,
+                "scene_ok_rate": 0.9375,
+                "outfit_ok_rate": 0.8125,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.2226,
+                "sim_median": 0.2349,
+                "anchor_mean": 0.2092,
+                "ref2_lean_d_mean": -0.0857,
+                "age": {
+                  "mean": 38.9,
+                  "min": 32,
+                  "max": 48,
+                  "overage_flag": true
+                }
+              },
+              "three-quarter right": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.6667,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.2509,
+                "sim_median": 0.2634,
+                "anchor_mean": 0.2606,
+                "ref2_lean_d_mean": -0.0541,
+                "age": {
+                  "mean": 32.3,
+                  "min": 27,
+                  "max": 36,
+                  "overage_flag": true
+                }
+              },
+              "profile-left": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.75,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.25,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.2074,
+                "sim_median": 0.2039,
+                "anchor_mean": 0.1807,
+                "ref2_lean_d_mean": -0.1044,
+                "age": {
+                  "mean": 34,
+                  "min": 29,
+                  "max": 42,
+                  "overage_flag": true
+                }
+              },
+              "looking down": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.5,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 1.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.2459,
+                "sim_median": 0.2464,
+                "anchor_mean": 0.292,
+                "ref2_lean_d_mean": 0.01,
+                "age": {
+                  "mean": 27.5,
+                  "min": 26,
+                  "max": 30,
+                  "overage_flag": false
+                }
+              },
+              "three-quarter left": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.5,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.2521,
+                "sim_median": 0.2384,
+                "anchor_mean": 0.2435,
+                "ref2_lean_d_mean": -0.0859,
+                "age": {
+                  "mean": 37.7,
+                  "min": 30,
+                  "max": 43,
+                  "overage_flag": true
+                }
+              },
+              "profile-right": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.5,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 1.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.1547,
+                "sim_median": 0.1547,
+                "anchor_mean": 0.1728,
+                "ref2_lean_d_mean": -0.0126,
+                "age": {
+                  "mean": 29.5,
+                  "min": 28,
+                  "max": 31,
+                  "overage_flag": true
+                }
+              },
+              "over shoulder": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 1.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.3292,
+                "sim_median": 0.3292,
+                "anchor_mean": 0.3434,
+                "ref2_lean_d_mean": -0.0684,
+                "age": {
+                  "mean": 37,
+                  "min": 32,
+                  "max": 42,
+                  "overage_flag": true
+                }
+              }
+            },
+            "seen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.0,
+              "angle_dir_ok_rate": 0.8,
+              "identity_pass_rate": 0.0,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.6,
+              "scene_ok_rate": 1.0,
+              "outfit_ok_rate": 0.95,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.235,
+              "sim_median": 0.2451,
+              "anchor_mean": 0.2275,
+              "ref2_lean_d_mean": -0.0792,
+              "age": {
+                "mean": 36.5,
+                "min": 26,
+                "max": 48,
+                "overage_flag": true
+              }
+            },
+            "unseen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.0,
+              "angle_dir_ok_rate": 0.85,
+              "identity_pass_rate": 0.0,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.8,
+              "scene_ok_rate": 0.95,
+              "outfit_ok_rate": 0.9,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.233,
+              "sim_median": 0.2227,
+              "anchor_mean": 0.2373,
+              "ref2_lean_d_mean": -0.0584,
+              "age": {
+                "mean": 34.6,
+                "min": 26,
+                "max": 47,
+                "overage_flag": true
+              }
+            }
+          },
+          {
+            "cond": "ck500",
+            "step": 500,
+            "n": 40,
+            "faces": 40,
+            "gate_pass_rate": 0.0,
+            "angle_dir_ok_rate": 0.825,
+            "identity_pass_rate": 0.0,
+            "memorized_rate": 0.0,
+            "ref2_lean_rate": 0.15,
+            "scene_ok_rate": 0.95,
+            "outfit_ok_rate": 0.925,
+            "pose_copy": 0,
+            "composition_copy": 0,
+            "sim_mean": 0.434,
+            "sim_median": 0.4306,
+            "anchor_mean": 0.4031,
+            "ref2_lean_d_mean": -0.1754,
+            "age": {
+              "mean": 32.2,
+              "min": 24,
+              "max": 48,
+              "overage_flag": true
+            },
+            "by_group": {
+              "front": {
+                "n": 16,
+                "faces": 16,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.8125,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.125,
+                "scene_ok_rate": 0.9375,
+                "outfit_ok_rate": 0.8125,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4177,
+                "sim_median": 0.4206,
+                "anchor_mean": 0.3799,
+                "ref2_lean_d_mean": -0.1826,
+                "age": {
+                  "mean": 34.2,
+                  "min": 27,
+                  "max": 48,
+                  "overage_flag": true
+                }
+              },
+              "three-quarter right": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 0.8333,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.449,
+                "sim_median": 0.4567,
+                "anchor_mean": 0.4229,
+                "ref2_lean_d_mean": -0.1713,
+                "age": {
+                  "mean": 31.8,
+                  "min": 29,
+                  "max": 37,
+                  "overage_flag": true
+                }
+              },
+              "profile-left": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.5,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.25,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4345,
+                "sim_median": 0.4327,
+                "anchor_mean": 0.3873,
+                "ref2_lean_d_mean": -0.2034,
+                "age": {
+                  "mean": 29,
+                  "min": 24,
+                  "max": 35,
+                  "overage_flag": true
+                }
+              },
+              "looking down": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.75,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.25,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4644,
+                "sim_median": 0.4499,
+                "anchor_mean": 0.4737,
+                "ref2_lean_d_mean": -0.1149,
+                "age": {
+                  "mean": 28,
+                  "min": 27,
+                  "max": 29,
+                  "overage_flag": false
+                }
+              },
+              "three-quarter left": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4486,
+                "sim_median": 0.4125,
+                "anchor_mean": 0.4131,
+                "ref2_lean_d_mean": -0.1874,
+                "age": {
+                  "mean": 33.3,
+                  "min": 28,
+                  "max": 38,
+                  "overage_flag": true
+                }
+              },
+              "profile-right": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.5,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 1.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.2845,
+                "sim_median": 0.2845,
+                "anchor_mean": 0.2768,
+                "ref2_lean_d_mean": -0.0933,
+                "age": {
+                  "mean": 27,
+                  "min": 26,
+                  "max": 28,
+                  "overage_flag": false
+                }
+              },
+              "over shoulder": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5629,
+                "sim_median": 0.5629,
+                "anchor_mean": 0.5153,
+                "ref2_lean_d_mean": -0.2403,
+                "age": {
+                  "mean": 34,
+                  "min": 31,
+                  "max": 37,
+                  "overage_flag": true
+                }
+              }
+            },
+            "seen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.0,
+              "angle_dir_ok_rate": 0.8,
+              "identity_pass_rate": 0.0,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.05,
+              "scene_ok_rate": 0.95,
+              "outfit_ok_rate": 0.95,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.4386,
+              "sim_median": 0.4439,
+              "anchor_mean": 0.4014,
+              "ref2_lean_d_mean": -0.1877,
+              "age": {
+                "mean": 32.8,
+                "min": 24,
+                "max": 48,
+                "overage_flag": true
+              }
+            },
+            "unseen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.0,
+              "angle_dir_ok_rate": 0.85,
+              "identity_pass_rate": 0.0,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.25,
+              "scene_ok_rate": 0.95,
+              "outfit_ok_rate": 0.9,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.4293,
+              "sim_median": 0.4077,
+              "anchor_mean": 0.4048,
+              "ref2_lean_d_mean": -0.1631,
+              "age": {
+                "mean": 31.6,
+                "min": 26,
+                "max": 43,
+                "overage_flag": true
+              }
+            }
+          },
+          {
+            "cond": "ck750",
+            "step": 750,
+            "n": 40,
+            "faces": 40,
+            "gate_pass_rate": 0.05,
+            "angle_dir_ok_rate": 0.8,
+            "identity_pass_rate": 0.05,
+            "memorized_rate": 0.0,
+            "ref2_lean_rate": 0.075,
+            "scene_ok_rate": 0.975,
+            "outfit_ok_rate": 0.9,
+            "pose_copy": 0,
+            "composition_copy": 0,
+            "sim_mean": 0.5133,
+            "sim_median": 0.5026,
+            "anchor_mean": 0.4727,
+            "ref2_lean_d_mean": -0.2144,
+            "age": {
+              "mean": 32.1,
+              "min": 26,
+              "max": 39,
+              "overage_flag": true
+            },
+            "by_group": {
+              "front": {
+                "n": 16,
+                "faces": 16,
+                "gate_pass_rate": 0.0625,
+                "angle_dir_ok_rate": 0.8125,
+                "identity_pass_rate": 0.0625,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0625,
+                "scene_ok_rate": 0.9375,
+                "outfit_ok_rate": 0.8125,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5054,
+                "sim_median": 0.5018,
+                "anchor_mean": 0.4596,
+                "ref2_lean_d_mean": -0.2212,
+                "age": {
+                  "mean": 34.3,
+                  "min": 28,
+                  "max": 39,
+                  "overage_flag": true
+                }
+              },
+              "three-quarter right": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5431,
+                "sim_median": 0.5427,
+                "anchor_mean": 0.4936,
+                "ref2_lean_d_mean": -0.2382,
+                "age": {
+                  "mean": 31.2,
+                  "min": 30,
+                  "max": 32,
+                  "overage_flag": true
+                }
+              },
+              "profile-left": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.461,
+                "sim_median": 0.4871,
+                "anchor_mean": 0.3931,
+                "ref2_lean_d_mean": -0.2465,
+                "age": {
+                  "mean": 31,
+                  "min": 29,
+                  "max": 33,
+                  "overage_flag": true
+                }
+              },
+              "looking down": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.25,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5501,
+                "sim_median": 0.5558,
+                "anchor_mean": 0.5405,
+                "ref2_lean_d_mean": -0.1715,
+                "age": {
+                  "mean": 27.2,
+                  "min": 26,
+                  "max": 29,
+                  "overage_flag": false
+                }
+              },
+              "three-quarter left": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5166,
+                "sim_median": 0.5039,
+                "anchor_mean": 0.4756,
+                "ref2_lean_d_mean": -0.2161,
+                "age": {
+                  "mean": 31.3,
+                  "min": 28,
+                  "max": 36,
+                  "overage_flag": true
+                }
+              },
+              "profile-right": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.5,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.5,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.3689,
+                "sim_median": 0.3689,
+                "anchor_mean": 0.3778,
+                "ref2_lean_d_mean": -0.0887,
+                "age": {
+                  "mean": 30,
+                  "min": 29,
+                  "max": 31,
+                  "overage_flag": true
+                }
+              },
+              "over shoulder": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.5,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.5,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 0.5,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.6518,
+                "sim_median": 0.6518,
+                "anchor_mean": 0.6245,
+                "ref2_lean_d_mean": -0.2304,
+                "age": {
+                  "mean": 34,
+                  "min": 33,
+                  "max": 35,
+                  "overage_flag": true
+                }
+              }
+            },
+            "seen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.0,
+              "angle_dir_ok_rate": 0.75,
+              "identity_pass_rate": 0.0,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.0,
+              "scene_ok_rate": 1.0,
+              "outfit_ok_rate": 0.95,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.5124,
+              "sim_median": 0.5026,
+              "anchor_mean": 0.4593,
+              "ref2_lean_d_mean": -0.2357,
+              "age": {
+                "mean": 32.2,
+                "min": 27,
+                "max": 38,
+                "overage_flag": true
+              }
+            },
+            "unseen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.1,
+              "angle_dir_ok_rate": 0.85,
+              "identity_pass_rate": 0.1,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.15,
+              "scene_ok_rate": 0.95,
+              "outfit_ok_rate": 0.85,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.5141,
+              "sim_median": 0.5055,
+              "anchor_mean": 0.4861,
+              "ref2_lean_d_mean": -0.193,
+              "age": {
+                "mean": 32.0,
+                "min": 26,
+                "max": 39,
+                "overage_flag": true
+              }
+            }
+          },
+          {
+            "cond": "ck1000",
+            "step": 1000,
+            "n": 40,
+            "faces": 40,
+            "gate_pass_rate": 0.05,
+            "angle_dir_ok_rate": 0.775,
+            "identity_pass_rate": 0.05,
+            "memorized_rate": 0.0,
+            "ref2_lean_rate": 0.05,
+            "scene_ok_rate": 0.925,
+            "outfit_ok_rate": 0.95,
+            "pose_copy": 0,
+            "composition_copy": 0,
+            "sim_mean": 0.4977,
+            "sim_median": 0.4932,
+            "anchor_mean": 0.4628,
+            "ref2_lean_d_mean": -0.2002,
+            "age": {
+              "mean": 32.1,
+              "min": 26,
+              "max": 40,
+              "overage_flag": true
+            },
+            "by_group": {
+              "front": {
+                "n": 16,
+                "faces": 16,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.8125,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 0.9375,
+                "outfit_ok_rate": 0.9375,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5038,
+                "sim_median": 0.504,
+                "anchor_mean": 0.4665,
+                "ref2_lean_d_mean": -0.206,
+                "age": {
+                  "mean": 33.1,
+                  "min": 29,
+                  "max": 40,
+                  "overage_flag": true
+                }
+              },
+              "three-quarter right": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 0.8333,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5011,
+                "sim_median": 0.5236,
+                "anchor_mean": 0.4425,
+                "ref2_lean_d_mean": -0.2419,
+                "age": {
+                  "mean": 31.8,
+                  "min": 28,
+                  "max": 35,
+                  "overage_flag": true
+                }
+              },
+              "profile-left": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4206,
+                "sim_median": 0.3982,
+                "anchor_mean": 0.3686,
+                "ref2_lean_d_mean": -0.2079,
+                "age": {
+                  "mean": 30.8,
+                  "min": 26,
+                  "max": 34,
+                  "overage_flag": true
+                }
+              },
+              "looking down": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.25,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5172,
+                "sim_median": 0.5121,
+                "anchor_mean": 0.5184,
+                "ref2_lean_d_mean": -0.1438,
+                "age": {
+                  "mean": 27.5,
+                  "min": 27,
+                  "max": 29,
+                  "overage_flag": false
+                }
+              },
+              "three-quarter left": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5011,
+                "sim_median": 0.4744,
+                "anchor_mean": 0.4732,
+                "ref2_lean_d_mean": -0.1891,
+                "age": {
+                  "mean": 32.7,
+                  "min": 28,
+                  "max": 37,
+                  "overage_flag": true
+                }
+              },
+              "profile-right": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.5,
+                "scene_ok_rate": 0.5,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.3798,
+                "sim_median": 0.3798,
+                "anchor_mean": 0.392,
+                "ref2_lean_d_mean": -0.0861,
+                "age": {
+                  "mean": 30.5,
+                  "min": 29,
+                  "max": 32,
+                  "overage_flag": true
+                }
+              },
+              "over shoulder": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 1.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 1.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 0.5,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.6611,
+                "sim_median": 0.6611,
+                "anchor_mean": 0.6108,
+                "ref2_lean_d_mean": -0.273,
+                "age": {
+                  "mean": 37,
+                  "min": 37,
+                  "max": 37,
+                  "overage_flag": true
+                }
+              }
+            },
+            "seen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.0,
+              "angle_dir_ok_rate": 0.75,
+              "identity_pass_rate": 0.0,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.0,
+              "scene_ok_rate": 0.95,
+              "outfit_ok_rate": 1.0,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.4906,
+              "sim_median": 0.4955,
+              "anchor_mean": 0.4504,
+              "ref2_lean_d_mean": -0.2074,
+              "age": {
+                "mean": 31.8,
+                "min": 26,
+                "max": 39,
+                "overage_flag": true
+              }
+            },
+            "unseen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.1,
+              "angle_dir_ok_rate": 0.8,
+              "identity_pass_rate": 0.1,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.1,
+              "scene_ok_rate": 0.9,
+              "outfit_ok_rate": 0.9,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.5048,
+              "sim_median": 0.4866,
+              "anchor_mean": 0.4752,
+              "ref2_lean_d_mean": -0.193,
+              "age": {
+                "mean": 32.5,
+                "min": 27,
+                "max": 40,
+                "overage_flag": true
+              }
+            }
+          },
+          {
+            "cond": "ck1250",
+            "step": 1250,
+            "n": 40,
+            "faces": 40,
+            "gate_pass_rate": 0.125,
+            "angle_dir_ok_rate": 0.825,
+            "identity_pass_rate": 0.175,
+            "memorized_rate": 0.0,
+            "ref2_lean_rate": 0.025,
+            "scene_ok_rate": 0.975,
+            "outfit_ok_rate": 0.875,
+            "pose_copy": 0,
+            "composition_copy": 0,
+            "sim_mean": 0.5402,
+            "sim_median": 0.5338,
+            "anchor_mean": 0.4925,
+            "ref2_lean_d_mean": -0.2343,
+            "age": {
+              "mean": 30.9,
+              "min": 25,
+              "max": 37,
+              "overage_flag": true
+            },
+            "by_group": {
+              "front": {
+                "n": 16,
+                "faces": 16,
+                "gate_pass_rate": 0.1875,
+                "angle_dir_ok_rate": 0.875,
+                "identity_pass_rate": 0.1875,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 0.9375,
+                "outfit_ok_rate": 0.75,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5306,
+                "sim_median": 0.5283,
+                "anchor_mean": 0.4841,
+                "ref2_lean_d_mean": -0.2295,
+                "age": {
+                  "mean": 31.9,
+                  "min": 29,
+                  "max": 36,
+                  "overage_flag": true
+                }
+              },
+              "three-quarter right": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 0.8333,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5726,
+                "sim_median": 0.5699,
+                "anchor_mean": 0.492,
+                "ref2_lean_d_mean": -0.2998,
+                "age": {
+                  "mean": 31.3,
+                  "min": 28,
+                  "max": 33,
+                  "overage_flag": true
+                }
+              },
+              "profile-left": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.25,
+                "identity_pass_rate": 0.5,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5012,
+                "sim_median": 0.5025,
+                "anchor_mean": 0.4401,
+                "ref2_lean_d_mean": -0.2462,
+                "age": {
+                  "mean": 28.8,
+                  "min": 28,
+                  "max": 30,
+                  "overage_flag": false
+                }
+              },
+              "looking down": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5323,
+                "sim_median": 0.5239,
+                "anchor_mean": 0.5246,
+                "ref2_lean_d_mean": -0.1634,
+                "age": {
+                  "mean": 26.8,
+                  "min": 25,
+                  "max": 29,
+                  "overage_flag": false
+                }
+              },
+              "three-quarter left": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5571,
+                "sim_median": 0.5407,
+                "anchor_mean": 0.5191,
+                "ref2_lean_d_mean": -0.2224,
+                "age": {
+                  "mean": 32,
+                  "min": 27,
+                  "max": 37,
+                  "overage_flag": true
+                }
+              },
+              "profile-right": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.5,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4212,
+                "sim_median": 0.4212,
+                "anchor_mean": 0.4145,
+                "ref2_lean_d_mean": -0.1301,
+                "age": {
+                  "mean": 28,
+                  "min": 27,
+                  "max": 29,
+                  "overage_flag": false
+                }
+              },
+              "over shoulder": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 1.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 1.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.6814,
+                "sim_median": 0.6814,
+                "anchor_mean": 0.5986,
+                "ref2_lean_d_mean": -0.3343,
+                "age": {
+                  "mean": 34.5,
+                  "min": 34,
+                  "max": 35,
+                  "overage_flag": true
+                }
+              }
+            },
+            "seen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.05,
+              "angle_dir_ok_rate": 0.8,
+              "identity_pass_rate": 0.15,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.0,
+              "scene_ok_rate": 1.0,
+              "outfit_ok_rate": 0.85,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.53,
+              "sim_median": 0.5252,
+              "anchor_mean": 0.476,
+              "ref2_lean_d_mean": -0.2421,
+              "age": {
+                "mean": 31.1,
+                "min": 25,
+                "max": 37,
+                "overage_flag": true
+              }
+            },
+            "unseen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.2,
+              "angle_dir_ok_rate": 0.85,
+              "identity_pass_rate": 0.2,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.05,
+              "scene_ok_rate": 0.95,
+              "outfit_ok_rate": 0.9,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.5504,
+              "sim_median": 0.5438,
+              "anchor_mean": 0.5089,
+              "ref2_lean_d_mean": -0.2265,
+              "age": {
+                "mean": 30.8,
+                "min": 26,
+                "max": 36,
+                "overage_flag": true
+              }
+            }
+          },
+          {
+            "cond": "ck1500",
+            "step": 1500,
+            "n": 40,
+            "faces": 40,
+            "gate_pass_rate": 0.025,
+            "angle_dir_ok_rate": 0.75,
+            "identity_pass_rate": 0.025,
+            "memorized_rate": 0.0,
+            "ref2_lean_rate": 0.05,
+            "scene_ok_rate": 0.975,
+            "outfit_ok_rate": 0.875,
+            "pose_copy": 0,
+            "composition_copy": 0,
+            "sim_mean": 0.504,
+            "sim_median": 0.4967,
+            "anchor_mean": 0.4636,
+            "ref2_lean_d_mean": -0.2115,
+            "age": {
+              "mean": 33.7,
+              "min": 27,
+              "max": 44,
+              "overage_flag": true
+            },
+            "by_group": {
+              "front": {
+                "n": 16,
+                "faces": 16,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.8125,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 0.9375,
+                "outfit_ok_rate": 0.75,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5156,
+                "sim_median": 0.5242,
+                "anchor_mean": 0.4746,
+                "ref2_lean_d_mean": -0.2158,
+                "age": {
+                  "mean": 35.5,
+                  "min": 30,
+                  "max": 44,
+                  "overage_flag": true
+                }
+              },
+              "three-quarter right": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.1667,
+                "angle_dir_ok_rate": 0.8333,
+                "identity_pass_rate": 0.1667,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5467,
+                "sim_median": 0.5348,
+                "anchor_mean": 0.4668,
+                "ref2_lean_d_mean": -0.2915,
+                "age": {
+                  "mean": 34.3,
+                  "min": 31,
+                  "max": 40,
+                  "overage_flag": true
+                }
+              },
+              "profile-left": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4124,
+                "sim_median": 0.4079,
+                "anchor_mean": 0.3659,
+                "ref2_lean_d_mean": -0.1961,
+                "age": {
+                  "mean": 31.2,
+                  "min": 30,
+                  "max": 33,
+                  "overage_flag": true
+                }
+              },
+              "looking down": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.25,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4848,
+                "sim_median": 0.4785,
+                "anchor_mean": 0.4732,
+                "ref2_lean_d_mean": -0.1567,
+                "age": {
+                  "mean": 28.5,
+                  "min": 27,
+                  "max": 31,
+                  "overage_flag": false
+                }
+              },
+              "three-quarter left": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5058,
+                "sim_median": 0.473,
+                "anchor_mean": 0.4808,
+                "ref2_lean_d_mean": -0.1855,
+                "age": {
+                  "mean": 35,
+                  "min": 31,
+                  "max": 41,
+                  "overage_flag": true
+                }
+              },
+              "profile-right": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.5,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4031,
+                "sim_median": 0.4031,
+                "anchor_mean": 0.3955,
+                "ref2_lean_d_mean": -0.1268,
+                "age": {
+                  "mean": 29,
+                  "min": 28,
+                  "max": 30,
+                  "overage_flag": true
+                }
+              },
+              "over shoulder": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 0.5,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.6001,
+                "sim_median": 0.6001,
+                "anchor_mean": 0.559,
+                "ref2_lean_d_mean": -0.2398,
+                "age": {
+                  "mean": 34,
+                  "min": 31,
+                  "max": 37,
+                  "overage_flag": true
+                }
+              }
+            },
+            "seen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.05,
+              "angle_dir_ok_rate": 0.75,
+              "identity_pass_rate": 0.05,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.0,
+              "scene_ok_rate": 1.0,
+              "outfit_ok_rate": 0.9,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.4985,
+              "sim_median": 0.5115,
+              "anchor_mean": 0.4547,
+              "ref2_lean_d_mean": -0.2158,
+              "age": {
+                "mean": 34.1,
+                "min": 29,
+                "max": 41,
+                "overage_flag": true
+              }
+            },
+            "unseen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.0,
+              "angle_dir_ok_rate": 0.75,
+              "identity_pass_rate": 0.0,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.1,
+              "scene_ok_rate": 0.95,
+              "outfit_ok_rate": 0.85,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.5095,
+              "sim_median": 0.4813,
+              "anchor_mean": 0.4725,
+              "ref2_lean_d_mean": -0.2072,
+              "age": {
+                "mean": 33.4,
+                "min": 27,
+                "max": 44,
+                "overage_flag": true
+              }
+            }
+          },
+          {
+            "cond": "ck1750",
+            "step": 1750,
+            "n": 40,
+            "faces": 40,
+            "gate_pass_rate": 0.15,
+            "angle_dir_ok_rate": 0.8,
+            "identity_pass_rate": 0.15,
+            "memorized_rate": 0.0,
+            "ref2_lean_rate": 0.05,
+            "scene_ok_rate": 0.95,
+            "outfit_ok_rate": 0.85,
+            "pose_copy": 0,
+            "composition_copy": 0,
+            "sim_mean": 0.5342,
+            "sim_median": 0.5401,
+            "anchor_mean": 0.4971,
+            "ref2_lean_d_mean": -0.2145,
+            "age": {
+              "mean": 31.7,
+              "min": 25,
+              "max": 40,
+              "overage_flag": true
+            },
+            "by_group": {
+              "front": {
+                "n": 16,
+                "faces": 16,
+                "gate_pass_rate": 0.1875,
+                "angle_dir_ok_rate": 0.875,
+                "identity_pass_rate": 0.1875,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 0.9375,
+                "outfit_ok_rate": 0.75,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5406,
+                "sim_median": 0.5401,
+                "anchor_mean": 0.504,
+                "ref2_lean_d_mean": -0.2153,
+                "age": {
+                  "mean": 32.6,
+                  "min": 27,
+                  "max": 38,
+                  "overage_flag": true
+                }
+              },
+              "three-quarter right": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.1667,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.1667,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 0.8333,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5807,
+                "sim_median": 0.591,
+                "anchor_mean": 0.5042,
+                "ref2_lean_d_mean": -0.295,
+                "age": {
+                  "mean": 31.8,
+                  "min": 28,
+                  "max": 36,
+                  "overage_flag": true
+                }
+              },
+              "profile-left": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4429,
+                "sim_median": 0.4417,
+                "anchor_mean": 0.3997,
+                "ref2_lean_d_mean": -0.1991,
+                "age": {
+                  "mean": 31.5,
+                  "min": 29,
+                  "max": 34,
+                  "overage_flag": true
+                }
+              },
+              "looking down": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.5,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.526,
+                "sim_median": 0.5398,
+                "anchor_mean": 0.534,
+                "ref2_lean_d_mean": -0.1345,
+                "age": {
+                  "mean": 26.8,
+                  "min": 25,
+                  "max": 28,
+                  "overage_flag": false
+                }
+              },
+              "three-quarter left": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5187,
+                "sim_median": 0.5131,
+                "anchor_mean": 0.4993,
+                "ref2_lean_d_mean": -0.1796,
+                "age": {
+                  "mean": 33.2,
+                  "min": 28,
+                  "max": 40,
+                  "overage_flag": true
+                }
+              },
+              "profile-right": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4494,
+                "sim_median": 0.4494,
+                "anchor_mean": 0.4194,
+                "ref2_lean_d_mean": -0.1784,
+                "age": {
+                  "mean": 28.5,
+                  "min": 28,
+                  "max": 29,
+                  "overage_flag": false
+                }
+              },
+              "over shoulder": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 1.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 1.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 0.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.6744,
+                "sim_median": 0.6744,
+                "anchor_mean": 0.6114,
+                "ref2_lean_d_mean": -0.2985,
+                "age": {
+                  "mean": 34,
+                  "min": 31,
+                  "max": 37,
+                  "overage_flag": true
+                }
+              }
+            },
+            "seen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.1,
+              "angle_dir_ok_rate": 0.75,
+              "identity_pass_rate": 0.1,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.0,
+              "scene_ok_rate": 0.95,
+              "outfit_ok_rate": 0.9,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.5381,
+              "sim_median": 0.553,
+              "anchor_mean": 0.4973,
+              "ref2_lean_d_mean": -0.2217,
+              "age": {
+                "mean": 32.5,
+                "min": 27,
+                "max": 40,
+                "overage_flag": true
+              }
+            },
+            "unseen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.2,
+              "angle_dir_ok_rate": 0.85,
+              "identity_pass_rate": 0.2,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.1,
+              "scene_ok_rate": 0.95,
+              "outfit_ok_rate": 0.8,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.5304,
+              "sim_median": 0.5262,
+              "anchor_mean": 0.4968,
+              "ref2_lean_d_mean": -0.2073,
+              "age": {
+                "mean": 30.9,
+                "min": 25,
+                "max": 38,
+                "overage_flag": true
+              }
+            }
+          },
+          {
+            "cond": "ck2000",
+            "step": 2000,
+            "n": 40,
+            "faces": 40,
+            "gate_pass_rate": 0.075,
+            "angle_dir_ok_rate": 0.75,
+            "identity_pass_rate": 0.075,
+            "memorized_rate": 0.0,
+            "ref2_lean_rate": 0.025,
+            "scene_ok_rate": 0.95,
+            "outfit_ok_rate": 0.85,
+            "pose_copy": 0,
+            "composition_copy": 0,
+            "sim_mean": 0.5237,
+            "sim_median": 0.5197,
+            "anchor_mean": 0.4864,
+            "ref2_lean_d_mean": -0.2117,
+            "age": {
+              "mean": 31.3,
+              "min": 26,
+              "max": 39,
+              "overage_flag": true
+            },
+            "by_group": {
+              "front": {
+                "n": 16,
+                "faces": 16,
+                "gate_pass_rate": 0.0625,
+                "angle_dir_ok_rate": 0.8125,
+                "identity_pass_rate": 0.0625,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 0.9375,
+                "outfit_ok_rate": 0.8125,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.539,
+                "sim_median": 0.5392,
+                "anchor_mean": 0.4996,
+                "ref2_lean_d_mean": -0.2197,
+                "age": {
+                  "mean": 32.8,
+                  "min": 27,
+                  "max": 39,
+                  "overage_flag": true
+                }
+              },
+              "three-quarter right": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.8333,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 0.8333,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5412,
+                "sim_median": 0.5521,
+                "anchor_mean": 0.4752,
+                "ref2_lean_d_mean": -0.266,
+                "age": {
+                  "mean": 31.3,
+                  "min": 29,
+                  "max": 34,
+                  "overage_flag": true
+                }
+              },
+              "profile-left": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 0.75,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4409,
+                "sim_median": 0.443,
+                "anchor_mean": 0.3915,
+                "ref2_lean_d_mean": -0.2093,
+                "age": {
+                  "mean": 28.2,
+                  "min": 27,
+                  "max": 31,
+                  "overage_flag": false
+                }
+              },
+              "looking down": {
+                "n": 4,
+                "faces": 4,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.25,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5076,
+                "sim_median": 0.5248,
+                "anchor_mean": 0.5109,
+                "ref2_lean_d_mean": -0.1375,
+                "age": {
+                  "mean": 27.5,
+                  "min": 26,
+                  "max": 29,
+                  "overage_flag": false
+                }
+              },
+              "three-quarter left": {
+                "n": 6,
+                "faces": 6,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.5161,
+                "sim_median": 0.5215,
+                "anchor_mean": 0.4946,
+                "ref2_lean_d_mean": -0.1826,
+                "age": {
+                  "mean": 31.5,
+                  "min": 28,
+                  "max": 38,
+                  "overage_flag": true
+                }
+              },
+              "profile-right": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 0.0,
+                "angle_dir_ok_rate": 0.0,
+                "identity_pass_rate": 0.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 1.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.4,
+                "sim_median": 0.4,
+                "anchor_mean": 0.3733,
+                "ref2_lean_d_mean": -0.1585,
+                "age": {
+                  "mean": 30.5,
+                  "min": 30,
+                  "max": 31,
+                  "overage_flag": true
+                }
+              },
+              "over shoulder": {
+                "n": 2,
+                "faces": 2,
+                "gate_pass_rate": 1.0,
+                "angle_dir_ok_rate": 1.0,
+                "identity_pass_rate": 1.0,
+                "memorized_rate": 0.0,
+                "ref2_lean_rate": 0.0,
+                "scene_ok_rate": 1.0,
+                "outfit_ok_rate": 0.0,
+                "pose_copy": 0,
+                "composition_copy": 0,
+                "sim_mean": 0.6931,
+                "sim_median": 0.6931,
+                "anchor_mean": 0.6447,
+                "ref2_lean_d_mean": -0.2787,
+                "age": {
+                  "mean": 33,
+                  "min": 32,
+                  "max": 34,
+                  "overage_flag": true
+                }
+              }
+            },
+            "seen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.05,
+              "angle_dir_ok_rate": 0.75,
+              "identity_pass_rate": 0.05,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.0,
+              "scene_ok_rate": 0.95,
+              "outfit_ok_rate": 0.9,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.5285,
+              "sim_median": 0.5428,
+              "anchor_mean": 0.4803,
+              "ref2_lean_d_mean": -0.2317,
+              "age": {
+                "mean": 31.5,
+                "min": 26,
+                "max": 39,
+                "overage_flag": true
+              }
+            },
+            "unseen": {
+              "n": 20,
+              "faces": 20,
+              "gate_pass_rate": 0.1,
+              "angle_dir_ok_rate": 0.75,
+              "identity_pass_rate": 0.1,
+              "memorized_rate": 0.0,
+              "ref2_lean_rate": 0.05,
+              "scene_ok_rate": 0.95,
+              "outfit_ok_rate": 0.8,
+              "pose_copy": 0,
+              "composition_copy": 0,
+              "sim_mean": 0.5189,
+              "sim_median": 0.4942,
+              "anchor_mean": 0.4925,
+              "ref2_lean_d_mean": -0.1916,
+              "age": {
+                "mean": 31.1,
+                "min": 27,
+                "max": 37,
+                "overage_flag": true
+              }
+            }
+          }
+        ],
+        "ranking": {
+          "order": [
+            "ck1250",
+            "ck1750",
+            "ck750",
+            "ck2000",
+            "ck1000",
+            "ck1500",
+            "ck500",
+            "ck250"
+          ],
+          "excluded_memorized": [],
+          "blind_conditions": [
+            "ck1250",
+            "ck1750",
+            "base"
+          ]
+        },
+        "prompts": {
+          "E01": {
+            "text": "a photo of lnaxv, a woman facing the camera, close-up, wearing a cream knit sweater, soft smile, natural makeup, in a cafe, window light",
+            "group": "front",
+            "seen": true
+          },
+          "E02": {
+            "text": "a photo of lnaxv, a woman facing the camera, half-body shot, wearing a denim jacket over a striped tee, calm expression, natural makeup, in a bookstore, warm indoor light",
+            "group": "front",
+            "seen": true
+          },
+          "E03": {
+            "text": "a photo of lnaxv, a woman in three-quarter view facing right, half-body shot, wearing a plaid button-up shirt, soft smile, natural makeup, in a park, overcast light",
+            "group": "three-quarter right",
+            "seen": true
+          },
+          "E04": {
+            "text": "a photo of lnaxv, a woman in side profile facing left, half-body shot, wearing a camel cardigan, calm expression, natural makeup, in a living room at home, window light",
+            "group": "profile-left",
+            "seen": true
+          },
+          "E05": {
+            "text": "a photo of lnaxv, a woman looking down, in three-quarter view facing left, half-body shot, wearing a black blazer with a silk blouse, soft smile, natural makeup, on a city street, golden hour light",
+            "group": "looking down",
+            "seen": true
+          },
+          "E06": {
+            "text": "a photo of lnaxv, a woman facing the camera, close-up, wearing a mustard yellow knit top, calm expression, natural makeup, in an art gallery, window light",
+            "group": "front",
+            "seen": false
+          },
+          "E07": {
+            "text": "a photo of lnaxv, a woman facing the camera, half-body shot, wearing a red floral sundress, laughing, natural makeup, on a beach, golden hour light",
+            "group": "front",
+            "seen": false
+          },
+          "E08": {
+            "text": "a photo of lnaxv, a woman in three-quarter view facing left, close-up, wearing an olive bomber jacket, calm expression, natural makeup, in a train station, overcast light",
+            "group": "three-quarter left",
+            "seen": false
+          },
+          "E09": {
+            "text": "a photo of lnaxv, a woman in side profile facing right, half-body shot, wearing a beige trench coat, thoughtful expression, natural makeup, on a rooftop terrace, golden hour light",
+            "group": "profile-right",
+            "seen": false
+          },
+          "E10": {
+            "text": "a photo of lnaxv, a woman looking back over her shoulder, in three-quarter view facing left, half-body shot, wearing a green satin blouse, soft smile, natural makeup, in a flower market, overcast light",
+            "group": "over shoulder",
+            "seen": false
+          },
+          "N01": {
+            "text": "a photo of lnaxv, a woman facing the camera, close-up, wearing a plaid button-up shirt, thoughtful expression, natural makeup, in a cafe, warm indoor light",
+            "group": "front",
+            "seen": true
+          },
+          "N02": {
+            "text": "a photo of lnaxv, a woman facing the camera, half-body shot, wearing a leather jacket, soft smile, natural makeup, in a park, golden hour light",
+            "group": "front",
+            "seen": true
+          },
+          "N03": {
+            "text": "a photo of lnaxv, a woman facing the camera, close-up, wearing a lavender knit cardigan, calm expression, natural makeup, in a flower market, overcast light",
+            "group": "front",
+            "seen": false
+          },
+          "N04": {
+            "text": "a photo of lnaxv, a woman facing the camera, half-body shot, wearing a white linen blouse, soft smile, natural makeup, on a rooftop terrace, golden hour light",
+            "group": "front",
+            "seen": false
+          },
+          "N05": {
+            "text": "a photo of lnaxv, a woman in three-quarter view facing left, half-body shot, wearing a white t-shirt with a cardigan, laughing, natural makeup, in a cafe, window light",
+            "group": "three-quarter left",
+            "seen": true
+          },
+          "N06": {
+            "text": "a photo of lnaxv, a woman in three-quarter view facing left, half-body shot, wearing a navy pea coat, soft smile, natural makeup, in a train station, overcast light",
+            "group": "three-quarter left",
+            "seen": false
+          },
+          "N07": {
+            "text": "a photo of lnaxv, a woman in three-quarter view facing right, close-up, wearing a cream knit sweater, soft smile, natural makeup, in a bookstore, window light",
+            "group": "three-quarter right",
+            "seen": true
+          },
+          "N08": {
+            "text": "a photo of lnaxv, a woman in three-quarter view facing right, half-body shot, wearing a sage green midi dress, calm expression, natural makeup, in an art gallery, window light",
+            "group": "three-quarter right",
+            "seen": false
+          },
+          "N09": {
+            "text": "a photo of lnaxv, a woman in side profile facing left, close-up, wearing an oversized white button-up, calm expression, natural makeup, in a cafe, window light",
+            "group": "profile-left",
+            "seen": true
+          },
+          "N10": {
+            "text": "a photo of lnaxv, a woman looking down, in three-quarter view facing left, half-body shot, wearing a coral wrap top with white jeans, thoughtful expression, natural makeup, on a beach, golden hour light",
+            "group": "looking down",
+            "seen": false
+          }
+        },
+        "ref1_age": 24,
+        "min_age": 24,
+        "checkpoint_copies": {
+          "ck250": {
+            "step": 250,
+            "source": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\lora\\lumen_luna_20261021_v0full001\\lumen_luna_20261021_v0full001_000000250.safetensors",
+            "comfy_copy": "L:\\LumenData\\models\\loras\\lumen\\lumen_luna_20261021_v0full001_000000250.safetensors",
+            "sha256": "0b3fe3802088d1f9a6751c59fedf42f4a8f5ee1a0b62ff11b2d715d74b2b16d2",
+            "copy_sha256": "0b3fe3802088d1f9a6751c59fedf42f4a8f5ee1a0b62ff11b2d715d74b2b16d2",
+            "match": true,
+            "lora_name": "lumen\\lumen_luna_20261021_v0full001_000000250.safetensors"
+          },
+          "ck500": {
+            "step": 500,
+            "source": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\lora\\lumen_luna_20261021_v0full001\\lumen_luna_20261021_v0full001_000000500.safetensors",
+            "comfy_copy": "L:\\LumenData\\models\\loras\\lumen\\lumen_luna_20261021_v0full001_000000500.safetensors",
+            "sha256": "99720c96a3c4b142c21e5194e59dc4fc615f1eacf2105fd2428bc3621894ec1d",
+            "copy_sha256": "99720c96a3c4b142c21e5194e59dc4fc615f1eacf2105fd2428bc3621894ec1d",
+            "match": true,
+            "lora_name": "lumen\\lumen_luna_20261021_v0full001_000000500.safetensors"
+          },
+          "ck750": {
+            "step": 750,
+            "source": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\lora\\lumen_luna_20261021_v0full001\\lumen_luna_20261021_v0full001_000000750.safetensors",
+            "comfy_copy": "L:\\LumenData\\models\\loras\\lumen\\lumen_luna_20261021_v0full001_000000750.safetensors",
+            "sha256": "2a3a71f69f8c26ae8c884fe828c549fc5e672d63def817927fd3928e836fc202",
+            "copy_sha256": "2a3a71f69f8c26ae8c884fe828c549fc5e672d63def817927fd3928e836fc202",
+            "match": true,
+            "lora_name": "lumen\\lumen_luna_20261021_v0full001_000000750.safetensors"
+          },
+          "ck1000": {
+            "step": 1000,
+            "source": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\lora\\lumen_luna_20261021_v0full001\\lumen_luna_20261021_v0full001_000001000.safetensors",
+            "comfy_copy": "L:\\LumenData\\models\\loras\\lumen\\lumen_luna_20261021_v0full001_000001000.safetensors",
+            "sha256": "0954c938ff6b0424ac01cc717bc09912221568fcde2397b95feac40f4674da52",
+            "copy_sha256": "0954c938ff6b0424ac01cc717bc09912221568fcde2397b95feac40f4674da52",
+            "match": true,
+            "lora_name": "lumen\\lumen_luna_20261021_v0full001_000001000.safetensors"
+          },
+          "ck1250": {
+            "step": 1250,
+            "source": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\lora\\lumen_luna_20261021_v0full001\\lumen_luna_20261021_v0full001_000001250.safetensors",
+            "comfy_copy": "L:\\LumenData\\models\\loras\\lumen\\lumen_luna_20261021_v0full001_000001250.safetensors",
+            "sha256": "eed5833412c9729106381000d65a50d549bc56f532093c87c37cc82bf349f376",
+            "copy_sha256": "eed5833412c9729106381000d65a50d549bc56f532093c87c37cc82bf349f376",
+            "match": true,
+            "lora_name": "lumen\\lumen_luna_20261021_v0full001_000001250.safetensors"
+          },
+          "ck1500": {
+            "step": 1500,
+            "source": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\lora\\lumen_luna_20261021_v0full001\\lumen_luna_20261021_v0full001_000001500.safetensors",
+            "comfy_copy": "L:\\LumenData\\models\\loras\\lumen\\lumen_luna_20261021_v0full001_000001500.safetensors",
+            "sha256": "867489b3e980495c2d01908b0d1dc019a0623ba478bae52f3bb234c77195a795",
+            "copy_sha256": "867489b3e980495c2d01908b0d1dc019a0623ba478bae52f3bb234c77195a795",
+            "match": true,
+            "lora_name": "lumen\\lumen_luna_20261021_v0full001_000001500.safetensors"
+          },
+          "ck1750": {
+            "step": 1750,
+            "source": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\lora\\lumen_luna_20261021_v0full001\\lumen_luna_20261021_v0full001_000001750.safetensors",
+            "comfy_copy": "L:\\LumenData\\models\\loras\\lumen\\lumen_luna_20261021_v0full001_000001750.safetensors",
+            "sha256": "46124f932afb7f4123fe7b0f749b0cc800845a93d05f2ec67beede4ddcbdde2e",
+            "copy_sha256": "46124f932afb7f4123fe7b0f749b0cc800845a93d05f2ec67beede4ddcbdde2e",
+            "match": true,
+            "lora_name": "lumen\\lumen_luna_20261021_v0full001_000001750.safetensors"
+          },
+          "ck2000": {
+            "step": 2000,
+            "source": "L:\\LumenData\\characters\\luna\\runs\\20261021_v0full001\\lora\\lumen_luna_20261021_v0full001\\lumen_luna_20261021_v0full001.safetensors",
+            "comfy_copy": "L:\\LumenData\\models\\loras\\lumen\\lumen_luna_20261021_v0full001.safetensors",
+            "sha256": "0c8c05a7961e678b15093c0810b0e5454f38c36b52de68540048b94a90bdb777",
+            "copy_sha256": "0c8c05a7961e678b15093c0810b0e5454f38c36b52de68540048b94a90bdb777",
+            "match": true,
+            "lora_name": "lumen\\lumen_luna_20261021_v0full001.safetensors"
+          }
+        },
+        "generate_summary": {
+          "set": "pilot",
+          "images": 360,
+          "failed": [],
+          "seconds": 1724.1,
+          "vram_peak_mib": 11858,
+          "ram_peak_mib": 24905,
+          "c_drive_new_images": [],
+          "finished_at": "2026-10-23T11:05:21-07:00"
+        },
+        "lora_load_warnings": [],
+        "problems": [],
+        "decision_rules": {
+          "status": "fixed",
+          "decided": "2026-10-22",
+          "auto_rank": {
+            "exclude_memorized_rate_above": 0.1,
+            "primary": "gate_pass_rate",
+            "tie_if_diff_at_most": 0.1,
+            "sim_tie_below": 0.02
+          },
+          "rule_a": {
+            "exclude_memorized_rate_above": 0.1,
+            "primary": "blind_yes_rate",
+            "tie_if_diff_below": 0.15,
+            "sim_tie_below": 0.02,
+            "min_gain_over_base": 0.25
+          },
+          "rule_b": {
+            "front_blind_yes_min": 0.5,
+            "front_angle_ok_min": 0.75,
+            "trained_angles": [
+              "front",
+              "three-quarter left",
+              "three-quarter right",
+              "profile-left",
+              "looking down"
+            ],
+            "trained_angle_ok_min": 0.7,
+            "memorized_rate_max": 0.1,
+            "record_only_angles": [
+              "profile-right",
+              "over shoulder"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
