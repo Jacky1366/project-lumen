@@ -535,6 +535,329 @@ def do_blind_merge(cfg, rd, args):
         sys.exit(f"有 {len(unl)} 張沒有標記：{unl}")
 
 
+# ---- 成對比較（第 3 步；沿用 judge_pairwise 的頁面與 Bradley-Terry） ----
+
+def pw_dirs(rd):
+    base = rd / "eval" / "pairwise"
+    return base, base / "page", base / "key.json"
+
+
+def pw_k(n, k_max):
+    """k = k_max（n ≥ k_max + 1），否則不超過 n − 1 的最大偶數（左右剛好各半）。"""
+    return k_max if n >= k_max + 1 else (n - 1) - ((n - 1) % 2)
+
+
+def pw_sequence(n, k, pc):
+    """pairwise_age 的配對步驟（環狀 → 雙邊交換 → 尤拉定方向 → 相鄰不共圖 → 左右對調重複），參數依張數縮放。"""
+    from judge_pairwise import connected
+    rng = random.Random(pc["seed"])
+    perm = list(range(n))
+    rng.shuffle(perm)
+    E = {tuple(sorted((perm[i], perm[(i + d) % n]))) for i in range(n) for d in range(1, k // 2 + 1)}
+    if len(E) != n * k // 2:
+        sys.exit(f"STOP：環狀圖邊數 {len(E)} ≠ {n * k // 2}")
+    accepted = 0
+    for _ in range(pc["swaps"]):
+        (a, b), (c, d) = rng.sample(sorted(E), 2)
+        if rng.random() < 0.5:
+            c, d = d, c
+        n1, n2 = tuple(sorted((a, d))), tuple(sorted((c, b)))
+        if len({a, b, c, d}) < 4 or n1 in E or n2 in E:
+            continue
+        E2 = (E - {(a, b), tuple(sorted((c, d)))}) | {n1, n2}
+        if connected(E2, n):
+            E = E2
+            accepted += 1
+    E = sorted(E)
+    inc = defaultdict_list()
+    for idx, (a, b) in enumerate(E):
+        inc[a].append(idx)
+        inc[b].append(idx)
+    for v in sorted(inc):
+        rng.shuffle(inc[v])
+    used, pairs, stack = set(), [None] * len(E), [0]
+    while stack:
+        v = stack[-1]
+        while inc[v] and inc[v][-1] in used:
+            inc[v].pop()
+        if inc[v]:
+            idx = inc[v].pop()
+            used.add(idx)
+            a, b = E[idx]
+            w = b if a == v else a
+            pairs[idx] = (v, w)
+            stack.append(w)
+        else:
+            stack.pop()
+    # 順序（相鄰不共圖）＋重複對的位置；任一步卡住就從排序重來（同設定檔「卡住就重來」；張數少時重複對可能沒有位置）
+    P = len(pairs)
+    rp = pc["repeats"]
+    n_rep, from_first, gap = round(rp["frac"] * P), round(P * rp["from_first_ratio"]), round(P * rp["min_gap_ratio"])
+    base_pairs, restarts, rep_restarts = list(pairs), 0, 0
+    src = sorted(rng.sample(range(from_first), n_rep))
+    while True:
+        if restarts + rep_restarts > 100000:
+            sys.exit("STOP：找不到符合條件的順序與重複對位置")
+        rem, seq = list(base_pairs), []
+        while rem:
+            c = [p for p in rem if not seq or not set(p) & set(seq[-1])]
+            if not c:
+                break
+            p = rng.choice(c)
+            seq.append(p)
+            rem.remove(p)
+        if rem:
+            restarts += 1
+            continue
+        pairs = seq
+        items = [{"pair": i, "kind": "orig", "l": p[0], "r": p[1]} for i, p in enumerate(pairs)]
+        ok = True
+        for s_ in src:
+            pos = next(j for j, x in enumerate(items) if x["kind"] == "orig" and x["pair"] == s_)
+            S = set(pairs[s_])
+            cands = [j for j in range(pos + gap + 1, len(items) + 1)
+                     if not S & {items[j - 1]["l"], items[j - 1]["r"]} and (j == len(items) or not S & {items[j]["l"], items[j]["r"]})]
+            if not cands:
+                ok = False
+                break
+            items.insert(rng.choice(cands), {"pair": s_, "kind": "repeat", "l": pairs[s_][1], "r": pairs[s_][0]})
+        if ok:
+            break
+        rep_restarts += 1
+    app = Counter(v for p in pairs for v in p)
+    L, R = Counter(p[0] for p in pairs), Counter(p[1] for p in pairs)
+    adj_ok = all(not ({items[i]["l"], items[i]["r"]} & {items[i + 1]["l"], items[i + 1]["r"]}) for i in range(len(items) - 1))
+    chk = {"n_images": n, "k": k, "swaps_accepted": accepted, "order_restarts": restarts, "repeat_restarts": rep_restarts,
+           "unique_pairs": P, "repeats": n_rep,
+           "from_first": from_first, "min_gap": gap, "total": len(items),
+           "each_appears_k": sorted(set(app.values())) == [k] and len(app) == n,
+           "left_per_image": sorted(set(L.values())), "right_per_image": sorted(set(R.values())),
+           "no_adjacent_shared": adj_ok,
+           "repeat_gaps": [next(j for j, x in enumerate(items) if x["kind"] == "repeat" and x["pair"] == s)
+                           - next(j for j, x in enumerate(items) if x["kind"] == "orig" and x["pair"] == s) for s in src]}
+    if not (chk["each_appears_k"] and chk["left_per_image"] == [k // 2] and chk["right_per_image"] == [k // 2] and adj_ok):
+        sys.exit(f"STOP：配對檢查不符 {chk}")
+    return items, chk
+
+
+def defaultdict_list():
+    from collections import defaultdict
+    return defaultdict(list)
+
+
+def yes_images(cfg, rd):
+    b = read_json(rd / "eval" / "blind_summary.json", None)
+    if not b or b.get("unlabeled"):
+        sys.exit("缺少 blind_summary.json，或還有沒標記的圖（先 blind-merge）")
+    return sorted(([bid, v] for bid, v in b["images"].items() if v["label"] == "yes"), key=lambda x: x[1]["image_id"])
+
+
+def do_pw_build(cfg, rd, args):
+    import shutil
+    from judge_pairwise import PAGE_HTML
+    pc = cfg["pairwise"]
+    base, page, key_path = pw_dirs(rd)
+    if key_path.exists() or page.exists():
+        sys.exit(f"STOP：{base} 已有 key.json 或 page\\（不覆蓋）")
+    yes = yes_images(cfg, rd)
+    cnt = Counter(v["condition"] for _, v in yes)
+    if min(cnt.get("D", 0), cnt.get("B", 0)) < pc["min_yes_each"]:
+        write_json(base / "skipped.json", {"at": now_iso(), "yes": dict(cnt), "rule": f"D 或 B 的「是」< {pc['min_yes_each']}",
+                                           "verdict_3": "樣本不足"})
+        print(f"「是」D {cnt.get('D', 0)}、B {cnt.get('B', 0)}：有一方 < {pc['min_yes_each']} → 跳過成對比較，(3) 樣本不足")
+        return
+    n = len(yes)
+    k = pw_k(n, pc["k_max"])
+    items, chk = pw_sequence(n, k, pc)
+    rr = random.Random(pc["seed"] + 1)
+    ids = []
+    while len(ids) < n:
+        x = f"{rr.getrandbits(32):08x}"
+        if x not in ids:
+            ids.append(x)
+    bd, _ = blind_dirs(rd)
+    (page / "img").mkdir(parents=True, exist_ok=True)
+    imgs = []
+    for i, (bid, v) in enumerate(yes):
+        srcp, dst = bd / "img" / f"{bid}.png", page / "img" / f"{ids[i]}.png"
+        shutil.copyfile(srcp, dst)
+        imgs.append({"idx": i, "page_id": ids[i], "blind_id": bid, "image_id": v["image_id"], "condition": v["condition"],
+                     "angle": v["angle"], "old": v["old"], "crop_sha256": sha256(srcp), "copy_sha256": sha256(dst)})
+    if any(x["crop_sha256"] != x["copy_sha256"] for x in imgs):
+        sys.exit("STOP：裁切複本 SHA-256 不符")
+    shutil.copyfile(bd / "ref1.png", page / "ref1.png")
+    seq = [{"n": j + 1, **x, "l_id": ids[x["l"]], "r_id": ids[x["r"]]} for j, x in enumerate(items)]
+    write_json(page / "pairs.json", [{"n": s["n"], "l": f"img/{s['l_id']}.png", "r": f"img/{s['r_id']}.png"} for s in seq])
+    (page / "index.html").write_text(PAGE_HTML, encoding="utf-8")
+    write_json(key_path, {"built_at": now_iso(), "config": pc, "yes_counts": dict(cnt), "checks": chk, "images": imgs, "sequence": seq})
+    print(json.dumps(chk, ensure_ascii=False))
+    print(f"成對比較頁：{page}（{n} 張：D {cnt['D']}、B {cnt['B']}；{len(seq)} 對）")
+
+
+def do_pw_serve(cfg, rd, args):
+    import http.server
+    base, page, _ = pw_dirs(rd)
+    res = page / "results.json"
+
+    class H(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a, **k):
+            super().__init__(*a, directory=str(page), **k)
+
+        def end_headers(self):
+            self.send_header("Cache-Control", "no-store")
+            super().end_headers()
+
+        def do_POST(self):
+            if self.path.rstrip("/") != "/save":
+                self.send_error(404)
+                return
+            write_json(res, json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"ok")
+
+        def log_message(self, fmt, *a):
+            if "POST" in (a[0] if a else ""):
+                print(f"{now_iso()} {fmt % a}", flush=True)
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", cfg["pairwise"]["port"]), H)
+    print(f"{now_iso()} http://127.0.0.1:{cfg['pairwise']['port']}/ （{page}）", flush=True)
+    srv.serve_forever()
+
+
+def do_pw_analyze(cfg, rd, args):
+    import numpy as np
+    from datetime import datetime
+    from judge_pairwise import PC as AGE_PC, bt_fit, ranks_desc
+    pc = cfg["pairwise"]
+    base, page, key_path = pw_dirs(rd)
+    key = read_json(key_path, None)
+    res = read_json(page / "results.json", {"answers": {}})
+    A = res.get("answers", {})
+    seq, imgs = key["sequence"], key["images"]
+    n = len(imgs)
+    miss = [s["n"] for s in seq if str(s["n"]) not in A]
+    if miss:
+        sys.exit(f"STOP：還有 {len(miss)} 對未標記（例：{miss[:5]}）")
+
+    def chosen(s):
+        c = A[str(s["n"])]["choice"]
+        return s["l"] if c == "left" else s["r"] if c == "right" else None
+    orig = [s for s in seq if s["kind"] == "orig"]
+    rep = [s for s in seq if s["kind"] == "repeat"]
+    out = {"analyzed_at": now_iso(), "n_images": n, "n_pairs": len(seq), "n_orig": len(orig), "n_repeat": len(rep),
+           "yes_counts": key["yes_counts"], "results_saved_at": res.get("saved_at")}
+    tie_all = sum(A[str(s["n"])]["choice"] == "tie" for s in seq)
+    tie_o = sum(A[str(s["n"])]["choice"] == "tie" for s in orig)
+    nt_o = [s for s in orig if A[str(s["n"])]["choice"] != "tie"]
+    out["tie_rate"] = {"all": round(tie_all / len(seq), 4), "all_n": tie_all, "originals": round(tie_o / len(orig), 4), "originals_n": tie_o}
+    out["left_rate_originals_no_tie"] = {"rate": round(sum(A[str(s["n"])]["choice"] == "left" for s in nt_o) / max(1, len(nt_o)), 4),
+                                         "n": len(nt_o)}
+    by_pair = {s["pair"]: s for s in orig}
+    cons = [{"orig_n": by_pair[s["pair"]]["n"], "repeat_n": s["n"], "orig": chosen(by_pair[s["pair"]]), "repeat": chosen(s),
+             "orig_choice": A[str(by_pair[s["pair"]]["n"])]["choice"], "repeat_choice": A[str(s["n"])]["choice"]} for s in rep]
+    ex = [c for c in cons if c["orig"] is not None and c["repeat"] is not None]
+    out["consistency"] = {"exclude_tie": {"n": len(ex), "agree": round(sum(c["orig"] == c["repeat"] for c in ex) / len(ex), 4) if ex else None},
+                          "include_tie": {"n": len(cons), "agree": round(sum(c["orig"] == c["repeat"] for c in cons) / len(cons), 4) if cons else None},
+                          "pairs": cons}
+    u = AGE_PC["usable"]   # 只記錄：pairwise_age 的「可用」標準套在這一場
+    ce = out["consistency"]["exclude_tie"]
+    out["usable_rule_of_pairwise_age"] = {"rule": u, "verdict": "樣本不足" if ce["n"] < u["min_repeat_n"] else
+                                          ("可用" if ce["agree"] >= u["min_repeat_agree"] and out["tie_rate"]["originals"] <= u["max_tie_rate_originals"] else "不可用")}
+    sd = pc["bt"]["prior_sd"]
+
+    def wins_of(items):
+        return [(chosen(s), s["r"] if chosen(s) == s["l"] else s["l"]) for s in items if chosen(s) is not None]
+    main_w = wins_of(orig)
+    th = bt_fit(n, main_w, sd)
+    th_all = bt_fit(n, wins_of(seq), sd)
+    half, hw = [], []
+    for s in orig:
+        c = chosen(s)
+        if c is None:
+            half += [(s["l"], s["r"]), (s["r"], s["l"])]
+            hw += [0.5, 0.5]
+        else:
+            half.append((c, s["r"] if c == s["l"] else s["l"]))
+            hw.append(1.0)
+    th_half = bt_fit(n, half, sd, hw)
+    bs = pc["bt"]["bootstrap"]
+    rng = np.random.default_rng(bs["seed"])
+    Bm = np.array([bt_fit(n, [main_w[i] for i in rng.integers(0, len(main_w), len(main_w))], sd) for _ in range(bs["n"])])
+    cond = np.array([im["condition"] for im in imgs])
+    dmask, bmask = cond == "D", cond == "B"
+
+    def cmeans(t):
+        return {"D": round(float(t[dmask].mean()), 4), "B": round(float(t[bmask].mean()), 4),
+                "B_minus_D": round(float(t[bmask].mean() - t[dmask].mean()), 4)}
+    diffs = Bm[:, bmask].mean(1) - Bm[:, dmask].mean(1)
+    out["condition_mean_bt"] = {"main": cmeans(th), "all_no_tie": cmeans(th_all), "tie_as_half": cmeans(th_half),
+                                "main_diff_bootstrap_ci95": [round(float(np.percentile(diffs, 2.5)), 4), round(float(np.percentile(diffs, 97.5)), 4)],
+                                "main_diff_bootstrap_frac_below_0": round(float((diffs < 0).mean()), 4)}
+    rk, BR = ranks_desc(th), np.array([ranks_desc(b) for b in Bm])
+    wins_c, games_c = Counter(), Counter()
+    for s in orig:
+        games_c[s["l"]] += 1
+        games_c[s["r"]] += 1
+        if chosen(s) is not None:
+            wins_c[chosen(s)] += 1
+    sc = read_json(rd / "eval" / "scores.json", {})["images"]
+    summ = read_json(rd / "eval" / "summary.json", {})
+    table = []
+    for im in imgs:
+        i = im["idx"]
+        r = sc[im["image_id"]]
+        table.append({"rank": int(rk[i]), "score": round(float(th[i]), 4),
+                      "ci95": [round(float(np.percentile(Bm[:, i], 2.5)), 3), round(float(np.percentile(Bm[:, i], 97.5)), 3)],
+                      "rank_ci95": [int(np.percentile(BR[:, i], 2.5)), int(np.percentile(BR[:, i], 97.5))],
+                      "score_all_no_tie": round(float(th_all[i]), 4), "score_tie_as_half": round(float(th_half[i]), 4),
+                      "older_wins": wins_c[i], "games": games_c[i], "image_id": im["image_id"], "condition": im["condition"],
+                      "angle": im["angle"], "old_note": im["old"], "est_age": r["est_age"], "sim_ref1": r["sim_ref1"]})
+    table.sort(key=lambda x: (x["rank"], x["image_id"]))
+    out["bt"] = {"prior_sd": sd, "main_judgments": len(main_w), "ranking": table}
+    t_first = [min([A[str(s["n"])]["answered_at"]] + [h["answered_at"] for h in A[str(s["n"])].get("history", [])]) for s in seq]
+    pt = lambda x: datetime.fromisoformat(x.replace("Z", "+00:00"))  # noqa: E731
+    out["timing"] = {"median_sec_per_pair": round(float(np.median([A[str(s["n"])]["ms"] for s in seq])) / 1000, 2),
+                     "total_min": round((max(pt(A[str(s["n"])]["answered_at"]) for s in seq) - min(map(pt, t_first))).total_seconds() / 60, 1),
+                     "changed_answers": sum(1 for s in seq if A[str(s["n"])].get("history"))}
+    write_json(base / "analysis.json", out)
+    print(json.dumps({k: out[k] for k in ("tie_rate", "left_rate_originals_no_tie", "condition_mean_bt", "usable_rule_of_pairwise_age",
+                                          "timing")}, ensure_ascii=False, indent=1))
+
+
+# ---- 判定（第 4 步；設定檔 decision，只套用） ----
+
+def do_decide(cfg, rd, args):
+    from fractions import Fraction
+    dc = cfg["decision"]
+    n = cfg["gate"]["per_condition_images"]
+    sc = read_json(rd / "eval" / "scores.json", None)["images"]
+    b = read_json(rd / "eval" / "blind_summary.json", None)
+    if not b or b.get("unlabeled"):
+        sys.exit("缺少 blind_summary.json 或還有沒標記的圖")
+    gp = {c: sum(r["gate_pass"] for r in sc.values() if r["condition"] == c) for c in ("D", "B")}
+    yes = {c: b["by_cond"][c]["yes"] for c in ("D", "B")}
+    c1 = Fraction(gp["B"], n) >= Fraction(dc["min_gate_yield_B"]).limit_denominator(1000)
+    c2 = Fraction(yes["B"], n) >= Fraction(yes["D"], n) - Fraction(dc["max_yes_drop_vs_D"]).limit_denominator(1000)
+    base, _, _ = pw_dirs(rd)
+    if min(yes.values()) < dc["min_yes_each_for_3"]:
+        c3, c3_note = None, "樣本不足"
+    else:
+        a = read_json(base / "analysis.json", None)
+        if not a:
+            sys.exit("缺少成對比較分析（先 pairwise-analyze）")
+        m = a["condition_mean_bt"]["main"]
+        c3, c3_note = m["B"] < m["D"], f"B 平均 {m['B']} vs D 平均 {m['D']}"
+    valid = bool(c1 and c2 and c3)
+    out = {"decided_at": now_iso(), "rule": dc, "gate_pass": gp, "gate_yield": {c: round(v / n, 4) for c, v in gp.items()},
+           "yes": yes, "yes_rate": {c: round(v / n, 4) for c, v in yes.items()},
+           "criteria": {"1_B_gate_yield_ge_0.20": bool(c1), "2_B_yes_ge_D_minus_10pp": bool(c2),
+                        "3_B_younger_pairwise": c3, "3_note": c3_note},
+           "B_valid": valid, "verdict": "B 有效" if valid else ("B 無效（(3) 樣本不足）" if c3 is None else "B 無效")}
+    write_json(rd / "eval" / "decision.json", out)
+    print(json.dumps(out, ensure_ascii=False, indent=1))
+
+
 # ---- C 槽 ----
 
 def do_c_check(cfg, rd, args):
@@ -553,7 +876,8 @@ def do_c_check(cfg, rd, args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["prepare", "preflight", "dry-run", "score", "check-smoke", "wrinkle-list", "summary",
-                                     "blind-build", "blind-serve", "blind-merge", "c-check"])
+                                     "blind-build", "blind-serve", "blind-merge", "pairwise-build", "pairwise-serve",
+                                     "pairwise-analyze", "decide", "c-check"])
     ap.add_argument("--config", default=DEFAULT_CONFIG)
     ap.add_argument("--run")
     ap.add_argument("--scale", default="full")
@@ -564,6 +888,7 @@ def main():
     {"prepare": do_prepare, "preflight": do_preflight, "dry-run": do_dry_run, "score": do_score,
      "check-smoke": do_check_smoke, "wrinkle-list": do_wrinkle_list, "summary": do_summary,
      "blind-build": do_blind_build, "blind-serve": do_blind_serve, "blind-merge": do_blind_merge,
+     "pairwise-build": do_pw_build, "pairwise-serve": do_pw_serve, "pairwise-analyze": do_pw_analyze, "decide": do_decide,
      "c-check": do_c_check}[args.mode](cfg, rd, args)
 
 
