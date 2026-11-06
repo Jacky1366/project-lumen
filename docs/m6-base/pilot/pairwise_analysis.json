@@ -1,0 +1,601 @@
+{
+  "analyzed_at": "2026-11-05T20:44:10-07:00",
+  "n_images": 21,
+  "n_pairs": 92,
+  "n_orig": 84,
+  "n_repeat": 8,
+  "yes_counts": {
+    "B": 9,
+    "D": 12
+  },
+  "results_saved_at": "2026-11-06T03:43:55.591Z",
+  "tie_rate": {
+    "all": 0.0761,
+    "all_n": 7,
+    "originals": 0.0833,
+    "originals_n": 7
+  },
+  "left_rate_originals_no_tie": {
+    "rate": 0.4805,
+    "n": 77
+  },
+  "consistency": {
+    "exclude_tie": {
+      "n": 8,
+      "agree": 0.875
+    },
+    "include_tie": {
+      "n": 8,
+      "agree": 0.875
+    },
+    "pairs": [
+      {
+        "orig_n": 21,
+        "repeat_n": 64,
+        "orig": 17,
+        "repeat": 17,
+        "orig_choice": "right",
+        "repeat_choice": "left"
+      },
+      {
+        "orig_n": 12,
+        "repeat_n": 66,
+        "orig": 18,
+        "repeat": 18,
+        "orig_choice": "left",
+        "repeat_choice": "right"
+      },
+      {
+        "orig_n": 27,
+        "repeat_n": 71,
+        "orig": 16,
+        "repeat": 16,
+        "orig_choice": "left",
+        "repeat_choice": "right"
+      },
+      {
+        "orig_n": 39,
+        "repeat_n": 76,
+        "orig": 15,
+        "repeat": 16,
+        "orig_choice": "left",
+        "repeat_choice": "left"
+      },
+      {
+        "orig_n": 31,
+        "repeat_n": 79,
+        "orig": 14,
+        "repeat": 14,
+        "orig_choice": "left",
+        "repeat_choice": "right"
+      },
+      {
+        "orig_n": 56,
+        "repeat_n": 82,
+        "orig": 14,
+        "repeat": 14,
+        "orig_choice": "right",
+        "repeat_choice": "left"
+      },
+      {
+        "orig_n": 22,
+        "repeat_n": 83,
+        "orig": 16,
+        "repeat": 16,
+        "orig_choice": "right",
+        "repeat_choice": "left"
+      },
+      {
+        "orig_n": 44,
+        "repeat_n": 87,
+        "orig": 20,
+        "repeat": 20,
+        "orig_choice": "right",
+        "repeat_choice": "left"
+      }
+    ]
+  },
+  "usable_rule_of_pairwise_age": {
+    "rule": {
+      "min_repeat_n": 6,
+      "min_repeat_agree": 0.75,
+      "max_tie_rate_originals": 0.3
+    },
+    "verdict": "可用"
+  },
+  "condition_mean_bt": {
+    "main": {
+      "D": 0.635,
+      "B": -0.8466,
+      "B_minus_D": -1.4816
+    },
+    "all_no_tie": {
+      "D": 0.6709,
+      "B": -0.8945,
+      "B_minus_D": -1.5653
+    },
+    "tie_as_half": {
+      "D": 0.6245,
+      "B": -0.8326,
+      "B_minus_D": -1.4571
+    },
+    "main_diff_bootstrap_ci95": [
+      -1.5912,
+      -1.1644
+    ],
+    "main_diff_bootstrap_frac_below_0": 1.0
+  },
+  "bt": {
+    "prior_sd": 1.0,
+    "main_judgments": 77,
+    "ranking": [
+      {
+        "rank": 1,
+        "score": 1.4158,
+        "ci95": [
+          0.74,
+          1.782
+        ],
+        "rank_ci95": [
+          1,
+          6
+        ],
+        "score_all_no_tie": 1.4669,
+        "score_tie_as_half": 1.4297,
+        "older_wins": 8,
+        "games": 8,
+        "image_id": "D_B070_s0",
+        "condition": "D",
+        "angle": "looking down",
+        "old_note": false,
+        "est_age": 30,
+        "sim_ref1": 0.7811
+      },
+      {
+        "rank": 2,
+        "score": 1.3719,
+        "ci95": [
+          0.736,
+          1.752
+        ],
+        "rank_ci95": [
+          1,
+          6
+        ],
+        "score_all_no_tie": 1.3588,
+        "score_tie_as_half": 1.3627,
+        "older_wins": 8,
+        "games": 8,
+        "image_id": "D_B074_s0",
+        "condition": "D",
+        "angle": "looking down",
+        "old_note": false,
+        "est_age": 26,
+        "sim_ref1": 0.681
+      },
+      {
+        "rank": 3,
+        "score": 1.1728,
+        "ci95": [
+          0.371,
+          1.745
+        ],
+        "rank_ci95": [
+          1,
+          8
+        ],
+        "score_all_no_tie": 1.0477,
+        "score_tie_as_half": 1.1682,
+        "older_wins": 7,
+        "games": 8,
+        "image_id": "D_A007_s0",
+        "condition": "D",
+        "angle": "three-quarter left",
+        "old_note": false,
+        "est_age": 31,
+        "sim_ref1": 0.7532
+      },
+      {
+        "rank": 4,
+        "score": 0.9734,
+        "ci95": [
+          0.089,
+          1.635
+        ],
+        "rank_ci95": [
+          1,
+          10
+        ],
+        "score_all_no_tie": 1.3427,
+        "score_tie_as_half": 0.8894,
+        "older_wins": 6,
+        "games": 8,
+        "image_id": "D_A048_s0",
+        "condition": "D",
+        "angle": "three-quarter right",
+        "old_note": false,
+        "est_age": 29,
+        "sim_ref1": 0.8236
+      },
+      {
+        "rank": 5,
+        "score": 0.6472,
+        "ci95": [
+          -0.085,
+          1.291
+        ],
+        "rank_ci95": [
+          2,
+          12
+        ],
+        "score_all_no_tie": 0.67,
+        "score_tie_as_half": 0.6525,
+        "older_wins": 5,
+        "games": 8,
+        "image_id": "D_A040_s0",
+        "condition": "D",
+        "angle": "three-quarter right",
+        "old_note": false,
+        "est_age": 30,
+        "sim_ref1": 0.8055
+      },
+      {
+        "rank": 6,
+        "score": 0.6312,
+        "ci95": [
+          -0.19,
+          1.324
+        ],
+        "rank_ci95": [
+          2,
+          13
+        ],
+        "score_all_no_tie": 0.692,
+        "score_tie_as_half": 0.6233,
+        "older_wins": 5,
+        "games": 8,
+        "image_id": "D_B061_s0",
+        "condition": "D",
+        "angle": "looking down",
+        "old_note": false,
+        "est_age": 27,
+        "sim_ref1": 0.7853
+      },
+      {
+        "rank": 7,
+        "score": 0.585,
+        "ci95": [
+          -0.356,
+          1.308
+        ],
+        "rank_ci95": [
+          2,
+          14
+        ],
+        "score_all_no_tie": 0.4927,
+        "score_tie_as_half": 0.4481,
+        "older_wins": 4,
+        "games": 8,
+        "image_id": "D_A046_s0",
+        "condition": "D",
+        "angle": "three-quarter right",
+        "old_note": false,
+        "est_age": 29,
+        "sim_ref1": 0.8699
+      },
+      {
+        "rank": 8,
+        "score": 0.5506,
+        "ci95": [
+          -0.135,
+          1.212
+        ],
+        "rank_ci95": [
+          2,
+          12
+        ],
+        "score_all_no_tie": 0.6762,
+        "score_tie_as_half": 0.5504,
+        "older_wins": 5,
+        "games": 8,
+        "image_id": "D_A045_s0",
+        "condition": "D",
+        "angle": "three-quarter right",
+        "old_note": false,
+        "est_age": 29,
+        "sim_ref1": 0.7354
+      },
+      {
+        "rank": 9,
+        "score": 0.2669,
+        "ci95": [
+          -0.364,
+          0.925
+        ],
+        "rank_ci95": [
+          4,
+          14
+        ],
+        "score_all_no_tie": 0.2452,
+        "score_tie_as_half": 0.2645,
+        "older_wins": 5,
+        "games": 8,
+        "image_id": "D_A027_s0",
+        "condition": "D",
+        "angle": "three-quarter left",
+        "old_note": false,
+        "est_age": 32,
+        "sim_ref1": 0.8563
+      },
+      {
+        "rank": 10,
+        "score": 0.1041,
+        "ci95": [
+          -0.534,
+          0.723
+        ],
+        "rank_ci95": [
+          5,
+          15
+        ],
+        "score_all_no_tie": 0.1689,
+        "score_tie_as_half": 0.1985,
+        "older_wins": 3,
+        "games": 8,
+        "image_id": "D_B087_s0",
+        "condition": "D",
+        "angle": "profile",
+        "old_note": false,
+        "est_age": 31,
+        "sim_ref1": 0.7853
+      },
+      {
+        "rank": 11,
+        "score": 0.023,
+        "ci95": [
+          -0.735,
+          0.712
+        ],
+        "rank_ci95": [
+          6,
+          16
+        ],
+        "score_all_no_tie": 0.0178,
+        "score_tie_as_half": -0.0007,
+        "older_wins": 4,
+        "games": 8,
+        "image_id": "D_A042_s0",
+        "condition": "D",
+        "angle": "three-quarter right",
+        "old_note": false,
+        "est_age": 27,
+        "sim_ref1": 0.8591
+      },
+      {
+        "rank": 12,
+        "score": -0.1198,
+        "ci95": [
+          -0.872,
+          0.692
+        ],
+        "rank_ci95": [
+          5,
+          17
+        ],
+        "score_all_no_tie": -0.1463,
+        "score_tie_as_half": -0.225,
+        "older_wins": 4,
+        "games": 8,
+        "image_id": "B_B075_s0",
+        "condition": "B",
+        "angle": "looking down",
+        "old_note": false,
+        "est_age": 30,
+        "sim_ref1": 0.7194
+      },
+      {
+        "rank": 13,
+        "score": -0.1224,
+        "ci95": [
+          -0.803,
+          0.536
+        ],
+        "rank_ci95": [
+          7,
+          17
+        ],
+        "score_all_no_tie": -0.1286,
+        "score_tie_as_half": -0.0929,
+        "older_wins": 3,
+        "games": 8,
+        "image_id": "D_A038_s0",
+        "condition": "D",
+        "angle": "three-quarter right",
+        "old_note": false,
+        "est_age": 29,
+        "sim_ref1": 0.8577
+      },
+      {
+        "rank": 14,
+        "score": -0.5144,
+        "ci95": [
+          -1.195,
+          0.232
+        ],
+        "rank_ci95": [
+          9,
+          19
+        ],
+        "score_all_no_tie": -0.523,
+        "score_tie_as_half": -0.5196,
+        "older_wins": 3,
+        "games": 8,
+        "image_id": "B_A042_s0",
+        "condition": "B",
+        "angle": "three-quarter right",
+        "old_note": false,
+        "est_age": 24,
+        "sim_ref1": 0.8907
+      },
+      {
+        "rank": 15,
+        "score": -0.5298,
+        "ci95": [
+          -1.091,
+          0.204
+        ],
+        "rank_ci95": [
+          9,
+          19
+        ],
+        "score_all_no_tie": -0.609,
+        "score_tie_as_half": -0.5208,
+        "older_wins": 3,
+        "games": 8,
+        "image_id": "B_A046_s0",
+        "condition": "B",
+        "angle": "three-quarter right",
+        "old_note": false,
+        "est_age": 27,
+        "sim_ref1": 0.8525
+      },
+      {
+        "rank": 16,
+        "score": -0.5531,
+        "ci95": [
+          -1.02,
+          -0.008
+        ],
+        "rank_ci95": [
+          11,
+          18
+        ],
+        "score_all_no_tie": -0.6074,
+        "score_tie_as_half": -0.476,
+        "older_wins": 1,
+        "games": 8,
+        "image_id": "B_A027_s0",
+        "condition": "B",
+        "angle": "three-quarter left",
+        "old_note": false,
+        "est_age": 27,
+        "sim_ref1": 0.7146
+      },
+      {
+        "rank": 17,
+        "score": -0.846,
+        "ci95": [
+          -1.441,
+          -0.062
+        ],
+        "rank_ci95": [
+          11,
+          20
+        ],
+        "score_all_no_tie": -1.0173,
+        "score_tie_as_half": -0.8216,
+        "older_wins": 1,
+        "games": 8,
+        "image_id": "B_B087_s0",
+        "condition": "B",
+        "angle": "profile",
+        "old_note": false,
+        "est_age": 27,
+        "sim_ref1": 0.7449
+      },
+      {
+        "rank": 18,
+        "score": -0.9481,
+        "ci95": [
+          -1.594,
+          -0.197
+        ],
+        "rank_ci95": [
+          12,
+          21
+        ],
+        "score_all_no_tie": -0.9668,
+        "score_tie_as_half": -0.9712,
+        "older_wins": 1,
+        "games": 8,
+        "image_id": "B_B070_s0",
+        "condition": "B",
+        "angle": "looking down",
+        "old_note": false,
+        "est_age": 24,
+        "sim_ref1": 0.6153
+      },
+      {
+        "rank": 19,
+        "score": -1.117,
+        "ci95": [
+          -1.609,
+          -0.386
+        ],
+        "rank_ci95": [
+          13,
+          21
+        ],
+        "score_all_no_tie": -1.113,
+        "score_tie_as_half": -1.1077,
+        "older_wins": 1,
+        "games": 8,
+        "image_id": "B_A048_s0",
+        "condition": "B",
+        "angle": "three-quarter right",
+        "old_note": false,
+        "est_age": 25,
+        "sim_ref1": 0.6062
+      },
+      {
+        "rank": 20,
+        "score": -1.3812,
+        "ci95": [
+          -1.758,
+          -0.785
+        ],
+        "rank_ci95": [
+          16,
+          21
+        ],
+        "score_all_no_tie": -1.3851,
+        "score_tie_as_half": -1.3807,
+        "older_wins": 0,
+        "games": 8,
+        "image_id": "B_A009_s0",
+        "condition": "B",
+        "angle": "three-quarter left",
+        "old_note": false,
+        "est_age": 26,
+        "sim_ref1": 0.6838
+      },
+      {
+        "rank": 21,
+        "score": -1.6103,
+        "ci95": [
+          -1.988,
+          -0.845
+        ],
+        "rank_ci95": [
+          17,
+          21
+        ],
+        "score_all_no_tie": -1.6824,
+        "score_tie_as_half": -1.4709,
+        "older_wins": 0,
+        "games": 8,
+        "image_id": "B_A040_s0",
+        "condition": "B",
+        "angle": "three-quarter right",
+        "old_note": false,
+        "est_age": 28,
+        "sim_ref1": 0.6462
+      }
+    ]
+  },
+  "timing": {
+    "median_sec_per_pair": 2.68,
+    "total_min": 6.5,
+    "changed_answers": 0
+  }
+}

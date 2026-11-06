@@ -1,0 +1,49 @@
+{
+  "decided_at": "2026-11-05T20:44:16-07:00",
+  "rule": {
+    "status": "fixed",
+    "decided": "2026-11-05",
+    "min_gate_yield_B": 0.2,
+    "max_yes_drop_vs_D": 0.1,
+    "pairwise_B_younger": true,
+    "min_yes_each_for_3": 6,
+    "record_only": [
+      "by_angle_gate_yield",
+      "by_angle_yes",
+      "sim_ref1",
+      "ref2_lean",
+      "est_age",
+      "angle_ok_rate",
+      "direction_ok_rate",
+      "wrinkle_mouthcorner_frac",
+      "old_rate",
+      "seconds_per_image",
+      "baseline_v01_full",
+      "baseline_d2_base"
+    ]
+  },
+  "gate_pass": {
+    "D": 11,
+    "B": 11
+  },
+  "gate_yield": {
+    "D": 0.4583,
+    "B": 0.4583
+  },
+  "yes": {
+    "D": 12,
+    "B": 9
+  },
+  "yes_rate": {
+    "D": 0.5,
+    "B": 0.375
+  },
+  "criteria": {
+    "1_B_gate_yield_ge_0.20": true,
+    "2_B_yes_ge_D_minus_10pp": false,
+    "3_B_younger_pairwise": true,
+    "3_note": "B 平均 -0.8466 vs D 平均 0.635"
+  },
+  "B_valid": false,
+  "verdict": "B 無效"
+}
