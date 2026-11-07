@@ -52,7 +52,7 @@
 | `L:\LumenData\characters\luna\runs\` | 正式 run（v0：`20261021_v0full001`；v0.1：`20261026_v01full001`，資料集 45 張、LoRA、評估都在這裡） |
 | `L:\LumenData\experiments\` | m1、m1b、m3a、m3b、m4_speed、m5_front、m5_pony、m5_age_bias、m5_angle、v01_front、v01_frontfix、v01_skinfix、skin_retouch 實驗 |
 | `L:\LumenData\characters\luna\pony_pool\` | Jacky 的舊 Pony 圖 97 張（唯讀；Ref1、Ref2 也是這批來源） |
-| `C:\Stable Diffusion` | 舊流程（Forge 一鍵包，git dfdcbab）。**不得移動、改名或修改任何檔案**（venv 寫死絕對路徑） |
+| `C:\Stable Diffusion` | 舊流程（Forge 一鍵包，git dfdcbab）。**不得移動、改名或修改任何檔案**（venv 寫死絕對路徑）。**已封存到 `L:\LumenData\models\pony\` 與 `docs\legacy-forge.md`；C:\Stable Diffusion 由 Jacky 刪除**（2026-11-07 封存；重新安裝後不保證像素相同，見 legacy-forge.md）。刪除後無法使用：`scripts\start_forge.ps1`、`scripts\lumen\m5_pony.py`（Forge 相關功能）、`configs\m5_pony\experiment.yaml`（`forge.root`、`c_drive_watch.full_tree` 指向 C:\Stable Diffusion）。依賴 `m5_pony c-check` 的 `run_v01_front.ps1`、`run_makeup_test.ps1`、`run_m5_angle.ps1`：c-check 仍可執行，但 C:\Stable Diffusion 部分會顯示全部刪除、失去意義，只剩 ComfyUI 新圖片的檢查有效。這些腳本都未修改 |
 | `<run>\pilots\<佇列>\<試點>\` | 試點的資料集複本、訓練與評估輸出（不更新 run 本身的 state.json） |
 
 **參考圖估計年齡**：Ref1 24、Ref2 28、ref1_flip 26、canonical 30（ArcFace：Ref1 對 ref1_flip 只有 0.91）
