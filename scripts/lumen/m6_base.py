@@ -40,7 +40,12 @@ from m1_common import (images_on_c_drive, jobs, load_config, read_json, read_jso
                        run_dir, upsample_key, write_json)
 
 DEFAULT_CONFIG = "configs/m6_base/pilot.yaml"
-COND_OF_MODEL = {"flux3": "D", "flux3base": "B"}
+COND_OF_MODEL = {"flux3": "D", "flux3base": "B", "flux3base_posref": "Bp"}   # Bp ＝ run002 的 B'
+
+
+def blind_conds(cfg):
+    """進盲測的條件（run002 的 Drepro、Brepro 不進）。"""
+    return [c for c, v in cfg["conditions"].items() if v.get("blind", True)]
 
 
 def mean(vals):
@@ -168,8 +173,12 @@ def do_dry_run(cfg, rd, args):
               **{k: d[k] == lg[k] for k in ("steps", "cfg", "sampler", "scheduler")}, "negative": "negative" not in d},
         "B": {**{k: b[k] == lm[k] for k in ("text_encoder", "vae", "clip_type")},
               **{k: b[k] == kb["generation"][k] for k in ("unet", "steps", "cfg", "sampler", "scheduler", "negative")},
-              "unet_check": b["unet_check"] == kb["unet_check"]},
+              "unet_check": b["unet_check"] == kb["unet_check"], "ref_in_negative_default": "ref_in_negative" not in b},
         "size": cfg["width"] == lg["width"] and cfg["height"] == lg["height"]}
+    if "flux3base_posref" in cfg["models"]:   # run002 的 B'：和 B 只差 ref_in_negative: false
+        bp = cfg["models"]["flux3base_posref"]
+        model_check["Bp"] = {"same_as_B_except_ref_in_negative": {k: v for k, v in bp.items() if k != "ref_in_negative"} == b,
+                             "ref_in_negative_false": bp.get("ref_in_negative") is False}
     for c, v in model_check.items():
         if (isinstance(v, dict) and not all(v.values())) or v is False:
             problems.append(f"模型／取樣設定不符（{c}）：{[k for k, x in v.items() if not x] if isinstance(v, dict) else v}")
@@ -188,13 +197,18 @@ def do_dry_run(cfg, rd, args):
         neg_ok = (g["5"]["class_type"] == "CLIPTextEncode" and g["5"]["inputs"]["text"] == "") if m.get("negative") == "empty_prompt" \
             else g["5"]["class_type"] == "ConditioningZeroOut"
         ks = g["9"]["inputs"]
+        if m.get("ref_in_negative", True) is False:   # B'：negative 不加參考圖
+            neg_ok = neg_ok and ks["negative"] == ["5", 0] and "negative" not in g["7"]["inputs"]
+        else:
+            neg_ok = neg_ok and ks["negative"] == ["7", 1] and g["7"]["inputs"].get("negative") == ["5", 0]
         ok = {"refs": j["refs"] == want and wired == [names[r] for r in want],
               "prompt": prompt == up_src[j["instruction_id"]]["upsampled"] and g["4"]["inputs"]["text"] == prompt,
               "seed": j["seed"] == seeds[j["instruction_id"]][j["seed_index"]] == ks["seed"],
               "size": g["8"]["inputs"]["width"] == lg["width"] and g["8"]["inputs"]["height"] == lg["height"],
               "model": g["1"]["inputs"]["unet_name"] == m["unet"] and ks["steps"] == m["steps"] and ks["cfg"] == m["cfg"]
               and ks["sampler_name"] == m["sampler"] and ks["scheduler"] == m["scheduler"],
-              "negative": neg_ok, "condition": COND_OF_MODEL[j["model"]] == j["condition"],
+              "negative": neg_ok,
+              "condition": COND_OF_MODEL[j["model"]] == cfg["conditions"][j["condition"]].get("repro_of", j["condition"]),
               "no_lora": not any(v["class_type"].startswith("Lora") for v in g.values())}
         by_slot.setdefault(f"{j['instruction_id']}_s{j['seed_index']}", {})[j["condition"]] = (prompt, j["seed"], tuple(j["refs"]))
         print(f"{j['image_id']}：{g['1']['inputs']['unet_name']}、{ks['steps']} 步、cfg {ks['cfg']}、negative {g['5']['class_type']}；"
@@ -205,9 +219,10 @@ def do_dry_run(cfg, rd, args):
         if len(set(dd.values())) > 1:
             problems.append(f"{slot}：D、B 的 prompt、seed 或參考圖不同")
     unet = None
-    if any(j["model"] == "flux3base" for j in js):
+    base_jobs = [j for j in js if "unet_check" in cfg["models"][j["model"]]]
+    if base_jobs:
         print("unet 檢查（全檔 SHA-256，約 1～2 分鐘）…", flush=True)
-        unet = check_unet(b["unet_check"])
+        unet = check_unet(cfg["models"][base_jobs[0]["model"]]["unet_check"])
         write_json(rd / "logs" / "unet_check.json", unet)
         print(f"unet 檢查：SHA-256 {'相符' if unet['sha_ok'] else '不符'}，非蒸餾版 {unet['non_distilled']}")
         if not unet["ok"]:
@@ -241,6 +256,10 @@ def do_score(cfg, rd, args):
     primary = char["references"]["primary_reference"]
     rl = char["thresholds"]["ref2_lean"]
     ins = {i["id"]: i for i in cfg["instructions"]}
+    # run002：只評分 gate.score_conditions（B'）；重現性檢查的圖不評分；source: run001 的條件沿用 run001 的評分列（未設定 = 全部評分，同 run001）
+    score_conds = cfg["gate"].get("score_conditions") or list(cfg["conditions"])
+    gen = {iid: g for iid, g in gen.items() if g["condition"] in score_conds}
+    imported, imported_quota = import_run001(cfg)
     scorer = FaceScorer(char, pipe)
     clip = ClipImageScorer({"clip_model_dir": pipe["scoring"]["clip"]["model_dir"], "scene_prompts": char["scene_prompts"]})
     rows, clip_embs = {}, {}
@@ -269,8 +288,8 @@ def do_score(cfg, rd, args):
               flush=True)
     # 整批（每個條件分開）：copy_quota、重複；沒有入選目標
     cq = char["thresholds"]["copy_flag"]["copy_quota"]
-    quota_logs = {}
-    for c in cfg["conditions"]:
+    quota_logs = dict(imported_quota)
+    for c in score_conds:
         store = {iid: r for iid, r in rows.items() if r["condition"] == c}
         if not store:
             continue
@@ -282,8 +301,13 @@ def do_score(cfg, rd, args):
         quota_logs[c] = {**targets["copy_quota"], **s3_gate.decide(store, clip_embs, targets, pipe)}
     for r in rows.values():
         r["gate_pass"] = r["status"] == "selected"
+    rows.update(imported)
     out = {"scored_at": now_iso(), "min_age": min_age, "ref1_age": stage0["references"][primary]["est_age"],
            "copy_quota": quota_logs, "images": rows, "c_drive_new_images": c_drive_new(rd)}
+    if imported:
+        out["imported"] = {"from": str(Path(cfg["experiment_root"]) / cfg["run001"] / "eval" / "scores.json"),
+                           "conditions": sorted({r["condition"] for r in imported.values()}), "images": len(imported),
+                           "note": "評分列與關卡結果原樣沿用 run001；每張圖檔 SHA-256 與 run001 記錄相同"}
     write_json(rd / "eval" / "scores.json", out)
     for c in cfg["conditions"]:
         rs = [r for r in rows.values() if r["condition"] == c]
@@ -292,6 +316,25 @@ def do_score(cfg, rd, args):
                   f"淘汰原因 {dict(Counter(x for r in rs for x in r['reasons']))}")
     if out["c_drive_new_images"]:
         sys.exit(f"C 槽有新圖片：{out['c_drive_new_images']}")
+
+
+def import_run001(cfg):
+    """source: run001 的條件：讀 run001 scores.json 的評分列（含關卡結果），每張圖檔 SHA-256 必須與記錄相同（否則停止）。"""
+    conds = [c for c, v in cfg["conditions"].items() if v.get("source") == "run001"]
+    if not conds:
+        return {}, {}
+    p = Path(cfg["experiment_root"]) / cfg["run001"] / "eval" / "scores.json"
+    s = read_json(p, None)
+    if not s:
+        sys.exit(f"讀不到 {p}")
+    rows = {iid: dict(r, imported_from=str(p)) for iid, r in s["images"].items() if r["condition"] in conds}
+    n_want = len(conds) * len(cfg["instructions"])
+    if len(rows) != n_want:
+        sys.exit(f"run001 的 {conds} 評分列 {len(rows)} 張 ≠ {n_want}；停止")
+    bad = [iid for iid, r in rows.items() if sha256(r["file"]) != r["file_sha256"]]
+    if bad:
+        sys.exit(f"run001 圖檔與評分時的 SHA-256 不同：{bad}；停止")
+    return rows, {c: s["copy_quota"][c] for c in conds}
 
 
 def c_drive_new(rd):
@@ -424,7 +467,9 @@ def do_summary(cfg, rd, args):
            "copy_quota": sc["copy_quota"], "generate_summary": read_json(rd / "logs" / "generate_summary.json", []),
            "baselines": baselines(cfg)}
     write_json(rd / "eval" / "summary.json", out)
-    L = [f"# m6_base 試點：D（Distilled）vs B（Base）— 自動產生，只記錄、不做結論", "", f"彙整：{out['summarized_at']}", ""]
+    dn = cfg.get("display_names", {})
+    title = "D（Distilled）vs B（Base）" if conds == ["D", "B"] else " vs ".join(dn.get(c, c) for c in conds)
+    L = [f"# m6_base {rd.name}：{title} — 自動產生，只記錄、不做結論", "", f"彙整：{out['summarized_at']}", ""]
     hdr = "| 條件 | 角度 | n | 臉 | 關卡通過 | 產出率 | 對 Ref1 | ref2_lean d | ref2_lean 淘汰 | 估計年齡 | 角度正確 | 方向正確 | 嘴角外側皺紋 | 每張秒數（中位） |"
     L += [hdr, "|" + "---|" * 14]
     for c in conds:
@@ -451,8 +496,9 @@ def do_blind_build(cfg, rd, args):
     bd, key_path = blind_dirs(rd)
     if key_path.exists():
         sys.exit(f"{bd} 已有盲測頁；為避免覆蓋既有結果，停止")
-    rows = sorted(sc["images"].values(), key=lambda r: r["image_id"])
-    n_want = 2 * len(cfg["instructions"])
+    bconds = blind_conds(cfg)
+    rows = sorted((r for r in sc["images"].values() if r["condition"] in bconds), key=lambda r: r["image_id"])
+    n_want = len(bconds) * len(cfg["instructions"])
     if len(rows) != n_want:
         sys.exit(f"評分 {len(rows)} 張 ≠ {n_want}；停止")
     (bd / "img").mkdir(parents=True, exist_ok=True)
@@ -478,7 +524,7 @@ def do_blind_build(cfg, rd, args):
         sys.exit("盲測頁的備註欄格式不同，無法加入備註提示")
     page = page.replace(old_ph, f'placeholder="{html.escape(cfg["blind"]["note_placeholder"])}"')
     write_json(key_path, {"shuffle_seed": cfg["blind"]["shuffle_seed"], "built_at": now_iso(),
-                          "conditions": list(cfg["conditions"]), "note_rule": "old = 備註含 old（common.note_flags）",
+                          "conditions": bconds, "note_rule": "old = 備註含 old（common.note_flags）",
                           "prefill": False, "order": list(key), "key": key})
     (bd / "index.html").write_text(page, encoding="utf-8")
     print(f"盲測頁：{bd / 'index.html'}（{len(key)} 張；偵測不到臉 {sum(not i['face'] for i in items)} 張；"
@@ -661,10 +707,13 @@ def do_pw_build(cfg, rd, args):
         sys.exit(f"STOP：{base} 已有 key.json 或 page\\（不覆蓋）")
     yes = yes_images(cfg, rd)
     cnt = Counter(v["condition"] for _, v in yes)
-    if min(cnt.get("D", 0), cnt.get("B", 0)) < pc["min_yes_each"]:
-        write_json(base / "skipped.json", {"at": now_iso(), "yes": dict(cnt), "rule": f"D 或 B 的「是」< {pc['min_yes_each']}",
-                                           "verdict_3": "樣本不足"})
-        print(f"「是」D {cnt.get('D', 0)}、B {cnt.get('B', 0)}：有一方 < {pc['min_yes_each']} → 跳過成對比較，(3) 樣本不足")
+    bconds = blind_conds(cfg)
+    if min(cnt.get(c, 0) for c in bconds) < pc["min_yes_each"]:
+        item = "(3)" if bconds == ["D", "B"] else "(2)"
+        write_json(base / "skipped.json", {"at": now_iso(), "yes": {c: cnt.get(c, 0) for c in bconds},
+                                           "rule": f"{'、'.join(bconds)} 任一組的「是」< {pc['min_yes_each']}",
+                                           f"verdict_{item[1]}": "樣本不足"})
+        print(f"「是」{ {c: cnt.get(c, 0) for c in bconds} }：有一組 < {pc['min_yes_each']} → 跳過成對比較，{item} 樣本不足")
         return
     n = len(yes)
     k = pw_k(n, pc["k_max"])
@@ -691,7 +740,7 @@ def do_pw_build(cfg, rd, args):
     (page / "index.html").write_text(PAGE_HTML, encoding="utf-8")
     write_json(key_path, {"built_at": now_iso(), "config": pc, "yes_counts": dict(cnt), "checks": chk, "images": imgs, "sequence": seq})
     print(json.dumps(chk, ensure_ascii=False))
-    print(f"成對比較頁：{page}（{n} 張：D {cnt['D']}、B {cnt['B']}；{len(seq)} 對）")
+    print(f"成對比較頁：{page}（{n} 張：{'、'.join(f'{c} {cnt[c]}' for c in bconds)}；{len(seq)} 對）")
 
 
 def do_pw_serve(cfg, rd, args):
@@ -785,15 +834,25 @@ def do_pw_analyze(cfg, rd, args):
     rng = np.random.default_rng(bs["seed"])
     Bm = np.array([bt_fit(n, [main_w[i] for i in rng.integers(0, len(main_w), len(main_w))], sd) for _ in range(bs["n"])])
     cond = np.array([im["condition"] for im in imgs])
-    dmask, bmask = cond == "D", cond == "B"
+    conds = [c for c in blind_conds(cfg) if (cond == c).any()]
+    masks = {c: cond == c for c in conds}
 
     def cmeans(t):
-        return {"D": round(float(t[dmask].mean()), 4), "B": round(float(t[bmask].mean()), 4),
-                "B_minus_D": round(float(t[bmask].mean() - t[dmask].mean()), 4)}
-    diffs = Bm[:, bmask].mean(1) - Bm[:, dmask].mean(1)
-    out["condition_mean_bt"] = {"main": cmeans(th), "all_no_tie": cmeans(th_all), "tie_as_half": cmeans(th_half),
-                                "main_diff_bootstrap_ci95": [round(float(np.percentile(diffs, 2.5)), 4), round(float(np.percentile(diffs, 97.5)), 4)],
-                                "main_diff_bootstrap_frac_below_0": round(float((diffs < 0).mean()), 4)}
+        o = {c: round(float(t[m].mean()), 4) for c, m in masks.items()}
+        o.update({f"{c}_minus_D": round(float(t[m].mean() - t[masks["D"]].mean()), 4) for c, m in masks.items() if c != "D"})
+        return o
+    boot = {}
+    for c, m in masks.items():
+        if c != "D":
+            dd = Bm[:, m].mean(1) - Bm[:, masks["D"]].mean(1)
+            boot[c] = {"ci95": [round(float(np.percentile(dd, 2.5)), 4), round(float(np.percentile(dd, 97.5)), 4)],
+                       "frac_below_0": round(float((dd < 0).mean()), 4)}
+    out["condition_mean_bt"] = {"main": cmeans(th), "all_no_tie": cmeans(th_all), "tie_as_half": cmeans(th_half)}
+    if conds == ["D", "B"]:   # run001 的欄位名稱
+        out["condition_mean_bt"].update({"main_diff_bootstrap_ci95": boot["B"]["ci95"],
+                                         "main_diff_bootstrap_frac_below_0": boot["B"]["frac_below_0"]})
+    else:
+        out["condition_mean_bt"]["main_minus_D_bootstrap"] = boot
     rk, BR = ranks_desc(th), np.array([ranks_desc(b) for b in Bm])
     wins_c, games_c = Counter(), Counter()
     for s in orig:
@@ -830,6 +889,8 @@ def do_pw_analyze(cfg, rd, args):
 def do_decide(cfg, rd, args):
     from fractions import Fraction
     dc = cfg["decision"]
+    if dc.get("kind") == "run002_bprime":
+        return do_decide_run002(cfg, rd, args)
     n = cfg["gate"]["per_condition_images"]
     sc = read_json(rd / "eval" / "scores.json", None)["images"]
     b = read_json(rd / "eval" / "blind_summary.json", None)
@@ -858,6 +919,431 @@ def do_decide(cfg, rd, args):
     print(json.dumps(out, ensure_ascii=False, indent=1))
 
 
+# ---- run002：重現性檢查、判定 ----
+
+def do_repro_check(cfg, rd, args):
+    """Drepro／Brepro 與 run001 同題同 seed 的圖解碼後逐像素比較（RGB 完全相同才通過；不同就停止）。"""
+    import numpy as np
+    from PIL import Image
+    old = read_json(Path(cfg["experiment_root"]) / cfg["run001"] / "eval" / "scores.json", None)["images"]
+    gen = gen_records(rd)
+    out, ok_all = {"checked_at": now_iso(), "rule": "RGB 陣列完全相同", "pairs": {}}, True
+    for new_id, old_id in cfg["repro"]["pairs"].items():
+        g = gen.get(new_id)
+        if not g or not Path(g["file"]).exists():
+            sys.exit(f"STOP：重現圖 {new_id} 不存在")
+        pn, po = Path(g["file"]), Path(old[old_id]["file"])
+        with Image.open(pn) as a_, Image.open(po) as b_:
+            a, b = np.asarray(a_.convert("RGB")), np.asarray(b_.convert("RGB"))
+        same_shape = a.shape == b.shape
+        diff = np.abs(a.astype(np.int16) - b.astype(np.int16)) if same_shape else None
+        rec = {"run002": str(pn), "run001": str(po), "shape": [list(a.shape), list(b.shape)],
+               "pixel_identical": bool(same_shape and not diff.any()),
+               "max_abs_diff": int(diff.max()) if same_shape else None,
+               "n_diff_pixels": int(diff.any(axis=2).sum()) if same_shape else None,
+               "file_sha256": {"run002": sha256(pn), "run001": sha256(po)},
+               "seed": [g["seed"], old[old_id]["seed"]], "wall_seconds_run002": g.get("wall_seconds")}
+        out["pairs"][new_id] = rec
+        ok_all &= rec["pixel_identical"]
+        print(f"{new_id} vs run001 {old_id}：{'像素完全相同' if rec['pixel_identical'] else '不同'}"
+              f"（最大差 {rec['max_abs_diff']}、不同像素 {rec['n_diff_pixels']}）")
+    out["ok"] = bool(ok_all)
+    write_json(rd / "logs" / "repro_check.json", out)
+    if not ok_all:
+        sys.exit("STOP：重現性檢查不通過（與 run001 像素不同）")
+
+
+def blind_labels_run001(cfg):
+    b = read_json(Path(cfg["experiment_root"]) / cfg["run001"] / "eval" / "blind_summary.json", None)
+    return {v["image_id"]: v for v in b["images"].values()}
+
+
+def do_decide_run002(cfg, rd, args):
+    dc = cfg["decision"]
+    dn = cfg.get("display_names", {})
+    conds = blind_conds(cfg)
+    b = read_json(rd / "eval" / "blind_summary.json", None)
+    if not b or b.get("unlabeled"):
+        sys.exit("缺少 blind_summary.json 或還有沒標記的圖")
+    summ = read_json(rd / "eval" / "summary.json", None)
+    yes = {c: b["by_cond"][c]["yes"] for c in conds}
+    c1 = yes["Bp"] >= yes["B"] + dc["min_yes_gain_vs_B"]
+    base, _, _ = pw_dirs(rd)
+    a = None
+    if min(yes.values()) < dc["min_yes_each_for_2"]:
+        c2, c2_note = None, f"樣本不足（「是」{yes}；任一組 < {dc['min_yes_each_for_2']}）"
+    else:
+        a = read_json(base / "analysis.json", None)
+        if not a:
+            sys.exit("缺少成對比較分析（先 pairwise-analyze）")
+        m = a["condition_mean_bt"]["main"]
+        c2, c2_note = m["Bp"] < m["D"], f"B' 平均 {m['Bp']} vs D 平均 {m['D']}"
+    valid = bool(c1 and c2)
+    # 只記錄
+    rec = {}
+    for c in conds:
+        s, bb = summ["by_condition"][c], b["by_cond"][c]
+        rec[dn.get(c, c)] = {"yes": bb["yes"], "yes_rate": bb["yes_rate"], "unsure": bb["unsure"], "no": bb["no"],
+                             "old": bb["old"], "old_rate": bb["old_rate"], "too_young": bb["too_young"],
+                             "sim_ref1_mean": s["sim_ref1_mean"], "ref2_lean_d_mean": s["ref2_lean_d_mean"],
+                             "ref2_lean_reject_rate": s["ref2_lean_rate"], "est_age": s["est_age"],
+                             "angle_ok_rate": s["angle_ok_rate"], "direction_ok_rate": s["direction_ok_rate"],
+                             "wrinkle_mouthcorner_frac_mean": s["wrinkle_mouthcorner_frac_mean"],
+                             "gate_pass": s["gate_pass"], "gate_yield": s["gate_yield"], "gate_reasons": s["reasons"],
+                             "seconds_per_image": s["seconds_per_image"],
+                             "pairwise_mean_bt": (a["condition_mean_bt"]["main"].get(c) if a else None)}
+    old = blind_labels_run001(cfg)
+    new = {v["image_id"]: v for v in b["images"].values()}
+    agree = {}
+    for c in ("D", "B"):
+        ids = sorted(i for i, v in new.items() if v["condition"] == c)
+        both = [i for i in ids if old[i]["label"] is not None and new[i]["label"] is not None]
+        conf = Counter(f"{old[i]['label']}→{new[i]['label']}" for i in both)
+        agree[c] = {"n": len(both), "label_agree": round(sum(old[i]["label"] == new[i]["label"] for i in both) / len(both), 4),
+                    "yes_vs_not_agree": round(sum((old[i]["label"] == "yes") == (new[i]["label"] == "yes") for i in both) / len(both), 4),
+                    "run001_to_run002": dict(sorted(conf.items())),
+                    "yes_run001": sum(old[i]["label"] == "yes" for i in ids), "yes_run002": sum(new[i]["label"] == "yes" for i in ids)}
+    age3 = {i: {"run001": {k: old[i][k] for k in ("label", "note", "old", "too_young")},
+                "run002": {k: new[i][k] for k in ("label", "note", "old", "too_young")}} for i in dc["run001_age_below_min_B"]}
+    out = {"decided_at": now_iso(), "rule": dc, "yes": {dn.get(c, c): v for c, v in yes.items()},
+           "criteria": {"1_Bp_yes_ge_B_yes_plus_3": bool(c1), "1_note": f"B' {yes['Bp']} vs B {yes['B']} + {dc['min_yes_gain_vs_B']}",
+                        "2_Bp_younger_than_D_pairwise": c2, "2_note": c2_note},
+           "Bp_valid": valid, "verdict": "B' 有效" if valid else ("B' 無效（(2) 樣本不足）" if c2 is None else "B' 無效"),
+           "record_only": {"by_condition": rec, "blind_agreement_run001_run002": agree, "run001_age_below_min_B": age3,
+                           "pairwise_analysis": str(base / "analysis.json") if a else None}}
+    write_json(rd / "eval" / "decision.json", out)
+    print(json.dumps(out, ensure_ascii=False, indent=1))
+
+
+# ---- 第 5 步（run002）：整晚生成訓練試點用的 Base 候選圖（新的 luna run） ----
+
+def _norm_text(p):
+    return Path(p).read_text(encoding="utf-8").replace("\r\n", "\n")
+
+
+def full_ctx(cfg, rd):
+    import common as cm
+    fr = read_json(rd / "eval" / "full_run.json", None)
+    if not fr:
+        sys.exit("沒有 eval\\full_run.json（先 full-prepare）")
+    char, pipe = load("luna")
+    return fr, char, pipe, cm.run_dir(pipe, "luna", fr["run"])
+
+
+def full_shots(cfg, lrd, scale):
+    shots = sorted(read_json(lrd / "plan" / "shot_list.json", []), key=lambda s: s["shot_item"])
+    if scale == "smoke":
+        shots = [next(s for s in shots if s["angle"] == a) for a in cfg["full_run"]["smoke_angles"]]
+    return shots
+
+
+def full_seconds(cfg, rd, key):
+    """選定設定的每張秒數（B'：本 run002 的 Bp；B：run001 的 B）。"""
+    if key == "flux3base_posref":
+        return [g["wall_seconds"] for g in gen_records(rd).values() if g["condition"] == "Bp"], "run002 Bp"
+    r1 = Path(cfg["experiment_root"]) / cfg["run001"]
+    return [g["wall_seconds"] for g in gen_records(r1).values() if g["condition"] == "B"], "run001 B"
+
+
+def do_full_prepare(cfg, rd, args):
+    import shutil
+    from datetime import datetime
+    import common as cm
+    fc = cfg["full_run"]
+    dec = read_json(rd / "eval" / "decision.json", None)
+    if not dec or "Bp_valid" not in dec:
+        sys.exit("缺少 run002 的 decision.json（先 decide）")
+    key = fc["model_if_valid"] if dec["Bp_valid"] else fc["model_if_invalid"]
+    secs, secs_src = full_seconds(cfg, rd, key)
+    med = st.median(secs)
+    est_h = round(fc["expected_items"] * med / 3600 + fc["overhead_hours"], 2)
+    print(f"設定：{key}（{dec['verdict']}）；每張秒數中位數 {med}（{secs_src}，{len(secs)} 張）→ 預估 {est_h} 小時"
+          f"（上限 {fc['max_estimated_hours']}）")
+    fr_path = rd / "eval" / "full_run.json"
+    fr = read_json(fr_path, None)
+    char, pipe = load("luna")
+    runs_dir = Path(pipe["paths"]["characters_dir"]) / "luna" / "runs"
+    if fr:
+        if fr["model_key"] != key:
+            sys.exit(f"full_run.json 的設定 {fr['model_key']} 與判定 {key} 不同；停止")
+        name = fr["run"]
+    else:
+        name = fc["run_name"].format(date=datetime.now().strftime("%Y%m%d"))
+        if (runs_dir / name).exists():
+            sys.exit(f"{runs_dir / name} 已存在；不混用，停止")
+    estimate = {"seconds_median": med, "source": secs_src, "n": len(secs), "items": fc["expected_items"],
+                "overhead_hours": fc["overhead_hours"], "estimated_hours": est_h, "max_hours": fc["max_estimated_hours"]}
+    if est_h > fc["max_estimated_hours"]:
+        write_json(rd / "eval" / "full_run_estimate_stop.json", {"at": now_iso(), "model_key": key, **estimate})
+        print(f"STOP：預估 {est_h} 小時 > {fc['max_estimated_hours']}；不開跑", file=sys.stderr)
+        sys.exit(5)
+    lrd = cm.run_dir(pipe, "luna", name)
+    src = Path(fc["source_run"])
+    cm.snapshot(lrd, "luna", seed=fc["snapshot_seed"])
+    if _norm_text(lrd / "luna.yaml") != _norm_text(src / "luna.yaml"):
+        sys.exit("luna.yaml 快照與 v0.1 的快照不同；停止")
+    shots = [s for s in read_json(src / "plan" / "shot_list.json", [])
+             if s["round"] == fc["round"] and s["angle"] not in fc["exclude_angles"]]
+    by_angle = dict(Counter(s["angle"] for s in shots))
+    if len(shots) != fc["expected_items"] or by_angle != fc["expected_by_angle"]:
+        sys.exit(f"v0.1 第 0 輪非正面 {len(shots)} 項 {by_angle} ≠ 設定 {fc['expected_by_angle']}；停止")
+    up_src = read_json(src / "plan" / "upsampled.json", {})
+    bad = [s["shot_item"] for s in shots if s["shot_item"] not in up_src
+           or up_src[s["shot_item"]]["references"] != s["references"] or up_src[s["shot_item"]]["instruction"] != s["instruction"]]
+    if bad:
+        sys.exit(f"v0.1 擴寫結果與拍攝清單不符：{bad}；停止")
+    files = {"plan/shot_list.json": shots, "plan/upsampled.json": {s["shot_item"]: up_src[s["shot_item"]] for s in shots}}
+    for rel, obj in files.items():
+        p = lrd / rel
+        if p.exists():
+            if read_json(p, None) != obj:
+                sys.exit(f"{p} 已存在且內容不同；停止")
+        else:
+            write_json(p, obj)
+    for rel in ("plan/targets.json", "eval/stage0.json"):   # 原樣複製（位元組相同）
+        p = lrd / rel
+        if p.exists():
+            if sha256(p) != sha256(src / rel):
+                sys.exit(f"{p} 已存在且與 v0.1 不同；停止")
+        else:
+            shutil.copyfile(src / rel, p)
+    state = read_json(lrd / "state.json", {})
+    for stg in ("stage0", "stage1"):
+        state.setdefault(stg, {"done_at": now_iso(), "note": f"m6_base run002 第 5 步：從 {src.name} 複製（第 0 輪非正面 "
+                                                             f"{len(shots)} 項；不重新抽樣、不重新擴寫）"})
+    write_json(lrd / "state.json", state)
+    if not (lrd / "logs" / "c_drive_baseline.json").exists():
+        write_json(lrd / "logs" / "c_drive_baseline.json", {"images": images_on_c_drive(), "recorded_at": now_iso(),
+                                                             "epoch": time.time()})
+    info = {"run": name, "path": str(lrd), "model_key": key, "model": cfg["models"][key], "decision": dec["verdict"],
+            "decision_file": str(rd / "eval" / "decision.json"), "config": "configs/m6_base/run002.yaml",
+            "source_run": str(src), "shots": len(shots), "by_angle": by_angle, "estimate": estimate,
+            "source_sha256": {rel: sha256(src / rel) for rel in ("plan/shot_list.json", "plan/upsampled.json",
+                                                                 "plan/targets.json", "eval/stage0.json", "luna.yaml")},
+            "prepared_at": (fr or {}).get("prepared_at", now_iso())}
+    write_json(fr_path, info)
+    write_json(lrd / "plan" / "m6_base_full_run.json", info)
+    print(f"新 run：{lrd}（{len(shots)} 項 {by_angle}；設定快照與 v0.1 相同；targets、stage0 原樣複製）")
+
+
+def do_full_dry_run(cfg, rd, args):
+    import common as cm
+    from m1_generate import flux3_graph
+    from s2_generate import shot_refs
+    fr, char, pipe, lrd = full_ctx(cfg, rd)
+    key = fr["model_key"]
+    m = cfg["models"][key]
+    gcfg = {"models": {key: m}, "width": cfg["width"], "height": cfg["height"]}
+    up = read_json(lrd / "plan" / "upsampled.json", {})
+    up_src = read_json(Path(cfg["full_run"]["source_run"]) / "plan" / "upsampled.json", {})
+    problems = []
+    shots = full_shots(cfg, lrd, "full")
+    for s in shots:
+        refs = shot_refs(char, s)
+        names = [cm.upload_name(pipe, "luna", r) for r in refs]
+        g = flux3_graph(gcfg, up[s["shot_item"]]["upsampled"], names, s["seed"], f"dry/{s['shot_item']}", model_key=key)
+        wired = [g[v[0]]["inputs"]["image"] for k, v in sorted(g["7"]["inputs"].items()) if k.startswith("images.image")]
+        ks = g["9"]["inputs"]
+        neg = g["5"]["class_type"] == "CLIPTextEncode" and g["5"]["inputs"]["text"] == ""
+        if m.get("ref_in_negative", True) is False:
+            neg = neg and ks["negative"] == ["5", 0] and "negative" not in g["7"]["inputs"]
+        else:
+            neg = neg and ks["negative"] == ["7", 1] and g["7"]["inputs"].get("negative") == ["5", 0]
+        ok = {"refs": wired == names and refs == s["references"]
+              and refs == (["ref1_flip.png", "ref2.png"] if s["facing"] == "frame-right" else ["ref1.png", "ref2.png"]),
+              "prompt": g["4"]["inputs"]["text"] == up_src[s["shot_item"]]["upsampled"],
+              "seed": ks["seed"] == s["seed"],
+              "size": g["8"]["inputs"]["width"] == 832 and g["8"]["inputs"]["height"] == 1216,
+              "model": g["1"]["inputs"]["unet_name"] == m["unet"] and ks["steps"] == m["steps"] and ks["cfg"] == m["cfg"]
+              and ks["sampler_name"] == m["sampler"] and ks["scheduler"] == m["scheduler"],
+              "negative": neg, "no_lora": not any(v["class_type"].startswith("Lora") for v in g.values())}
+        if not all(ok.values()):
+            problems.append(f"{s['shot_item']}：{[k for k, v in ok.items() if not v]}")
+    print(f"{len(shots)} 項：{key}、{m['steps']} 步、cfg {m['cfg']}、ref_in_negative {m.get('ref_in_negative', True)}；"
+          f"問題 {len(problems)}")
+    print("unet 檢查（全檔 SHA-256，約 1～2 分鐘）…", flush=True)
+    unet = check_unet(m["unet_check"])
+    write_json(lrd / "logs" / "unet_check.json", unet)
+    if not unet["ok"]:
+        problems.append(f"unet 檢查未通過：{unet}")
+    write_json(lrd / "logs" / "dry_run_full.json", {"jobs": len(shots), "model_key": key, "problems": problems,
+                                                    "unet_check": unet, "checked_at": now_iso()})
+    if problems:
+        sys.exit(f"dry-run 不符：{problems[:10]}；停止")
+    print(f"dry-run：{len(shots)} 項全部正確；unet SHA-256 相符、非蒸餾版")
+
+
+def do_full_generate(cfg, rd, args):
+    """s2_generate.do_generate 的流程與紀錄欄位，只把生成模型換成選定的 Base 設定（generation.jsonl 同格式，供 s3_gate）。"""
+    from comfy_api import ComfyError, StageTimeout, VramSampler, exec_seconds, ram_used_mib
+    from m1_common import preflight as m1_preflight
+    from m1_generate import flux3_graph
+    from s2_generate import comfy_session, shot_refs
+    from common import append_jsonl
+    fr, char, pipe, lrd = full_ctx(cfg, rd)
+    dr = read_json(lrd / "logs" / "dry_run_full.json", {})
+    if not dr or dr.get("problems"):
+        sys.exit("dry-run（第 5 步）沒有紀錄或有問題；停止")
+    key = fr["model_key"]
+    m = cfg["models"][key]
+    gcfg = {"models": {key: m}, "width": cfg["width"], "height": cfg["height"]}
+    up = read_json(lrd / "plan" / "upsampled.json", {})
+    shots = full_shots(cfg, lrd, args.scale)
+    for s in shots:
+        s["file"] = str(lrd / "candidates" / s["group"] / f"{s['shot_item']}.png")
+    log_path = lrd / "plan" / "generation.jsonl"
+    done = {g["shot_item"] for g in read_jsonl(log_path) if g["status"] == "ok"}
+    todo = [s for s in shots if s["shot_item"] not in done and not Path(s["file"]).exists()
+            and not (lrd / "rejected" / s["group"] / f"{s['shot_item']}.png").exists()]
+    print(f"生成（{args.scale}）：共 {len(shots)} 張，已完成 {len(shots) - len(todo)}，待做 {len(todo)}", flush=True)
+    if not todo:
+        return
+    m1_preflight(cfg)
+    comfy, names = comfy_session(char, pipe, "luna", todo)
+    model_name = f"flux-3-image-klein-base/{m['unet']}"
+    before_c = set(images_on_c_drive())
+    baseline = comfy.free()
+    ram_baseline = ram_used_mib()
+    sampler = VramSampler(cfg["poll_interval"])
+    sampler.start()
+    t_all = time.perf_counter()
+    failed = []
+    try:
+        for n, s in enumerate(todo, 1):
+            t0 = time.perf_counter()
+            prefix = pipe["comfy"]["output_prefix"].format(character="luna", run=lrd.name) + f"/{s['shot_item']}"
+            rec = {k: s[k] for k in ("shot_item", "group", "round", "angle", "facing", "framing", "expression",
+                                     "makeup", "scene", "lighting", "outfit", "seed", "instruction", "file")}
+            refs = shot_refs(char, s)
+            if up[s["shot_item"]]["references"] != refs:
+                sys.exit(f"{s['shot_item']} 擴寫用的參考圖與拍攝清單不同，停止")
+            rec.update({"image_id": s["shot_item"], "model": model_name, "model_key": key, "references": refs,
+                        "reference": "+".join(refs), "prompt": up[s["shot_item"]]["upsampled"]})
+            img_sampler = VramSampler(cfg["poll_interval"])
+            img_sampler.start()
+            try:
+                entry = comfy.run(flux3_graph(gcfg, rec["prompt"], [names[r] for r in refs], s["seed"], prefix, model_key=key),
+                                  cfg["timeouts"]["generate"])
+                images = next(iter(o["images"] for o in entry["outputs"].values() if "images" in o))
+                comfy.fetch_image(images[0], s["file"])
+                rec.update({"status": "ok", "comfy_output": f"{images[0].get('subfolder', '')}/{images[0]['filename']}",
+                            "exec_seconds": exec_seconds(entry), "prompt_id": entry["prompt_id"]})
+            except ComfyError as e:
+                rec.update({"status": "failed", "error": str(e)[:2000]})
+                failed.append(s["shot_item"])
+            finally:
+                img_sampler.stop()
+            rec.update({"wall_seconds": round(time.perf_counter() - t0, 1), "vram_peak_mib": img_sampler.peak,
+                        "ram_peak_mib": img_sampler.ram_peak, "created_at": now_iso()})
+            append_jsonl(log_path, rec)
+            print(f"[{n}/{len(todo)}] {s['shot_item']}  {rec['status']}  {rec['wall_seconds']}s  "
+                  f"VRAM 峰值 {img_sampler.peak} MiB  RAM 峰值 {img_sampler.ram_peak} MiB", flush=True)
+    except StageTimeout as e:
+        sampler.stop()
+        comfy.free()
+        sys.exit(f"[generate] {e}；已完成的圖片已存檔。")
+    peak = sampler.stop()
+    after = comfy.free()
+    new_c = sorted(set(images_on_c_drive()) - before_c)
+    summary = read_json(lrd / "logs" / "generate_summary.json", [])
+    summary.append({"scale": args.scale, "model_key": key, "images": len(todo), "failed": failed,
+                    "seconds": round(time.perf_counter() - t_all, 1), "vram_baseline_mib": baseline, "vram_peak_mib": peak,
+                    "vram_after_free_mib": after, "ram_baseline_mib": ram_baseline, "ram_peak_mib": sampler.ram_peak,
+                    "c_drive_new_images": new_c, "finished_at": now_iso()})
+    write_json(lrd / "logs" / "generate_summary.json", summary)
+    print(f"生成完成：{len(todo)} 張，失敗 {len(failed)}，{summary[-1]['seconds']}s，VRAM 峰值 {peak} MiB，"
+          f"RAM 峰值 {sampler.ram_peak} MiB；C 槽 ComfyUI 新圖片：{new_c or '無'}")
+    if new_c:
+        sys.exit(2)
+    if failed:
+        sys.exit(f"有 {len(failed)} 張生成失敗：{failed}")
+
+
+def full_c_new(lrd):
+    import judge_wrinkle as jw
+    base = read_json(lrd / "logs" / "c_drive_baseline.json", None)
+    return sorted(set(images_on_c_drive()) - set(base["images"])), jw.c_drive_new_files(base["epoch"]), base
+
+
+def do_full_smoke_check(cfg, rd, args):
+    from PIL import Image
+    fr, char, pipe, lrd = full_ctx(cfg, rd)
+    fc = cfg["full_run"]
+    gen = {g["shot_item"]: g for g in read_jsonl(lrd / "plan" / "generation.jsonl")}
+    problems = []
+    smoke = full_shots(cfg, lrd, "smoke")
+    for s in smoke:
+        g = gen.get(s["shot_item"])
+        if not g or g["status"] != "ok" or not Path(g["file"]).exists():
+            problems.append(f"{s['shot_item']}：沒有成功的生成紀錄或檔案")
+            continue
+        with Image.open(g["file"]) as im:
+            if im.format != "PNG" or im.size != (cfg["width"], cfg["height"]):
+                problems.append(f"{s['shot_item']}：格式 {im.format} {im.size}")
+    ram = max((gen[s["shot_item"]].get("ram_peak_mib") or 0 for s in smoke if s["shot_item"] in gen), default=None)
+    summ_ram = max((x["ram_peak_mib"] or 0 for x in read_json(lrd / "logs" / "generate_summary.json", [])), default=None)
+    ram_peak = max(v for v in (ram, summ_ram) if v is not None) if (ram or summ_ram) else None
+    if ram_peak is None or ram_peak > fc["max_ram_peak_mib"]:
+        problems.append(f"RAM 峰值 {ram_peak} MiB（需 ≤ {fc['max_ram_peak_mib']}）")
+    comfy_new, c_new, _ = full_c_new(lrd)
+    if comfy_new or c_new:
+        problems.append(f"C 槽新圖片／新模型檔：{comfy_new + c_new}")
+    secs = [gen[s["shot_item"]]["wall_seconds"] for s in smoke if s["shot_item"] in gen]
+    order = sorted((gen[s["shot_item"]]["created_at"], gen[s["shot_item"]]["wall_seconds"]) for s in smoke if s["shot_item"] in gen)
+    later = [w for _, w in order[1:]]
+    med = st.median(later) if later else None
+    est_h = round(fc["expected_items"] * med / 3600 + fc["overhead_hours"], 2) if med else None
+    if est_h is None or est_h > fc["max_estimated_hours"]:
+        problems.append(f"冒煙實測再估 {est_h} 小時（> {fc['max_estimated_hours']} 或無法估計）")
+    out = {"checked_at": now_iso(), "problems": problems, "smoke": [s["shot_item"] for s in smoke], "seconds": secs,
+           "seconds_median_excl_first": med, "re_estimated_hours": est_h, "ram_peak_mib": ram_peak}
+    write_json(lrd / "logs" / "check_smoke.json", out)
+    print(json.dumps(out, ensure_ascii=False, indent=1))
+    if problems:
+        sys.exit(f"冒煙未通過：{problems}")
+    print("冒煙通過")
+
+
+def do_full_stage2(cfg, rd, args):
+    """全部 126 張成功 → eval\\stage2.json＋state.json（s3_gate.py 需要 stage2 完成）。"""
+    from common import mark_done
+    fr, char, pipe, lrd = full_ctx(cfg, rd)
+    fc = cfg["full_run"]
+    shots = full_shots(cfg, lrd, "full")
+    gen = {}
+    for g in read_jsonl(lrd / "plan" / "generation.jsonl"):
+        gen[g["shot_item"]] = g
+    ok = [g for g in gen.values() if g["status"] == "ok" and Path(g["file"]).exists()]
+    missing = sorted({s["shot_item"] for s in shots} - {g["shot_item"] for g in ok})
+    gens = read_json(lrd / "logs" / "generate_summary.json", [])
+    comfy_new, c_new, _ = full_c_new(lrd)
+    out = {"shots": len(shots), "generated": len(ok), "missing_or_failed": missing, "model_key": fr["model_key"],
+           "model": cfg["models"][fr["model_key"]], "upsample": "沿用 v0.1 的擴寫文字（不重新擴寫）",
+           "generate": {"seconds": sum(x["seconds"] for x in gens),
+                        "seconds_per_image": {"median": st.median([g["wall_seconds"] for g in ok]),
+                                              "mean": round(st.mean([g["wall_seconds"] for g in ok]), 1)} if ok else None,
+                        "vram_peak_mib": max((x["vram_peak_mib"] for x in gens), default=None),
+                        "ram_peak_mib": max((x["ram_peak_mib"] for x in gens), default=None)},
+           "by_angle": dict(Counter(g["angle"] for g in ok)), "by_group": dict(Counter(g["group"] for g in ok)),
+           "c_drive_new_images": comfy_new, "c_drive_new_files": c_new}
+    if len(ok) != fc["expected_items"] or missing or comfy_new or c_new:
+        write_json(lrd / "eval" / "stage2.json", out)
+        sys.exit(f"STOP：張數 {len(ok)} ≠ {fc['expected_items']}，缺 {missing}，C 槽 {comfy_new + c_new}")
+    mark_done(lrd, "stage2", out)
+    print(f"階段 2 完成：{len(ok)} 張 {out['by_angle']}；每張中位 {out['generate']['seconds_per_image']['median']} 秒")
+
+
+def do_full_c_check(cfg, rd, args):
+    fr, char, pipe, lrd = full_ctx(cfg, rd)
+    comfy_new, c_new, base = full_c_new(lrd)
+    out = {"checked_at": now_iso(), "tag": args.tag, "since": base["recorded_at"], "comfy_new_images": comfy_new,
+           "new_image_or_model_files": c_new}
+    write_json(lrd / "logs" / f"c_check_{args.tag}.json", out)
+    print(json.dumps(out, ensure_ascii=False, indent=1))
+    if comfy_new or c_new:
+        sys.exit(2)
+
+
 # ---- C 槽 ----
 
 def do_c_check(cfg, rd, args):
@@ -875,9 +1361,14 @@ def do_c_check(cfg, rd, args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["prepare", "preflight", "dry-run", "score", "check-smoke", "wrinkle-list", "summary",
-                                     "blind-build", "blind-serve", "blind-merge", "pairwise-build", "pairwise-serve",
-                                     "pairwise-analyze", "decide", "c-check"])
+    modes = {"prepare": do_prepare, "preflight": do_preflight, "dry-run": do_dry_run, "score": do_score,
+             "check-smoke": do_check_smoke, "wrinkle-list": do_wrinkle_list, "summary": do_summary,
+             "blind-build": do_blind_build, "blind-serve": do_blind_serve, "blind-merge": do_blind_merge,
+             "pairwise-build": do_pw_build, "pairwise-serve": do_pw_serve, "pairwise-analyze": do_pw_analyze, "decide": do_decide,
+             "c-check": do_c_check, "repro-check": do_repro_check,
+             "full-prepare": do_full_prepare, "full-dry-run": do_full_dry_run, "full-generate": do_full_generate,
+             "full-smoke-check": do_full_smoke_check, "full-stage2": do_full_stage2, "full-c-check": do_full_c_check}
+    ap.add_argument("mode", choices=list(modes))
     ap.add_argument("--config", default=DEFAULT_CONFIG)
     ap.add_argument("--run")
     ap.add_argument("--scale", default="full")
@@ -885,11 +1376,7 @@ def main():
     args = ap.parse_args()
     cfg = load_config(args.config)
     rd = run_dir(cfg, args.run or cfg["run"])
-    {"prepare": do_prepare, "preflight": do_preflight, "dry-run": do_dry_run, "score": do_score,
-     "check-smoke": do_check_smoke, "wrinkle-list": do_wrinkle_list, "summary": do_summary,
-     "blind-build": do_blind_build, "blind-serve": do_blind_serve, "blind-merge": do_blind_merge,
-     "pairwise-build": do_pw_build, "pairwise-serve": do_pw_serve, "pairwise-analyze": do_pw_analyze, "decide": do_decide,
-     "c-check": do_c_check}[args.mode](cfg, rd, args)
+    modes[args.mode](cfg, rd, args)
 
 
 if __name__ == "__main__":

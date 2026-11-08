@@ -52,11 +52,20 @@ def flux3_graph(cfg, prompt, ref_names, seed, prefix, model_key="flux3"):
     for i, name in enumerate(ref_names):
         g[f"6{i}"] = {"class_type": "LoadImage", "inputs": {"image": name}}
         g["7"]["inputs"][f"images.image{i}"] = [f"6{i}", 0]
+    # m6_base run002 的 B'：ref_in_negative: false → 參考圖只加入 positive；negative 不經 ReferenceMultiLatent，
+    # KSampler 直接用節點 5（未設定 = 預設 true，graph 與以前完全相同）
+    if m.get("ref_in_negative", True) is False:
+        del g["7"]["inputs"]["negative"]
+        g["9"]["inputs"]["negative"] = ["5", 0]
     return g
 
 
 def flux3base_graph(cfg, prompt, ref_names, seed, prefix):
     return flux3_graph(cfg, prompt, ref_names, seed, prefix, model_key="flux3base")
+
+
+def flux3base_posref_graph(cfg, prompt, ref_names, seed, prefix):
+    return flux3_graph(cfg, prompt, ref_names, seed, prefix, model_key="flux3base_posref")
 
 
 def flux2_graph(cfg, prompt, ref_names, seed, prefix):
@@ -93,7 +102,7 @@ def flux2_graph(cfg, prompt, ref_names, seed, prefix):
     return g
 
 
-GRAPH = {"flux3": flux3_graph, "flux3base": flux3base_graph, "flux2": flux2_graph}
+GRAPH = {"flux3": flux3_graph, "flux3base": flux3base_graph, "flux3base_posref": flux3base_posref_graph, "flux2": flux2_graph}
 
 
 def prompt_for(job, upsampled):
