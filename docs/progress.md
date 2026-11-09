@@ -1,6 +1,6 @@
 # Project Lumen — 進度紀錄（progress.md）
 
-> 更新：2026-11-05（評審特徵篩選：**DreamSim、皺紋分割依規則都不採用**，評審特徵篩選暫停、VLM 延後；**B 成對比較（年齡）依規則「可用」**，之後版本之間的年齡比較改用成對比較；成對分數與嘴角外側皺紋 ρ 0.758、估計年齡 0.603、Base −0.686（線索）；**下一步回到 M6 方向決定**）
+> 更新：2026-11-09（**確立最終目標與路線**：角色 Ayla Hart（全名 Ayla Luna Hart）、事業導向、一個地基兩條工作流（照片為主、影片為輔）、人設卡草案、AI 身份公開標示；V1 完成標準草案；技術部分沒有變動，見第 1 節）
 > 用途：在新對話開頭貼上這份文件，接續之前的討論。
 > 權威順序：**CLAUDE.md（repo 內）＞ 本文件 ＞ docs/project-plan.md（原始計畫，歷史文件）**
 > 細節紀錄在 repo 的 docs\：m1-results、m1b-results、m2-results、m3-plan、m3-pilot-results、m3a／m3b、m5-plan（第 10 節起為 D1／D2 與之後的決定）、m5-p0-upsampler、m5-infra-plan、m5-angle-plan、m5-angle-results、v01-plan、operating
@@ -20,11 +20,34 @@
 
 ---
 
-## 1. 專案目標（不變）
+## 1. 專案目標
 
+### 1.1 最終目標（2026-11-09 確定）
+- 經營一個長期、精緻路線的 AI 角色：**Ayla Hart**（全名 Ayla Luna Hart）。
+- **最終目的是事業**：以觀看、按讚、分享、轉發、收藏衡量。創作品質、技術、角色意義都是必要條件，目的是讓人願意花時間看。
+- 角色定位：溫暖、正直，給被快速變化的世界壓得喘不過氣的人一個避風港。英文觀眾為主，其他語言也可以。
+- 人設卡（草案）：Claude Docs「Ayla Hart 人設卡」 https://claude.ai/artifact/TmBFS2SsAZQAS6tHLwBchN
+- AI 身份公開標示：Instagram 帳號開啟「AI-generated profile」標籤（2026-08-31 起，未標示的 AI 人物帳號會被停止推薦到 Reels／Explore）。
+- 技術名稱不變：`luna.yaml`、觸發詞 `lnaxv`、LunaV1。
+
+### 1.2 路線：一個地基、兩條工作流
+| 階段 | 內容 | 完成條件 |
+|---|---|---|
+| 1. 臉（地基，目前 M6） | Lumen 的 Identity LoRA，解決「像」和「老」 | V1 完成標準（見 1.3） |
+| 2. 照片（工作流 A） | 生活攝影風格的照片，**開始在 Instagram 發布** | 約 20 則後建立基準數據，之後以基準設目標 |
+| 3. 微動態（工作流 B） | 由照片生成輕微動態短片：雨、風、眨眼、微笑 | 動起來時臉還是她 |
+| 4. 完整短影音（工作流 B） | 說話、聲音、故事 | 觀眾看影片也認得出是同一個人 |
+
+- 工作流 B 的原料是 A 的照片；A 為主、B 為輔，依觀眾數據調整比例。
+- 判斷分工：**臉像不像由 Jacky 判斷；內容好不好由觀眾數據判斷。**
+- 臉的品質在發布後持續升級（V2、V3），不等完美才開始發布。
+
+### 1.3 技術目標（LunaV1）
 - 本機流水線，訓練 Luna 的 **Identity LoRA**：只寫觸發詞 `lnaxv`，**不掛參考圖**，就能在任何角度、場景畫出同一張臉。
 - **Ref1 是唯一真實來源**；Ref2 輔助；canonical（標準臉）只作人工檢查與輔助比對。
+  - Jacky 目前認為 Ref1 約是心中角色的 90%（2026-11-09）；差的 10% 待釐清是造型氛圍（可由 prompt、選圖調整），還是臉的結構（會影響參考圖錨點）。
 - 現階段只做臉部身份（LunaV1）。身體、姊姊角色等之後再做（見第 11 節）。
+- **V1 完成標準（草案，待 Jacky 確認）**：觀眾在不同貼文之間認得出是同一個人，且不顯老。具體為盲測「是」約一半以上、成對比較中不比 Ref1 明顯老、正面與 3/4 都通過。
 - 原則：先小後大、一次只改一個變數、事先定好判定規則且跑完不改、不刪除任何生成結果。
 
 ---
@@ -52,7 +75,7 @@
 | `L:\LumenData\characters\luna\runs\` | 正式 run（v0：`20261021_v0full001`；v0.1：`20261026_v01full001`，資料集 45 張、LoRA、評估都在這裡） |
 | `L:\LumenData\experiments\` | m1、m1b、m3a、m3b、m4_speed、m5_front、m5_pony、m5_age_bias、m5_angle、v01_front、v01_frontfix、v01_skinfix、skin_retouch 實驗 |
 | `L:\LumenData\characters\luna\pony_pool\` | Jacky 的舊 Pony 圖 97 張（唯讀；Ref1、Ref2 也是這批來源） |
-| `C:\Stable Diffusion` | 舊流程（Forge 一鍵包，git dfdcbab）。**不得移動、改名或修改任何檔案**（venv 寫死絕對路徑）。**已封存到 `L:\LumenData\models\pony\` 與 `docs\legacy-forge.md`；C:\Stable Diffusion 由 Jacky 刪除**（2026-11-07 封存；重新安裝後不保證像素相同，見 legacy-forge.md）。刪除後無法使用：`scripts\start_forge.ps1`、`scripts\lumen\m5_pony.py`（Forge 相關功能）、`configs\m5_pony\experiment.yaml`（`forge.root`、`c_drive_watch.full_tree` 指向 C:\Stable Diffusion）。依賴 `m5_pony c-check` 的 `run_v01_front.ps1`、`run_makeup_test.ps1`、`run_m5_angle.ps1`：c-check 仍可執行，但 C:\Stable Diffusion 部分會顯示全部刪除、失去意義，只剩 ComfyUI 新圖片的檢查有效。這些腳本都未修改 |
+| `C:\Stable Diffusion` | 舊流程（Forge 一鍵包，git dfdcbab）。**不得移動、改名或修改任何檔案**（venv 寫死絕對路徑） |
 | `<run>\pilots\<佇列>\<試點>\` | 試點的資料集複本、訓練與評估輸出（不更新 run 本身的 state.json） |
 
 **參考圖估計年齡**：Ref1 24、Ref2 28、ref1_flip 26、canonical 30（ArcFace：Ref1 對 ref1_flip 只有 0.91）
