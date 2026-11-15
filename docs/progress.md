@@ -617,6 +617,7 @@
 3. §2、§5 階段 2、§10 未記錄 FLUX／Qwen 分工；工具表沒有 Qwen-Image-Edit。
 4. §10 待決事項已決定：觸發詞 lnaxv、本機 Windows 訓練。
 5. 其他未記錄的流水線步驟與工具（Claude Code 的回報被截斷，待補完整）。
+6. §3 資料夾結構沒有 `L:\LumenData\analysis\`（資料分析輸出：v01_composition、v02_pool、eyes、_features；2026-11-14 Jacky 接受此資料夾）。
 
 ---
 

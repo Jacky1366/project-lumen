@@ -60,6 +60,25 @@ ANGLE_ZH = {"front": "正面", "three-quarter left": "3/4 左", "three-quarter r
             "profile": "側臉", "over shoulder": "回眸", "three_quarter": "3/4（未分左右）", "down": "低頭",
             "over_shoulder": "回眸", "hard": "困難條件"}
 KLEIN = ("FLUX 3 Klein Distilled", "FLUX 3 Klein Base")
+SELECT_CFG = Path(__file__).resolve().parents[2] / "configs" / "v02_dataset" / "select.yaml"
+EYE_OPEN = {"min": None, "source": None}
+
+
+def set_eye_open(args):
+    """睜眼門檻：--eye-open-min 優先；否則讀 configs\\v02_dataset\\select.yaml 的 eyes.open_min；都沒有就不輸出睜眼欄。"""
+    if getattr(args, "eye_open_min", None) is not None:
+        EYE_OPEN.update(min=args.eye_open_min, source="指令參數 --eye-open-min")
+    elif SELECT_CFG.exists():
+        import yaml
+        v = (yaml.safe_load(SELECT_CFG.read_text(encoding="utf-8")) or {}).get("eyes", {}).get("open_min")
+        if v is not None:
+            EYE_OPEN.update(min=float(v), source=str(SELECT_CFG))
+
+
+def eye_open(ear):
+    if EYE_OPEN["min"] is None or ear is None:
+        return ""
+    return "是" if ear >= EYE_OPEN["min"] else "否"
 
 
 def sha256_pixels(p):
@@ -241,6 +260,7 @@ def do_v01(args):
                      "references": s["references"],
                      "expr_visual": ev.get(it["name"], ""), "expr_prompt": s["expression"],
                      "ear_l": d.get("ear_l"), "ear_r": d.get("ear_r"), "ear_mean": d.get("ear_mean"),
+                     "eye_open": eye_open(d.get("ear_mean")),
                      "angle": f["angle"], "angle_zh": ANGLE_ZH.get(f["angle"], f["angle"]), "facing": s["facing"],
                      "yaw_gate": g["face"]["yaw"], "pitch_gate": g["face"]["pitch"], "yaw_remeasured": d.get("yaw"),
                      "scene": s["scene"], "lighting": s["lighting"], "framing": s["framing"], "outfit": s["outfit"],
@@ -289,7 +309,10 @@ def do_v01(args):
             "by_framing": dict(Counter(r["framing"] for r in rows)),
             "est_age": {"mean": mean([r["est_age"] for r in rows]), "min": min(r["est_age"] for r in rows),
                         "max": max(r["est_age"] for r in rows)},
-            "sim_ref1_mean": mean([r["sim_ref1"] for r in rows])}
+            "sim_ref1_mean": mean([r["sim_ref1"] for r in rows]),
+            "eye_open_min": EYE_OPEN["min"], "eye_open_source": EYE_OPEN["source"],
+            "eye_closed": sum(r["eye_open"] == "否" for r in rows),
+            "eye_closed_items": [r["name"] for r in rows if r["eye_open"] == "否"]}
     write_json(od / "summary.json", summ)
     md = summary_md_v01(summ)
     (od / "summary.md").write_text(md, encoding="utf-8")
@@ -323,7 +346,8 @@ def summary_md_v01(s):
           f"- 盲測標記（入選時的資料集盲測）：{s['blind_label']}；old {s['old_total']}、紋路 {s['lines_total']}",
           f"- copy_quota 名額（pose_copy 非空）：{s['copy_quota_slot']}；dataset_merge 的 copies：{s['in_merge_copies']}",
           f"- 估計年齡（關卡值）：平均 {s['est_age']['mean']}、最小 {s['est_age']['min']}、最大 {s['est_age']['max']}；"
-          f"對 Ref1 平均 {s['sim_ref1_mean']}", "",
+          f"對 Ref1 平均 {s['sim_ref1_mean']}",
+          f"- 閉眼（眼睛長寬比 < {s['eye_open_min']}；{s['eye_open_source']}）：{s['eye_closed']} 張 {s['eye_closed_items']}", "",
           "## 依目視表情", ""] + table_md(s["by_expr_visual"], cols) + ["", "## 依 prompt 指定的表情", ""] + \
         table_md(s["by_expr_prompt"], cols) + ["", "## 角度 × 目視表情", ""] + cross_md(s["angle_x_expr_visual"]) + \
         ["", "## 角度 × prompt 表情", ""] + cross_md(s["angle_x_expr_prompt"]) + \
@@ -423,6 +447,7 @@ def do_pool(args):
     od = OUT / "v02_pool"
     od.mkdir(parents=True, exist_ok=True)
     gl, ek = gate_lookup(), eval_keys()
+    ev = read_json(od / "expr_visual.json", {}).get("labels", {})   # 目視表情（Claude；只涵蓋部分圖）
     jr = judge_rows()
     all_labels = []
     for r in jr:
@@ -475,6 +500,7 @@ def do_pool(args):
                          "lora": r["lora"], "references": r["references"], "postproc": r["postproc"],
                          "angle": angle_zh(r), "angle_raw": r["angle_raw"], "expression": r["expression"],
                          "ear_l": d.get("ear_l"), "ear_r": d.get("ear_r"), "ear_mean": d.get("ear_mean"),
+                         "eye_open": eye_open(d.get("ear_mean")), "expr_visual": ev.get(r["_sha"], {}).get("expr", ""),
                          "yaw": d.get("yaw"), "pitch": d.get("pitch"),
                          "sim_ref1": d.get("sim_ref1"), "est_age": d.get("est_age"),
                          "gate": g[0] if g else "無紀錄", "gate_reasons": "+".join(g[1]) if g else "",
@@ -500,6 +526,7 @@ def do_pool(args):
                          "angle": "／".join(sorted({angle_zh(r) for r in ys})),
                          "expression": "／".join(sorted({r["expression"] for r in ys})),
                          "ear_l": d.get("ear_l"), "ear_r": d.get("ear_r"), "ear_mean": d.get("ear_mean"),
+                         "eye_open": eye_open(d.get("ear_mean")), "expr_visual": ev.get(s, {}).get("expr", ""),
                          "yaw": d.get("yaw"), "pitch": d.get("pitch"), "sim_ref1": d.get("sim_ref1"), "est_age": d.get("est_age"),
                          "gate": "／".join(gates), "gate_reasons": "+".join(reasons),
                          "gate_versions": "；".join(sorted({r["gate"][2] for r in ys if r["gate"]})) or "無紀錄",
@@ -548,6 +575,9 @@ def pool_summary(imgs, labs):
                                       "est_age_mean": mean([r["est_age"] for r in sel if r["generator"] == g]),
                                       "ear_mean": mean([r["ear_mean"] for r in sel if r["generator"] == g])}
                                   for g in sorted({r["generator"] for r in sel})}
+    out["eye_open_min"], out["eye_open_source"] = EYE_OPEN["min"], EYE_OPEN["source"]
+    out["eye_closed_by_generator"] = {g: sum(r["eye_open"] == "否" for r in imgs if r["generator"] == g)
+                                      for g in sorted({r["generator"] for r in imgs})}
     out["gate_versions"] = dict(Counter(r["gate_version"] for r in labs))
     out["multi_label_images"] = sum(r["n_labels"] > 1 for r in imgs)
     out["yes_and_no_same_image"] = sum(r["n_yes"] > 0 and r["n_no"] > 0 for r in imgs)
@@ -559,6 +589,7 @@ def pool_md(s):
           f"- 「是」標記 {s['yes_labels']} 筆；像素去重後 {s['images_pixel_dedup']} 張（{s['unit']}）",
           f"- 生成器：{s['by_generator']}",
           f"- 同一張圖有多個標記：{s['multi_label_images']} 張；同一張圖既有「是」也有「不是」：{s['yes_and_no_same_image']} 張",
+          f"- 閉眼（眼睛長寬比 < {s['eye_open_min']}；{s['eye_open_source']}）依生成器：{s['eye_closed_by_generator']}",
           f"- 關卡版本（「是」標記）：{s['gate_versions']}", ""]
     for part, title in (("klein", "FLUX 3 Klein（Distilled／Base）"), ("other", "其他生成器（FLUX.2／Qwen 編輯／後處理）")):
         L_ += [f"## {title}", "", "### 生成器 × LoRA × 角度 × 表情", "", "| 生成器 | LoRA | 角度 | 表情 | 張數 |", "|---|---|---|---|---|"]
@@ -606,11 +637,105 @@ def do_eyes(args):
     print(f"eyes_sorted.html：{len(rows)} 張")
 
 
+# ---- Klein Base 的「是」＋m6 calm 目視比例 ----
+
+def dist(xs):
+    xs = [x for x in xs if x is not None and x != ""]
+    if not xs:
+        return {"n": 0}
+    return {"n": len(xs), "mean": round(float(np.mean(xs)), 3), "median": round(float(np.median(xs)), 3),
+            "min": round(float(min(xs)), 3), "max": round(float(max(xs)), 3)}
+
+
+def do_base(args):
+    od = OUT / "v02_pool"
+    ev = read_json(od / "expr_visual.json", None)
+    if ev is None:
+        sys.exit("缺少 v02_pool\\expr_visual.json")
+    ev = ev["labels"]
+    imgs = list(csv.DictReader(open(od / "pool_images.csv", encoding="utf-8-sig")))
+    base = [r for r in imgs if r["generator"] == "FLUX 3 Klein Base"]
+    dist_ = [r for r in imgs if r["generator"] == "FLUX 3 Klein Distilled"]
+    if any(r["pixel_sha256"] not in ev for r in base):
+        sys.exit("有 Klein Base 的「是」沒有目視表情")
+    exprs = ["大笑露齒", "閉嘴笑", "淺笑", "calm", "?"]
+    angles = ["正面", "3/4 左", "3/4 右", "低頭", "側臉", "回眸"]
+    fl = lambda r, k: float(r[k]) if r[k] != "" else None   # noqa: E731
+    out = {"made_at": now_iso(), "n_base": len(base), "expr_source": "Claude 目視（v02_pool\\expr_visual.json；定義同 v0.1 組成分析）",
+           "angle_x_expr": {a: {e: sum(1 for r in base if r["angle"] == a and ev[r["pixel_sha256"]]["expr"] == e) for e in exprs}
+                            for a in angles},
+           "by_lora": dict(Counter(r["lora"] for r in base)),
+           "gate_by_angle": {}, "est_age": {**dist([fl(r, "est_age") for r in base]),
+                                            "under_24": sum(fl(r, "est_age") < 24 for r in base)},
+           "sim_ref1_by_angle": {}, "eye_open_min": EYE_OPEN["min"],
+           "eye_closed": sum(r["eye_open"] == "否" for r in base),
+           "eye_closed_items": [r["pixel_group"] for r in base if r["eye_open"] == "否"]}
+    for a in angles:
+        rs = [r for r in base if r["angle"] == a]
+        out["gate_by_angle"][a] = {"n": len(rs), "通過": sum(r["gate"] == "通過" for r in rs),
+                                   "未通過": sum(r["gate"] == "未通過" for r in rs), "無紀錄": sum(r["gate"] == "無紀錄" for r in rs),
+                                   "其他": sum(r["gate"] not in ("通過", "未通過", "無紀錄") for r in rs),
+                                   "未通過原因": dict(Counter(x for r in rs if r["gate"] == "未通過"
+                                                         for x in r["gate_reasons"].split("+") if x).most_common())}
+        out["sim_ref1_by_angle"][a] = {"Klein Base": dist([fl(r, "sim_ref1") for r in rs]),
+                                       "Klein Distilled": dist([fl(r, "sim_ref1") for r in dist_ if r["angle"] == a])}
+    out["sim_ref1_all"] = {"Klein Base": dist([fl(r, "sim_ref1") for r in base]),
+                           "Klein Distilled": dist([fl(r, "sim_ref1") for r in dist_])}
+    out["distilled_other_angles"] = dict(Counter(r["angle"] for r in dist_ if r["angle"] not in angles))
+    # m6_base：prompt 指定 calm 的圖（不論盲測標記），目視為 calm 的比例；B 在 run001／run002 是同一批圖
+    calm = {}
+    for src, rd in M6.items():
+        for k in read_json(rd / "eval" / "blind_key.json", None)["key"].values():
+            if k.get("expression") == "calm":
+                calm.setdefault(k["condition"], {})[k["image_id"]] = k["file"]
+    fi = feat_index()
+    sha_of = {}
+    for c, d in calm.items():
+        for iid, p in d.items():
+            sha_of[(c, iid)] = fi[p][0] if p in fi else sha256_pixels(p)
+    out["m6_prompt_calm"] = {}
+    for c in ("D", "B", "Bp"):
+        labs = {iid: ev.get(sha_of[(c, iid)], {}).get("expr") for iid in sorted(calm.get(c, {}))}
+        if any(v is None for v in labs.values()):
+            sys.exit(f"{c} 有 prompt calm 的圖沒有目視表情")
+        cnt = Counter(labs.values())
+        out["m6_prompt_calm"]["B'" if c == "Bp" else c] = {"n": len(labs), "visual": dict(cnt),
+                                                             "calm_rate": round(cnt["calm"] / len(labs), 4), "items": labs}
+    write_json(od / "base_report.json", out)
+    md = base_md(out)
+    (od / "base_report.md").write_text(md, encoding="utf-8")
+    print(md)
+
+
+def base_md(o):
+    L_ = [f"# Klein Base 的「是」（{o['n_base']} 張）＋m6 calm 目視（只描述數據）", "", f"產生：{o['made_at']}", "",
+          f"- 表情：{o['expr_source']}；LoRA：{o['by_lora']}", "", "## 角度 × 目視表情", ""] + cross_md(o["angle_x_expr"])
+    L_ += ["", "## 關卡（各角度）", "", "| 角度 | n | 通過 | 未通過 | 無紀錄 | 其他 | 未通過原因 |", "|---|---|---|---|---|---|---|"]
+    L_ += [f"| {a} | {v['n']} | {v['通過']} | {v['未通過']} | {v['無紀錄']} | {v['其他']} | {v['未通過原因']} |"
+           for a, v in o["gate_by_angle"].items()]
+    e = o["est_age"]
+    L_ += ["", f"## 估計年齡：平均 {e['mean']}、中位 {e['median']}、最小 {e['min']}、最大 {e['max']}；低於 24：{e['under_24']} 張", "",
+           "## 對 Ref1 相似度（Klein Base vs Klein Distilled 的「是」）", "",
+           "| 角度 | Base n | Base 平均 | Base 中位 | Base 最小～最大 | Distilled n | Distilled 平均 | Distilled 中位 | Distilled 最小～最大 |",
+           "|---|---|---|---|---|---|---|---|---|"]
+    for a, v in list(o["sim_ref1_by_angle"].items()) + [("全部", o["sim_ref1_all"])]:
+        b, d = v["Klein Base"], v["Klein Distilled"]
+        L_.append(f"| {a} | {b['n']} | {b.get('mean', '')} | {b.get('median', '')} | {b.get('min', '')}～{b.get('max', '')} | "
+                  f"{d['n']} | {d.get('mean', '')} | {d.get('median', '')} | {d.get('min', '')}～{d.get('max', '')} |")
+    L_ += [f"", f"- Distilled 其他角度標示（未列入上表各角度，計入「全部」）：{o['distilled_other_angles']}",
+           f"- 閉眼（< {o['eye_open_min']}）：{o['eye_closed']} 張 {o['eye_closed_items']}", "",
+           "## m6_base：prompt 指定 calm 的圖，目視為 calm 的比例", "", "| 條件 | n | 目視 calm | 比例 | 目視分布 |", "|---|---|---|---|---|"]
+    L_ += [f"| {c} | {v['n']} | {v['visual'].get('calm', 0)} | {v['calm_rate']} | {v['visual']} |" for c, v in o["m6_prompt_calm"].items()]
+    return "\n".join(L_) + "\n"
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["features", "v01", "pool", "eyes"])
+    ap.add_argument("mode", choices=["features", "v01", "pool", "eyes", "base"])
+    ap.add_argument("--eye-open-min", type=float, help="睜眼門檻（眼睛長寬比 ≥ 此值）；未給則讀 configs\\v02_dataset\\select.yaml")
     args = ap.parse_args()
-    {"features": do_features, "v01": do_v01, "pool": do_pool, "eyes": do_eyes}[args.mode](args)
+    set_eye_open(args)
+    {"features": do_features, "v01": do_v01, "pool": do_pool, "eyes": do_eyes, "base": do_base}[args.mode](args)
 
 
 if __name__ == "__main__":

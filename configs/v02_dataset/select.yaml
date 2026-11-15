@@ -1,0 +1,6 @@
+# v0.2 選圖設定
+eyes:
+  # 睜眼：眼睛長寬比（106 點，左右平均；scripts\lumen\pool_analysis.py eye_ratio）≥ open_min
+  # 來源：Jacky 2026-11-14 看 L:\LumenData\analysis\eyes\eyes_sorted.html 決定「序號 31 開始算睜眼」
+  #       序號 31 = 0.175、序號 30 = 0.1748（390 張由小到大）
+  open_min: 0.175
