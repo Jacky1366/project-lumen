@@ -1,0 +1,353 @@
+# v0.2 執行設定（docs/v02-plan.md；Jacky 2026-11-15 確認計畫與第 9 節的新決定）。生成前 commit；判定規則另在 decision.yaml。
+# 程式：scripts\lumen\v02.py（--config configs\v02_dataset\plan.yaml）；擴寫 scripts\m1_upsample.py、生成 scripts\m1_generate.py；
+#       執行器 scripts\run_v02.ps1（獨立程序，watch_job.py 監看）
+# 資料夾：B 生成 L:\LumenData\experiments\v02\<run>\；資料集、訓練、評估 L:\LumenData\characters\luna\runs\<v02_run>\
+
+comfy_url: http://127.0.0.1:8188
+experiment_root: L:\LumenData\experiments\v02
+run: 20261115_b001
+comfy_prefix: v02
+v02_run: 20261115_v02full001        # 新的 luna run（資料集、訓練、評估）；組資料集時建立
+v01_run: 20261026_v01full001        # 唯讀：拍攝清單、stage0（年齡下限）、v0.1 LoRA 與評估圖
+m6_runs: {run001: L:\LumenData\experiments\m6_base\20261105_run001, run002: L:\LumenData\experiments\m6_base\20261108_run002}
+m6_config: configs/m6_base/run002.yaml   # A 的 m6 圖：題目欄位（標註用）
+
+references:
+  dir: L:\LumenData\characters\luna\reference
+  ref1: ref1.png
+  ref2: ref2.png
+  ref1_flip: ref1_flip.png
+  paths:
+    ref1_flip: L:\LumenData\characters\luna\reference_derived\ref1_flip.png
+  upload_names: {ref1: lumen_v02_ref1.png, ref2: lumen_v02_ref2.png, ref1_flip: lumen_v02_ref1_flip.png}
+  comfy_input_dir: L:\LumenData\comfy\input   # 上傳後比對 SHA-256
+
+width: 832
+height: 1216
+
+# 擴寫：同 v0.1（luna.yaml models.upsampler，逐項相同；prepare 比對）。表情改了，48 題全部重新擴寫（一次擴寫完再卸載）
+upsampler:
+  model: qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors
+  clip_type: flux3
+  system_prompt_file: configs/pipeline/upsampler_edit_system_prompt.txt
+  max_length: 3584
+  temperature: 1.0
+  top_k: 1
+  top_p: 0.95
+  min_p: 0.0
+  repetition_penalty: 1.05
+  presence_penalty: 0.0
+  seed: 0
+  thinking: false
+  mtp: "off"
+
+# 生成：m6_base run002 的 B 條件（flux3base；dry-run 逐項比對 configs\m6_base\run002.yaml 的 flux3base）
+models:
+  flux3base:
+    unet: model.safetensors
+    text_encoder: qwen3vl_4b_int8_convrot.safetensors
+    clip_type: flux3
+    vae: flux2-vae.safetensors
+    steps: 50
+    cfg: 3.5
+    sampler: euler
+    scheduler: simple
+    negative: empty_prompt
+    unet_check:
+      file: L:\LumenData\models\aitk\diffusion_models\model.safetensors
+      sha256: 5c921759dc03663dbb67df11d8e3d317d2d5b893b31b969c95dc77ebf861b19c
+conditions:
+  B: {model: flux3base, refs: [r1, ref2], prompt: upsampled, blind: true}
+model_order: [flux3base]
+
+# 生成前檢查（同 m6 run002 的門檻）：不足就等 10 分鐘再查 1 次，仍不足就停止（Jacky 2026-11-15）
+min_free_vram_mib: 9500
+min_free_ram_mib: 18432
+preflight_retry: {wait_seconds: 600, retries: 1}
+poll_interval: 0.5
+timeouts:
+  upsample: 300
+  generate: 900
+
+# ---------- 資料來源 B：48 題（docs/v02-plan.md 2.1） ----------
+# 抽題：v0.1 正式 run 拍攝清單（全部輪次）依 shot_item 排序，排除 m6_base 已生成的 24 題（m6_config 的 instructions），
+#   以同一個 random.Random(draw.seed) 依 draw.order 各角度 sample；低頭、側臉的前 9 題 calm、後 9 題淺笑，3/4 全部 calm
+# 指令：v0.1 指令原文只把表情片段換掉（instruction_templates 的 expression 片段 → draw.expression_text），其他逐字相同
+# seed：20261115001～048（新訂）。參考圖：朝右（3/4 右）ref1_flip＋Ref2，其他 Ref1＋Ref2（prepare 比對 v0.1 拍攝清單的 references）
+draw:
+  seed: 20261115
+  order:
+    - {angle: looking down, n: 18, expressions: {calm: 9, slight smile: 9}}
+    - {angle: profile, n: 18, expressions: {calm: 9, slight smile: 9}}
+    - {angle: three-quarter left, n: 6, expressions: {calm: 6}}
+    - {angle: three-quarter right, n: 6, expressions: {calm: 6}}
+  expression_text:
+    calm: with a calm expression
+    slight smile: with a slight closed-mouth smile    # Jacky 2026-11-15 確認措辭
+  seed_base: 20261115000
+
+# 冒煙 3 張（低頭、側臉、3/4 各 1；計入 48）→ 正式 48
+scales:
+  smoke:
+    seed_index: [0]
+    blocks:
+      - {instructions: [V01, V19, V37], conditions: [B]}
+  full:
+    seed_index: [0]
+    conditions: [B]
+    instructions: all
+smoke_pass: {max_ram_peak_mib: 30720}   # 另：無錯誤、PNG 832×1216、dry-run 無問題、C 槽無新圖
+
+# ---------- B 的預篩（docs/v02-plan.md 2.3；Jacky 2026-11-15 新決定） ----------
+# s3_gate.evaluate 逐張（同 v0.1 正式的關卡），以下改變：
+#   low_similarity → 改用 Base 專用門檻：對 Ref1 相似度 ≥ sim_min（所有角度同一門檻）
+#   angle_mismatch → 不淘汰，依 reclassify 重新歸類
+#   copy_flag、姿勢照抄（pose_copy）→ 不淘汰；計入資料集的照抄合計上限（assemble.copy_cap）
+#   其他照舊淘汰：no_face、low_det_score、multi_face、ref2_lean、age_below_min（v0.1 stage0 的年齡下限）、scene_mismatch、blur、face_too_small
+#   重複（CLIP）在組資料集時對 A＋B 全部計算
+prescreen:
+  sim_min: 0.58
+  not_rejecting: [low_similarity, angle_mismatch, copy_flag]
+
+# 角度重新歸類（A、B 全部；配額、摘要、標註都用歸類後的角度）
+reclassify:
+  down_pitch_abs_min: 15          # |pitch| ≥ 15 → 低頭（pipeline.yaml angle_targets.down.pitch_abs_min）
+  yaw_mid: {front_max: 17.5, profile_min: 57.5}   # |yaw| < 17.5 正面；< 57.5 3/4；其餘側臉（pipeline.yaml threshold_class_by_yaw 的中點）
+  facing_by_yaw_sign: {negative: frame-left, positive: frame-right}
+
+# 第 1 場盲測：預篩通過的 B（加速盲測頁 m1_blind_page.fast_page）；A 不放
+blind1:
+  port: 8784
+  shuffle_seed: 20261115
+  note_placeholder: "備註（可選；例：old、紋路、same）"
+
+# ---------- 資料集（docs/v02-plan.md 1、3；Jacky 2026-11-15） ----------
+assemble:
+  eye_open_min_from: configs/v02_dataset/select.yaml   # eyes.open_min（0.175）；眼睛長寬比 = pool_analysis.eye_ratio 左右平均
+  # A：v0.2 候選池中 Klein Base 的「是」43 張（L:\LumenData\analysis\v02_pool\pool_images.csv）
+  #   扣除：閉眼（長寬比 < open_min）、A 的 scene_mismatch（a_exclude_scene_mismatch）、表情「?」（a_exclude_expr_unknown）
+  a_exclude_scene_mismatch: [p205, p208]   # Jacky 2026-11-15：照舊淘汰
+  a_exclude_expr_unknown: [p247]           # Jacky 2026-11-15：排除
+  a_expression_file: L:\LumenData\analysis\v02_pool\expr_visual.json   # Claude 目視（依像素 SHA-256）
+  # B：第 1 場盲測「是」＋預篩通過＋睜眼＋表情不是大笑露齒、不是「?」（表情：Claude 目視，b_expression_file）
+  b_expression_file: L:\LumenData\experiments\v02\20261115_b001\eval\expr_visual.json
+  exclude_expressions: [大笑露齒, "?"]
+  # 照抄：pose_copy 非空或 reasons 含 copy_flag（A 的 m6 圖讀 m6 scores.json；有掛 LoRA 的 A 圖沒有參考圖 → 不是照抄）
+  #   照抄相似度 = 被標記的參考圖中最高的相似度
+  # 重複：整張圖 CLIP（同 gate.quality 的模型）cosine ≥ duplicate_clip_sim → 依保留順序只留第一張
+  #   保留順序：非照抄優先 → 照抄相似度低優先 → 對 Ref1 相似度高優先 → 名稱
+  duplicate_clip_sim: 0.95
+  # 照抄上限（Jacky 2026-11-15）：照抄合計 ≤ floor(max_ratio × 資料集張數)；超額時先扣照抄相似度最高的，扣到符合
+  copy_cap: {max_ratio: 0.10}
+  min_images: 30                 # < 30 張就停止回報；≥ 30 照樣訓練（Jacky 2026-11-15）
+  target: [45, 55]               # 只記錄
+
+# 標註：a photo of lnaxv, a woman {表情詞}, {描述}；描述 = caption_description 去掉 {expression}，角度用重新歸類的結果
+#   低頭：looking down, <依 yaw 的角度>（同 v0.1 標註的寫法）
+caption:
+  description: "{angle}, {framing}, wearing {outfit}, {makeup} makeup, {scene}, {lighting}"
+  expression_words: {calm: with a calm expression, 淺笑: with a slight smile, 閉嘴笑: with a closed-mouth smile}
+
+# ---------- 訓練：pipeline.yaml training.v02（內容同 v01） ----------
+training_scale: v02
+train_preflight_retry: {wait_seconds: 600, retries: 1}
+
+# ---------- 評估（docs/v02-plan.md 5） ----------
+evaluation:
+  prompts: [v0_eval, v1_eval]       # configs\pipeline\test_prompts.yaml
+  seeds: [20261101, 20261102]       # pilot 評估組（s1、s2）
+  exclude_expressions: [laughing]   # Jacky 2026-11-15
+  exclude_angles: [over shoulder]
+  groups: [front, three-quarter left, three-quarter right, profile, looking down]
+  per_group: 4
+  select_seed: 20261115
+  # 選題：依 groups 順序，同一個 random.Random(select_seed)：每組候選（prompt × 2 seed）打亂，
+  #   依序選「已選次數最少的 prompt」的下一個項目，直到 per_group 題。expected = 計畫第 5.1 節的試算（不同就停止）
+  expected:
+    front: [N04_s2, N02_s1, N01_s1, E02_s2]
+    three-quarter left: [E08_s2, N06_s1, N06_s2, E08_s1]
+    three-quarter right: [N07_s1, N08_s2, E03_s1, N08_s1]
+    profile: [E04_s1, E09_s2, N09_s1, N09_s2]
+    looking down: [N10_s2, E05_s1, N10_s1, E05_s2]
+  checkpoint: 1750                  # v0.2、v0.1 都用 ck1750（Jacky 2026-11-15）
+  lora_strength: 1.0
+  base_generation: {unet: model.safetensors, steps: 50, cfg: 3.5, sampler: euler, scheduler: simple, negative: empty_prompt}
+  # 條件：v02_D、v02_B、v01_D、v01_B（D = Distilled＝luna.yaml 的生成設定；B = base_generation）
+  # 重用（設定相同才重用；不符就重新生成）：v01_D ← v0.1 run eval\pilot_eval 的 ck1750；v01_B ← eval\age2x2_b 的 <id>orig（同題同文字）
+  reuse:
+    v01_D: {dir: pilot_eval, id_format: "{pid}_s{k}_ck1750"}
+    v01_B: {dir: age2x2_b, id_format: "{pid}orig_s{k}_ck1750"}
+  smoke: [v02_D:N04_s2, v02_B:N04_s2]   # 冒煙 2 張（計入）；通過條件 smoke_gate
+  smoke_gate: {max_ram_peak_mib: 30720}
+  out: v02eval
+
+# 第 2 場盲測：80 張同一頁（加速盲測頁），隨機順序、臉部裁切、Ref1 在上
+blind2:
+  port: 8785
+  shuffle_seed: 20261116
+  note_placeholder: "備註（可選；例：old、紋路、same）"
+
+# 成對比較（年齡；只記錄）：第 2 場的「是」（四個條件），沿用 m6 run002 的配對設定；v0.1 或 v0.2 合計「是」< 6 → 不做
+pairwise:
+  port: 8786
+  min_yes_each: 6
+  seed: 20261117
+  k_max: 8
+  graph: circulant_then_swaps
+  swaps: 20000
+  sides: euler_orientation
+  order: greedy_no_adjacent
+  repeats:
+    frac: 0.10
+    from_first_ratio: 0.714286
+    min_gap_ratio: 0.267857
+  bt: {main: originals_no_tie, prior_sd: 1.0, bootstrap: {n: 1000, seed: 20261117}}
+
+# 參考圖代號 r1：朝右 ref1_flip，其他 ref1（m1_common.jobs 的 ref_rotation）
+ref_rotation:
+  r1:
+    V01_s0: ref1
+    V02_s0: ref1
+    V03_s0: ref1
+    V04_s0: ref1
+    V05_s0: ref1
+    V06_s0: ref1
+    V07_s0: ref1
+    V08_s0: ref1
+    V09_s0: ref1
+    V10_s0: ref1
+    V11_s0: ref1
+    V12_s0: ref1
+    V13_s0: ref1
+    V14_s0: ref1
+    V15_s0: ref1
+    V16_s0: ref1
+    V17_s0: ref1
+    V18_s0: ref1
+    V19_s0: ref1
+    V20_s0: ref1
+    V21_s0: ref1
+    V22_s0: ref1
+    V23_s0: ref1
+    V24_s0: ref1
+    V25_s0: ref1
+    V26_s0: ref1
+    V27_s0: ref1
+    V28_s0: ref1
+    V29_s0: ref1
+    V30_s0: ref1
+    V31_s0: ref1
+    V32_s0: ref1
+    V33_s0: ref1
+    V34_s0: ref1
+    V35_s0: ref1
+    V36_s0: ref1
+    V37_s0: ref1
+    V38_s0: ref1
+    V39_s0: ref1
+    V40_s0: ref1
+    V41_s0: ref1
+    V42_s0: ref1
+    V43_s0: ref1_flip
+    V44_s0: ref1_flip
+    V45_s0: ref1_flip
+    V46_s0: ref1_flip
+    V47_s0: ref1_flip
+    V48_s0: ref1_flip
+
+# B 的 48 題（draw 規則產生；prepare 重新抽題並逐項比對，不同就停止）
+instructions:
+  - {"id": "V01", "source_shot_item": "B060", "group": "B", "angle": "looking down", "facing": null, "scene": "hotel_lobby", "lighting": "window light", "framing": "close-up", "expression": "calm", "source_expression": "laughing", "makeup": "natural", "outfit": "a black blazer with a silk blouse", "references": ["ref1.png", "ref2.png"], "seeds": [20261115001], "source_seed": 20261030060, "text": "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing a black blazer with a silk blouse, with a calm expression, natural makeup, in a hotel lobby, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V02", "source_shot_item": "B051", "group": "B", "angle": "looking down", "facing": null, "scene": "home_living_room", "lighting": "warm indoor", "framing": "close-up", "expression": "calm", "source_expression": "calm", "makeup": "natural", "outfit": "a silk pajama set", "references": ["ref1.png", "ref2.png"], "seeds": [20261115002], "source_seed": 20261030051, "text": "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing a silk pajama set, with a calm expression, natural makeup, in her living room at home, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V03", "source_shot_item": "B068", "group": "B", "angle": "looking down", "facing": null, "scene": "city_street", "lighting": "overcast", "framing": "close-up", "expression": "calm", "source_expression": "laughing", "makeup": "natural", "outfit": "a light wash denim jacket", "references": ["ref1.png", "ref2.png"], "seeds": [20261115003], "source_seed": 20261030068, "text": "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing a light wash denim jacket, with a calm expression, natural makeup, on a city street, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V04", "source_shot_item": "B056", "group": "B", "angle": "looking down", "facing": null, "scene": "hotel_lobby", "lighting": "warm indoor", "framing": "close-up", "expression": "calm", "source_expression": "thoughtful", "makeup": "natural", "outfit": "a black satin slip dress", "references": ["ref1.png", "ref2.png"], "seeds": [20261115004], "source_seed": 20261030056, "text": "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing a black satin slip dress, with a calm expression, natural makeup, in a hotel lobby, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V05", "source_shot_item": "B063", "group": "B", "angle": "looking down", "facing": null, "scene": "bookstore", "lighting": "warm indoor", "framing": "close-up", "expression": "calm", "source_expression": "thoughtful", "makeup": "natural", "outfit": "a plaid button-up shirt", "references": ["ref1.png", "ref2.png"], "seeds": [20261115005], "source_seed": 20261030063, "text": "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing a plaid button-up shirt, with a calm expression, natural makeup, between the shelves of a bookstore, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V06", "source_shot_item": "B053", "group": "B", "angle": "looking down", "facing": null, "scene": "city_street", "lighting": "golden hour", "framing": "close-up", "expression": "calm", "source_expression": "thoughtful", "makeup": "natural", "outfit": "a grey crewneck sweatshirt", "references": ["ref1.png", "ref2.png"], "seeds": [20261115006], "source_seed": 20261030053, "text": "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing a grey crewneck sweatshirt, with a calm expression, natural makeup, on a city street, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V07", "source_shot_item": "B071", "group": "B", "angle": "looking down", "facing": null, "scene": "park", "lighting": "golden hour", "framing": "half body", "expression": "calm", "source_expression": "soft smile", "makeup": "natural", "outfit": "denim shorts with a front-tied shirt", "references": ["ref1.png", "ref2.png"], "seeds": [20261115007], "source_seed": 20261030071, "text": "Waist-up photo of the woman in the image, looking down with her head tilted down, wearing denim shorts with a front-tied shirt, with a calm expression, natural makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V08", "source_shot_item": "B066", "group": "B", "angle": "looking down", "facing": null, "scene": "home_living_room", "lighting": "warm indoor", "framing": "close-up", "expression": "calm", "source_expression": "soft smile", "makeup": "natural", "outfit": "an oversized sweatshirt with bike shorts", "references": ["ref1.png", "ref2.png"], "seeds": [20261115008], "source_seed": 20261030066, "text": "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing an oversized sweatshirt with bike shorts, with a calm expression, natural makeup, in her living room at home, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V09", "source_shot_item": "B058", "group": "B", "angle": "looking down", "facing": null, "scene": "cafe", "lighting": "window light", "framing": "close-up", "expression": "calm", "source_expression": "calm", "makeup": "natural", "outfit": "a denim jacket over a striped tee", "references": ["ref1.png", "ref2.png"], "seeds": [20261115009], "source_seed": 20261030058, "text": "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing a denim jacket over a striped tee, with a calm expression, natural makeup, in a cozy café, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V10", "source_shot_item": "B062", "group": "B", "angle": "looking down", "facing": null, "scene": "city_street", "lighting": "overcast", "framing": "close-up", "expression": "slight smile", "source_expression": "soft smile", "makeup": "natural", "outfit": "a fitted black mini dress with a denim jacket", "references": ["ref1.png", "ref2.png"], "seeds": [20261115010], "source_seed": 20261030062, "text": "Close-up head-and-shoulders photo of the woman in the image, looking down with her head tilted down, wearing a fitted black mini dress with a denim jacket, with a slight closed-mouth smile, natural makeup, on a city street, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V11", "source_shot_item": "B054", "group": "B", "angle": "looking down", "facing": null, "scene": "bookstore", "lighting": "window light", "framing": "half body", "expression": "slight smile", "source_expression": "soft smile", "makeup": "natural", "outfit": "a camel cardigan", "references": ["ref1.png", "ref2.png"], "seeds": [20261115011], "source_seed": 20261030054, "text": "Waist-up photo of the woman in the image, looking down with her head tilted down, wearing a camel cardigan, with a slight closed-mouth smile, natural makeup, between the shelves of a bookstore, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V12", "source_shot_item": "B052", "group": "B", "angle": "looking down", "facing": null, "scene": "park", "lighting": "overcast", "framing": "half body", "expression": "slight smile", "source_expression": "laughing", "makeup": "natural", "outfit": "a light blue sundress", "references": ["ref1.png", "ref2.png"], "seeds": [20261115012], "source_seed": 20261030052, "text": "Waist-up photo of the woman in the image, looking down with her head tilted down, wearing a light blue sundress, with a slight closed-mouth smile, natural makeup, in a park, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V13", "source_shot_item": "B073", "group": "B", "angle": "looking down", "facing": null, "scene": "city_street", "lighting": "golden hour", "framing": "half body", "expression": "slight smile", "source_expression": "laughing", "makeup": "natural", "outfit": "a grey crewneck sweatshirt", "references": ["ref1.png", "ref2.png"], "seeds": [20261115013], "source_seed": 20261030073, "text": "Waist-up photo of the woman in the image, looking down with her head tilted down, wearing a grey crewneck sweatshirt, with a slight closed-mouth smile, natural makeup, on a city street, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V14", "source_shot_item": "B059", "group": "B", "angle": "looking down", "facing": null, "scene": "park", "lighting": "golden hour", "framing": "half body", "expression": "slight smile", "source_expression": "thoughtful", "makeup": "natural", "outfit": "a rust corduroy jacket", "references": ["ref1.png", "ref2.png"], "seeds": [20261115014], "source_seed": 20261030059, "text": "Waist-up photo of the woman in the image, looking down with her head tilted down, wearing a rust corduroy jacket, with a slight closed-mouth smile, natural makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V15", "source_shot_item": "B055", "group": "B", "angle": "looking down", "facing": null, "scene": "cafe", "lighting": "warm indoor", "framing": "half body", "expression": "slight smile", "source_expression": "soft smile", "makeup": "natural", "outfit": "a dusty pink satin camisole with high-waist jeans", "references": ["ref1.png", "ref2.png"], "seeds": [20261115015], "source_seed": 20261030055, "text": "Waist-up photo of the woman in the image, looking down with her head tilted down, wearing a dusty pink satin camisole with high-waist jeans, with a slight closed-mouth smile, natural makeup, in a cozy café, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V16", "source_shot_item": "B057", "group": "B", "angle": "looking down", "facing": null, "scene": "home_living_room", "lighting": "window light", "framing": "half body", "expression": "slight smile", "source_expression": "laughing", "makeup": "natural", "outfit": "a soft grey loungewear set", "references": ["ref1.png", "ref2.png"], "seeds": [20261115016], "source_seed": 20261030057, "text": "Waist-up photo of the woman in the image, looking down with her head tilted down, wearing a soft grey loungewear set, with a slight closed-mouth smile, natural makeup, in her living room at home, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V17", "source_shot_item": "B069", "group": "B", "angle": "looking down", "facing": null, "scene": "hotel_lobby", "lighting": "warm indoor", "framing": "half body", "expression": "slight smile", "source_expression": "thoughtful", "makeup": "natural", "outfit": "a red fitted bodycon midi dress", "references": ["ref1.png", "ref2.png"], "seeds": [20261115017], "source_seed": 20261030069, "text": "Waist-up photo of the woman in the image, looking down with her head tilted down, wearing a red fitted bodycon midi dress, with a slight closed-mouth smile, natural makeup, in a hotel lobby, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V18", "source_shot_item": "B064", "group": "B", "angle": "looking down", "facing": null, "scene": "cafe", "lighting": "window light", "framing": "half body", "expression": "slight smile", "source_expression": "laughing", "makeup": "natural", "outfit": "an olive linen shirt", "references": ["ref1.png", "ref2.png"], "seeds": [20261115018], "source_seed": 20261030064, "text": "Waist-up photo of the woman in the image, looking down with her head tilted down, wearing an olive linen shirt, with a slight closed-mouth smile, natural makeup, in a cozy café, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V19", "source_shot_item": "B190", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "cafe", "lighting": "warm indoor", "framing": "half body", "expression": "calm", "source_expression": "thoughtful", "makeup": "natural", "outfit": "a cream knit sweater", "references": ["ref1.png", "ref2.png"], "seeds": [20261115019], "source_seed": 20261030190, "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing a cream knit sweater, with a calm expression, natural makeup, in a cozy café, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V20", "source_shot_item": "B103", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "park", "lighting": "overcast", "framing": "half body", "expression": "calm", "source_expression": "calm", "makeup": "natural", "outfit": "a light blue sundress", "references": ["ref1.png", "ref2.png"], "seeds": [20261115020], "source_seed": 20261030103, "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing a light blue sundress, with a calm expression, natural makeup, in a park, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V21", "source_shot_item": "B162", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "bookstore", "lighting": "window light", "framing": "half body", "expression": "calm", "source_expression": "soft smile", "makeup": "natural", "outfit": "a navy crewneck sweater", "references": ["ref1.png", "ref2.png"], "seeds": [20261115021], "source_seed": 20261030162, "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing a navy crewneck sweater, with a calm expression, natural makeup, between the shelves of a bookstore, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V22", "source_shot_item": "B191", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "hotel_lobby", "lighting": "window light", "framing": "half body", "expression": "calm", "source_expression": "calm", "makeup": "natural", "outfit": "an emerald wrap dress", "references": ["ref1.png", "ref2.png"], "seeds": [20261115022], "source_seed": 20261030191, "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing an emerald wrap dress, with a calm expression, natural makeup, in a hotel lobby, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V23", "source_shot_item": "B181", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "bookstore", "lighting": "warm indoor", "framing": "half body", "expression": "calm", "source_expression": "thoughtful", "makeup": "natural", "outfit": "an oversized graphic tee with denim shorts", "references": ["ref1.png", "ref2.png"], "seeds": [20261115023], "source_seed": 20261030181, "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing an oversized graphic tee with denim shorts, with a calm expression, natural makeup, between the shelves of a bookstore, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V24", "source_shot_item": "B186", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "hotel_lobby", "lighting": "warm indoor", "framing": "close-up", "expression": "calm", "source_expression": "soft smile", "makeup": "natural", "outfit": "a red fitted bodycon midi dress", "references": ["ref1.png", "ref2.png"], "seeds": [20261115024], "source_seed": 20261030186, "text": "Close-up head-and-shoulders photo of the woman in the image, strict side profile facing frame-left, wearing a red fitted bodycon midi dress, with a calm expression, natural makeup, in a hotel lobby, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V25", "source_shot_item": "B168", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "home_living_room", "lighting": "window light", "framing": "half body", "expression": "calm", "source_expression": "laughing", "makeup": "natural", "outfit": "an oversized sweatshirt with bike shorts", "references": ["ref1.png", "ref2.png"], "seeds": [20261115025], "source_seed": 20261030168, "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing an oversized sweatshirt with bike shorts, with a calm expression, natural makeup, in her living room at home, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V26", "source_shot_item": "B086", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "park", "lighting": "overcast", "framing": "half body", "expression": "calm", "source_expression": "calm", "makeup": "natural", "outfit": "a white t-shirt with a cardigan", "references": ["ref1.png", "ref2.png"], "seeds": [20261115026], "source_seed": 20261030086, "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing a white t-shirt with a cardigan, with a calm expression, natural makeup, in a park, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V27", "source_shot_item": "B106", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "hotel_lobby", "lighting": "window light", "framing": "close-up", "expression": "calm", "source_expression": "soft smile", "makeup": "natural", "outfit": "a red fitted bodycon midi dress", "references": ["ref1.png", "ref2.png"], "seeds": [20261115027], "source_seed": 20261030106, "text": "Close-up head-and-shoulders photo of the woman in the image, strict side profile facing frame-left, wearing a red fitted bodycon midi dress, with a calm expression, natural makeup, in a hotel lobby, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V28", "source_shot_item": "B112", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "park", "lighting": "golden hour", "framing": "half body", "expression": "slight smile", "source_expression": "laughing", "makeup": "natural", "outfit": "a rust corduroy jacket", "references": ["ref1.png", "ref2.png"], "seeds": [20261115028], "source_seed": 20261030112, "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing a rust corduroy jacket, with a slight closed-mouth smile, natural makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V29", "source_shot_item": "B185", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "city_street", "lighting": "overcast", "framing": "half body", "expression": "slight smile", "source_expression": "calm", "makeup": "natural", "outfit": "white sneakers with a pleated mini skirt and a fitted tee", "references": ["ref1.png", "ref2.png"], "seeds": [20261115029], "source_seed": 20261030185, "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing white sneakers with a pleated mini skirt and a fitted tee, with a slight closed-mouth smile, natural makeup, on a city street, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V30", "source_shot_item": "B159", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "hotel_lobby", "lighting": "window light", "framing": "close-up", "expression": "slight smile", "source_expression": "thoughtful", "makeup": "natural", "outfit": "an emerald wrap dress", "references": ["ref1.png", "ref2.png"], "seeds": [20261115030], "source_seed": 20261030159, "text": "Close-up head-and-shoulders photo of the woman in the image, strict side profile facing frame-left, wearing an emerald wrap dress, with a slight closed-mouth smile, natural makeup, in a hotel lobby, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V31", "source_shot_item": "B091", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "park", "lighting": "golden hour", "framing": "half body", "expression": "slight smile", "source_expression": "soft smile", "makeup": "natural", "outfit": "a floral off-the-shoulder sundress", "references": ["ref1.png", "ref2.png"], "seeds": [20261115031], "source_seed": 20261030091, "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing a floral off-the-shoulder sundress, with a slight closed-mouth smile, natural makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V32", "source_shot_item": "B153", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "hotel_lobby", "lighting": "warm indoor", "framing": "half body", "expression": "slight smile", "source_expression": "laughing", "makeup": "natural", "outfit": "a black satin slip dress", "references": ["ref1.png", "ref2.png"], "seeds": [20261115032], "source_seed": 20261030153, "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing a black satin slip dress, with a slight closed-mouth smile, natural makeup, in a hotel lobby, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V33", "source_shot_item": "B080", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "hotel_lobby", "lighting": "window light", "framing": "close-up", "expression": "slight smile", "source_expression": "thoughtful", "makeup": "natural", "outfit": "an emerald wrap dress", "references": ["ref1.png", "ref2.png"], "seeds": [20261115033], "source_seed": 20261030080, "text": "Close-up head-and-shoulders photo of the woman in the image, strict side profile facing frame-left, wearing an emerald wrap dress, with a slight closed-mouth smile, natural makeup, in a hotel lobby, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V34", "source_shot_item": "B158", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "home_living_room", "lighting": "warm indoor", "framing": "half body", "expression": "slight smile", "source_expression": "calm", "makeup": "natural", "outfit": "a pastel knit top", "references": ["ref1.png", "ref2.png"], "seeds": [20261115034], "source_seed": 20261030158, "text": "Waist-up photo of the woman in the image, strict side profile facing frame-left, wearing a pastel knit top, with a slight closed-mouth smile, natural makeup, in her living room at home, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V35", "source_shot_item": "B110", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "bookstore", "lighting": "window light", "framing": "close-up", "expression": "slight smile", "source_expression": "soft smile", "makeup": "natural", "outfit": "a plaid button-up shirt", "references": ["ref1.png", "ref2.png"], "seeds": [20261115035], "source_seed": 20261030110, "text": "Close-up head-and-shoulders photo of the woman in the image, strict side profile facing frame-left, wearing a plaid button-up shirt, with a slight closed-mouth smile, natural makeup, between the shelves of a bookstore, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V36", "source_shot_item": "B077", "group": "B", "angle": "profile", "facing": "frame-left", "scene": "city_street", "lighting": "golden hour", "framing": "close-up", "expression": "slight smile", "source_expression": "thoughtful", "makeup": "natural", "outfit": "a leather jacket", "references": ["ref1.png", "ref2.png"], "seeds": [20261115036], "source_seed": 20261030077, "text": "Close-up head-and-shoulders photo of the woman in the image, strict side profile facing frame-left, wearing a leather jacket, with a slight closed-mouth smile, natural makeup, on a city street, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V37", "source_shot_item": "A028", "group": "A", "angle": "three-quarter left", "facing": "frame-left", "scene": "hotel_lobby", "lighting": "warm indoor", "framing": "close-up", "expression": "calm", "source_expression": "calm", "makeup": "natural", "outfit": "a black satin slip dress", "references": ["ref1.png", "ref2.png"], "seeds": [20261115037], "source_seed": 20261030028, "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-left, wearing a black satin slip dress, with a calm expression, natural makeup, in a hotel lobby, warm indoor lighting. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V38", "source_shot_item": "A141", "group": "A", "angle": "three-quarter left", "facing": "frame-left", "scene": "park", "lighting": "overcast", "framing": "close-up", "expression": "calm", "source_expression": "calm", "makeup": "natural", "outfit": "a light blue sundress", "references": ["ref1.png", "ref2.png"], "seeds": [20261115038], "source_seed": 20261030141, "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-left, wearing a light blue sundress, with a calm expression, natural makeup, in a park, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V39", "source_shot_item": "A023", "group": "A", "angle": "three-quarter left", "facing": "frame-left", "scene": "cafe", "lighting": "window light", "framing": "half body", "expression": "calm", "source_expression": "soft smile", "makeup": "natural", "outfit": "a dusty pink satin camisole with high-waist jeans", "references": ["ref1.png", "ref2.png"], "seeds": [20261115039], "source_seed": 20261030023, "text": "Waist-up photo of the woman in the image, head in three-quarter view toward frame-left, wearing a dusty pink satin camisole with high-waist jeans, with a calm expression, natural makeup, in a cozy café, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V40", "source_shot_item": "A024", "group": "A", "angle": "three-quarter left", "facing": "frame-left", "scene": "city_street", "lighting": "overcast", "framing": "close-up", "expression": "calm", "source_expression": "calm", "makeup": "natural", "outfit": "white sneakers with a pleated mini skirt and a fitted tee", "references": ["ref1.png", "ref2.png"], "seeds": [20261115040], "source_seed": 20261030024, "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-left, wearing white sneakers with a pleated mini skirt and a fitted tee, with a calm expression, natural makeup, on a city street, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V41", "source_shot_item": "A144", "group": "A", "angle": "three-quarter left", "facing": "frame-left", "scene": "cafe", "lighting": "window light", "framing": "half body", "expression": "calm", "source_expression": "soft smile", "makeup": "natural", "outfit": "a cream knit sweater", "references": ["ref1.png", "ref2.png"], "seeds": [20261115041], "source_seed": 20261030144, "text": "Waist-up photo of the woman in the image, head in three-quarter view toward frame-left, wearing a cream knit sweater, with a calm expression, natural makeup, in a cozy café, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V42", "source_shot_item": "A026", "group": "A", "angle": "three-quarter left", "facing": "frame-left", "scene": "bookstore", "lighting": "window light", "framing": "close-up", "expression": "calm", "source_expression": "soft smile", "makeup": "natural", "outfit": "a plaid button-up shirt", "references": ["ref1.png", "ref2.png"], "seeds": [20261115042], "source_seed": 20261030026, "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-left, wearing a plaid button-up shirt, with a calm expression, natural makeup, between the shelves of a bookstore, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V43", "source_shot_item": "A148", "group": "A", "angle": "three-quarter right", "facing": "frame-right", "scene": "hotel_lobby", "lighting": "window light", "framing": "close-up", "expression": "calm", "source_expression": "soft smile", "makeup": "natural", "outfit": "a black satin slip dress", "references": ["ref1_flip.png", "ref2.png"], "seeds": [20261115043], "source_seed": 20261030148, "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-right, wearing a black satin slip dress, with a calm expression, natural makeup, in a hotel lobby, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V44", "source_shot_item": "A146", "group": "A", "angle": "three-quarter right", "facing": "frame-right", "scene": "park", "lighting": "golden hour", "framing": "close-up", "expression": "calm", "source_expression": "soft smile", "makeup": "natural", "outfit": "denim shorts with a front-tied shirt", "references": ["ref1_flip.png", "ref2.png"], "seeds": [20261115044], "source_seed": 20261030146, "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-right, wearing denim shorts with a front-tied shirt, with a calm expression, natural makeup, in a park, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V45", "source_shot_item": "A039", "group": "A", "angle": "three-quarter right", "facing": "frame-right", "scene": "city_street", "lighting": "golden hour", "framing": "close-up", "expression": "calm", "source_expression": "soft smile", "makeup": "natural", "outfit": "a light wash denim jacket", "references": ["ref1_flip.png", "ref2.png"], "seeds": [20261115045], "source_seed": 20261030039, "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-right, wearing a light wash denim jacket, with a calm expression, natural makeup, on a city street, golden-hour light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V46", "source_shot_item": "A047", "group": "A", "angle": "three-quarter right", "facing": "frame-right", "scene": "bookstore", "lighting": "window light", "framing": "half body", "expression": "calm", "source_expression": "soft smile", "makeup": "natural", "outfit": "an oversized graphic tee with denim shorts", "references": ["ref1_flip.png", "ref2.png"], "seeds": [20261115046], "source_seed": 20261030047, "text": "Waist-up photo of the woman in the image, head in three-quarter view toward frame-right, wearing an oversized graphic tee with denim shorts, with a calm expression, natural makeup, between the shelves of a bookstore, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V47", "source_shot_item": "A041", "group": "A", "angle": "three-quarter right", "facing": "frame-right", "scene": "cafe", "lighting": "window light", "framing": "close-up", "expression": "calm", "source_expression": "calm", "makeup": "natural", "outfit": "an off-the-shoulder black knit top", "references": ["ref1_flip.png", "ref2.png"], "seeds": [20261115047], "source_seed": 20261030041, "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-right, wearing an off-the-shoulder black knit top, with a calm expression, natural makeup, in a cozy café, soft window light. Her hair: long wavy brown hair, middle part, blonde highlights."}
+  - {"id": "V48", "source_shot_item": "A037", "group": "A", "angle": "three-quarter right", "facing": "frame-right", "scene": "park", "lighting": "overcast", "framing": "close-up", "expression": "calm", "source_expression": "calm", "makeup": "natural", "outfit": "denim shorts with a front-tied shirt", "references": ["ref1_flip.png", "ref2.png"], "seeds": [20261115048], "source_seed": 20261030037, "text": "Close-up head-and-shoulders photo of the woman in the image, head in three-quarter view toward frame-right, wearing denim shorts with a front-tied shirt, with a calm expression, natural makeup, in a park, soft overcast daylight. Her hair: long wavy brown hair, middle part, blonde highlights."}
+
+# A 的 43 張（v02_pool 的 Klein Base「是」；路徑與像素 SHA-256 在 assemble 時比對）
+a_pool:
+  - {"pid": "p182", "kind": "m6", "run": "20261105_run001", "condition": "B", "image_id": "B_A009_s0", "instruction_id": "A009", "path": "L:\\LumenData\\experiments\\m6_base\\20261105_run001\\candidates\\B\\B_A009_s0.png", "pixel_sha256": "88ad78267df7e675249c9359b70bdd1a303df31767df6dd8db77046f815b9d66"}
+  - {"pid": "p183", "kind": "m6", "run": "20261105_run001", "condition": "B", "image_id": "B_A027_s0", "instruction_id": "A027", "path": "L:\\LumenData\\experiments\\m6_base\\20261105_run001\\candidates\\B\\B_A027_s0.png", "pixel_sha256": "f7e9f18e107615113680d841ee17a33ca6f0ba6078f4865ecdfeb9506279c262"}
+  - {"pid": "p184", "kind": "m6", "run": "20261105_run001", "condition": "B", "image_id": "B_A040_s0", "instruction_id": "A040", "path": "L:\\LumenData\\experiments\\m6_base\\20261105_run001\\candidates\\B\\B_A040_s0.png", "pixel_sha256": "052bc2fe2f8953445f168a4665298c382179ea3dcf8fbcd300a471116d7f6bb5"}
+  - {"pid": "p185", "kind": "m6", "run": "20261105_run001", "condition": "B", "image_id": "B_A042_s0", "instruction_id": "A042", "path": "L:\\LumenData\\experiments\\m6_base\\20261105_run001\\candidates\\B\\B_A042_s0.png", "pixel_sha256": "115f17f2d8329935bc46f789fea52dd44a08b130c1805a294f7949a4e3e7e002"}
+  - {"pid": "p186", "kind": "m6", "run": "20261105_run001", "condition": "B", "image_id": "B_A046_s0", "instruction_id": "A046", "path": "L:\\LumenData\\experiments\\m6_base\\20261105_run001\\candidates\\B\\B_A046_s0.png", "pixel_sha256": "78de0b907c968ed5f286894b291340d8a44cc1c731bbd6b0b767393d46ad3c4f"}
+  - {"pid": "p187", "kind": "m6", "run": "20261105_run001", "condition": "B", "image_id": "B_A048_s0", "instruction_id": "A048", "path": "L:\\LumenData\\experiments\\m6_base\\20261105_run001\\candidates\\B\\B_A048_s0.png", "pixel_sha256": "44785badc282e0d59fab9bb580200d381c215ca16a5e35790742d2a57146e05e"}
+  - {"pid": "p188", "kind": "m6", "run": "20261105_run001", "condition": "B", "image_id": "B_B070_s0", "instruction_id": "B070", "path": "L:\\LumenData\\experiments\\m6_base\\20261105_run001\\candidates\\B\\B_B070_s0.png", "pixel_sha256": "526a3e1a9a8bbb88764b6e129ed00da177b9ebecd3f1050b8c767754701fe09f"}
+  - {"pid": "p189", "kind": "m6", "run": "20261105_run001", "condition": "B", "image_id": "B_B075_s0", "instruction_id": "B075", "path": "L:\\LumenData\\experiments\\m6_base\\20261105_run001\\candidates\\B\\B_B075_s0.png", "pixel_sha256": "1e456d84b4911c28e5fd0bdcfa77c6a4988a80b1266b75240bff7b27c775f988"}
+  - {"pid": "p190", "kind": "m6", "run": "20261105_run001", "condition": "B", "image_id": "B_B087_s0", "instruction_id": "B087", "path": "L:\\LumenData\\experiments\\m6_base\\20261105_run001\\candidates\\B\\B_B087_s0.png", "pixel_sha256": "78d88c808138c5cc036acb261f30c85d91a622622ad69ea2f86794f14f96fc83"}
+  - {"pid": "p203", "kind": "m6", "run": "20261105_run001", "condition": "B", "image_id": "B_A045_s0", "instruction_id": "A045", "path": "L:\\LumenData\\experiments\\m6_base\\20261105_run001\\candidates\\B\\B_A045_s0.png", "pixel_sha256": "4e739550dec86150290eaca50191ed9e084bb4a0e385b4e2aa270494fa68a2f8"}
+  - {"pid": "p204", "kind": "m6", "run": "20261108_run002", "condition": "Bp", "image_id": "Bp_A007_s0", "instruction_id": "A007", "path": "L:\\LumenData\\experiments\\m6_base\\20261108_run002\\candidates\\Bp\\Bp_A007_s0.png", "pixel_sha256": "1e7410427c84bcd0bf37d5ffff7ec32529695b3e7a13712c32ecf1f8f88baa53"}
+  - {"pid": "p205", "kind": "m6", "run": "20261108_run002", "condition": "Bp", "image_id": "Bp_A009_s0", "instruction_id": "A009", "path": "L:\\LumenData\\experiments\\m6_base\\20261108_run002\\candidates\\Bp\\Bp_A009_s0.png", "pixel_sha256": "bb615e5ce43087e3ed15f77eda9400fdede9c15375f47bab6770cae4b42cc1c9"}
+  - {"pid": "p206", "kind": "m6", "run": "20261108_run002", "condition": "Bp", "image_id": "Bp_A027_s0", "instruction_id": "A027", "path": "L:\\LumenData\\experiments\\m6_base\\20261108_run002\\candidates\\Bp\\Bp_A027_s0.png", "pixel_sha256": "d60d0589f7dfdb3b1928beda0b75984eafd0df2c25efd2db2df3a87dd078332d"}
+  - {"pid": "p207", "kind": "m6", "run": "20261108_run002", "condition": "Bp", "image_id": "Bp_A038_s0", "instruction_id": "A038", "path": "L:\\LumenData\\experiments\\m6_base\\20261108_run002\\candidates\\Bp\\Bp_A038_s0.png", "pixel_sha256": "64f0b31b62bdab8b51066e9d7a75e7412678ee855b49ecbe965c8a21e9b86e4a"}
+  - {"pid": "p208", "kind": "m6", "run": "20261108_run002", "condition": "Bp", "image_id": "Bp_A040_s0", "instruction_id": "A040", "path": "L:\\LumenData\\experiments\\m6_base\\20261108_run002\\candidates\\Bp\\Bp_A040_s0.png", "pixel_sha256": "97c249de54ae942bf7323b1960d8a776d6602d5f28ef66aa7f0d9700e57f6610"}
+  - {"pid": "p209", "kind": "m6", "run": "20261108_run002", "condition": "Bp", "image_id": "Bp_A042_s0", "instruction_id": "A042", "path": "L:\\LumenData\\experiments\\m6_base\\20261108_run002\\candidates\\Bp\\Bp_A042_s0.png", "pixel_sha256": "6885e2d48d2205be8a22ecb26f618be06634570fc0347268c0f76c5b00c77c85"}
+  - {"pid": "p210", "kind": "m6", "run": "20261108_run002", "condition": "Bp", "image_id": "Bp_A045_s0", "instruction_id": "A045", "path": "L:\\LumenData\\experiments\\m6_base\\20261108_run002\\candidates\\Bp\\Bp_A045_s0.png", "pixel_sha256": "b8e1b47ded7239f2ffb2ea180f71a44e6b31e774e27712cd84d724b2b769c88e"}
+  - {"pid": "p211", "kind": "m6", "run": "20261108_run002", "condition": "Bp", "image_id": "Bp_A046_s0", "instruction_id": "A046", "path": "L:\\LumenData\\experiments\\m6_base\\20261108_run002\\candidates\\Bp\\Bp_A046_s0.png", "pixel_sha256": "a931f7b863809babb859ac70e5cd5a8bef717ff664c216d65370e7256546bfa3"}
+  - {"pid": "p212", "kind": "m6", "run": "20261108_run002", "condition": "Bp", "image_id": "Bp_A048_s0", "instruction_id": "A048", "path": "L:\\LumenData\\experiments\\m6_base\\20261108_run002\\candidates\\Bp\\Bp_A048_s0.png", "pixel_sha256": "40331de68ecfc75021d88272db2d3b19d6726c9458a9fb1b0d7694d40094a498"}
+  - {"pid": "p213", "kind": "m6", "run": "20261108_run002", "condition": "Bp", "image_id": "Bp_B087_s0", "instruction_id": "B087", "path": "L:\\LumenData\\experiments\\m6_base\\20261108_run002\\candidates\\Bp\\Bp_B087_s0.png", "pixel_sha256": "c66bb5c8a8a077b4d58918c252ebd468cc04318e0ae3c16524d1575536ef203c"}
+  - {"pid": "p216", "kind": "lora_eval", "set_dir": "age2x2_b", "image_id": "E01calm_s1_ck1750", "prompt_id": "E01calm", "lora_strength": 1.0, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\age2x2_b\\E01calm_s1_ck1750.png", "pixel_sha256": "a405e152a11eaed1e50541ab959ea906d30f2a7745211cc7bfebd7b9b4e9cf8d"}
+  - {"pid": "p224", "kind": "lora_eval", "set_dir": "age2x2_b", "image_id": "E05calm_s1_ck1750", "prompt_id": "E05calm", "lora_strength": 1.0, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\age2x2_b\\E05calm_s1_ck1750.png", "pixel_sha256": "e7941f9a2e14b623e8429ebb02cab5c147bbc71538c9c7ef9763b4e3875d175e"}
+  - {"pid": "p225", "kind": "lora_eval", "set_dir": "age2x2_b", "image_id": "E07calm_s1_ck1750", "prompt_id": "E07calm", "lora_strength": 1.0, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\age2x2_b\\E07calm_s1_ck1750.png", "pixel_sha256": "ca395aa7270e3f6e0b3d1ff9b02bd7711539dceaea5ae3a120dea91a19a395a9"}
+  - {"pid": "p226", "kind": "lora_eval", "set_dir": "age2x2_b", "image_id": "E10orig_s1_ck1750", "prompt_id": "E10orig", "lora_strength": 1.0, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\age2x2_b\\E10orig_s1_ck1750.png", "pixel_sha256": "2ce36215d92a63b24c34a759117595c2669b1758c3b0c1487c8b2e08490db5d7"}
+  - {"pid": "p227", "kind": "lora_eval", "set_dir": "age2x2_b", "image_id": "N02calm_s1_ck1750", "prompt_id": "N02calm", "lora_strength": 1.0, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\age2x2_b\\N02calm_s1_ck1750.png", "pixel_sha256": "f9e151ce94226a2981894eb5b32e0b8adca72e18a2c9b385225b34caddaf40f8"}
+  - {"pid": "p230", "kind": "lora_eval", "set_dir": "age2x2_b", "image_id": "N02orig_s1_ck1750", "prompt_id": "N02orig", "lora_strength": 1.0, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\age2x2_b\\N02orig_s1_ck1750.png", "pixel_sha256": "b455fe0f3054fe3f3839ebf5005e253569839730b8e560daede3b85341ce336e"}
+  - {"pid": "p232", "kind": "lora_eval", "set_dir": "age2x2_b", "image_id": "N04calm_s1_ck1750", "prompt_id": "N04calm", "lora_strength": 1.0, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\age2x2_b\\N04calm_s1_ck1750.png", "pixel_sha256": "060f0fe114ff18a850f251c1c7fc824c3fb9c7743434c1ea7fb21553d47d285f"}
+  - {"pid": "p235", "kind": "lora_eval", "set_dir": "age2x2_b", "image_id": "N04orig_s1_ck1750", "prompt_id": "N04orig", "lora_strength": 1.0, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\age2x2_b\\N04orig_s1_ck1750.png", "pixel_sha256": "c29f24af2d672fcd5b60439ccddf8af54c1cac8b46ef9b70d221a9eebaed5eb6"}
+  - {"pid": "p242", "kind": "lora_eval", "set_dir": "age2x2_b", "image_id": "N07orig_s2_ck1750", "prompt_id": "N07orig", "lora_strength": 1.0, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\age2x2_b\\N07orig_s2_ck1750.png", "pixel_sha256": "17671b2c371adda8b3460af119da67bd71cb1a12fc07c3d9f26745305c996864"}
+  - {"pid": "p244", "kind": "lora_eval", "set_dir": "basestr_s15", "image_id": "E01calm_s2_ck1750", "prompt_id": "E01calm", "lora_strength": 1.5, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s15\\E01calm_s2_ck1750.png", "pixel_sha256": "95b222a20ca9944c9ecc120cf2da2fd33ab72200cf8561ebfe523a0f197c9d72"}
+  - {"pid": "p245", "kind": "lora_eval", "set_dir": "basestr_s15", "image_id": "E05calm_s2_ck1750", "prompt_id": "E05calm", "lora_strength": 1.5, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s15\\E05calm_s2_ck1750.png", "pixel_sha256": "43e6e19bae3b2690ca7b33f4ec30ed260f5d73e0b3f90138e5c79fa1efc9ae9d"}
+  - {"pid": "p246", "kind": "lora_eval", "set_dir": "basestr_s15", "image_id": "E07calm_s1_ck1750", "prompt_id": "E07calm", "lora_strength": 1.5, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s15\\E07calm_s1_ck1750.png", "pixel_sha256": "b7151dc12134a3f236d4158ad31bf20c9005012419abeddbbee6ad923f472f36"}
+  - {"pid": "p247", "kind": "lora_eval", "set_dir": "basestr_s15", "image_id": "E10calm_s1_ck1750", "prompt_id": "E10calm", "lora_strength": 1.5, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s15\\E10calm_s1_ck1750.png", "pixel_sha256": "417004ded75868d22afab4a5e1b7b1077af95aa3384522ce910d3bd5dda5a6a8"}
+  - {"pid": "p248", "kind": "lora_eval", "set_dir": "basestr_s10", "image_id": "E10calm_s1_ck1750", "prompt_id": "E10calm", "lora_strength": 1.0, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s10\\E10calm_s1_ck1750.png", "pixel_sha256": "b6b017afa79eb3526e31b404fb7d009a1e6f61ecc19e2b7f4bf7e860f6f8b719"}
+  - {"pid": "p249", "kind": "lora_eval", "set_dir": "basestr_s15", "image_id": "E10calm_s2_ck1750", "prompt_id": "E10calm", "lora_strength": 1.5, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s15\\E10calm_s2_ck1750.png", "pixel_sha256": "c19725088edc9c711734118287a90303d49210afa8697c447d171abca67a3e47"}
+  - {"pid": "p251", "kind": "lora_eval", "set_dir": "basestr_s13", "image_id": "N02calm_s1_ck1750", "prompt_id": "N02calm", "lora_strength": 1.3, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s13\\N02calm_s1_ck1750.png", "pixel_sha256": "06c81b72b8f27b252964cb55194fb718d6897355481a1a233932545bb6e5f912"}
+  - {"pid": "p253", "kind": "lora_eval", "set_dir": "basestr_s15", "image_id": "N04calm_s1_ck1750", "prompt_id": "N04calm", "lora_strength": 1.5, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s15\\N04calm_s1_ck1750.png", "pixel_sha256": "78ce9f96789c42d509c788bee60c1295443a3662a23cd98b515df84a16d25a2a"}
+  - {"pid": "p254", "kind": "lora_eval", "set_dir": "basestr_s13", "image_id": "N04calm_s1_ck1750", "prompt_id": "N04calm", "lora_strength": 1.3, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s13\\N04calm_s1_ck1750.png", "pixel_sha256": "9d22589fb33f8b8481abd2d7fdb5f412a3f15ec6d3efe623a499b58a2ef70c4c"}
+  - {"pid": "p255", "kind": "lora_eval", "set_dir": "basestr_s13", "image_id": "N05calm_s1_ck1750", "prompt_id": "N05calm", "lora_strength": 1.3, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s13\\N05calm_s1_ck1750.png", "pixel_sha256": "473f0f9799240dc5babb3b63805971d0a634598d38354b77e9568efb088f1366"}
+  - {"pid": "p256", "kind": "lora_eval", "set_dir": "basestr_s10", "image_id": "N06calm_s1_ck1750", "prompt_id": "N06calm", "lora_strength": 1.0, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s10\\N06calm_s1_ck1750.png", "pixel_sha256": "8efb1f88de3eb281b988e03e227704186b0faa477b8f62a68fbd8b61ed65aa8e"}
+  - {"pid": "p257", "kind": "lora_eval", "set_dir": "basestr_s15", "image_id": "N06calm_s1_ck1750", "prompt_id": "N06calm", "lora_strength": 1.5, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s15\\N06calm_s1_ck1750.png", "pixel_sha256": "23e8f4fda4236b0ae0ce088d81cd7df524a255f76431507f900b864f49ab0885"}
+  - {"pid": "p258", "kind": "lora_eval", "set_dir": "basestr_s13", "image_id": "N06calm_s1_ck1750", "prompt_id": "N06calm", "lora_strength": 1.3, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s13\\N06calm_s1_ck1750.png", "pixel_sha256": "673accc16fdfbbb377972242278def46a63f9f66f71d50faafeb09c340346b08"}
+  - {"pid": "p259", "kind": "lora_eval", "set_dir": "basestr_s15", "image_id": "N07calm_s1_ck1750", "prompt_id": "N07calm", "lora_strength": 1.5, "path": "L:\\LumenData\\characters\\luna\\runs\\20261026_v01full001\\eval\\basestr_s15\\N07calm_s1_ck1750.png", "pixel_sha256": "ef618227bb9ba14554cfc33a2f32980e9d33eacf6197cfda17780343b693f5d0"}

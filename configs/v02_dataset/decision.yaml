@@ -1,0 +1,21 @@
+# v0.2 判定規則（docs/v02-plan.md 第 6 節；Jacky 2026-11-15 確認）。生成前 commit，跑完不改。
+# 套用：scripts\lumen\v02.py decide → <v02_run>\eval\v02eval\decision.json
+status: fixed
+decided: "2026-11-15"
+
+# 第 2 場盲測（80 張同一頁）：條件 v02_D、v02_B、v01_D、v01_B 各 20 張
+# 正式判定 ＝「合併」：每個版本 Distilled＋Base 共 40 張（v0.2 = v02_D＋v02_B；v0.1 = v01_D＋v01_B）
+official: combined
+# v0.2 有效 ＝ (1) 且 (2)
+criteria:
+  # (1) old 比例：v0.2 ≤ v0.1 − 20pp（old = 備註含 old，common.note_flags；同一盲測頁中的 v0.1 圖為對照）
+  old_rate_max_vs_v01: -0.20
+  # (2) 「是」比例：v0.2 ≥ v0.1
+  yes_rate_min_vs_v01: 0.0
+# 分母：各條件全部的圖（偵測不到臉 = 不是「是」、也不是 old）
+denominator: all_images
+# 只記錄：Distilled、Base 分開的 (1)(2)（兩組方向不同時另外列出）；本頁 v0.1 的 old 比例 < 20% 時 (1) 不可能成立，照規則判定無效
+record_only: [distilled_only, base_only, unsure_rate, no_rate, lines_rate, same_rate, too_young_rate, sim_ref1, est_age, angle_group]
+
+# 成對比較（年齡）：只記錄，不進判定（Jacky 2026-11-15）
+pairwise: record_only
