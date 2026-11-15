@@ -969,9 +969,14 @@ def do_decide_run002(cfg, rd, args):
     yes = {c: b["by_cond"][c]["yes"] for c in conds}
     c1 = yes["Bp"] >= yes["B"] + dc["min_yes_gain_vs_B"]
     base, _, _ = pw_dirs(rd)
-    a = None
+    a, skipped = None, False
+    skip_note = getattr(args, "skip_pairwise_note", None)
+    if skip_note and c1:
+        sys.exit("STOP：(1) 成立時不得略過 (2)")
     if min(yes.values()) < dc["min_yes_each_for_2"]:
         c2, c2_note = None, f"樣本不足（「是」{yes}；任一組 < {dc['min_yes_each_for_2']}）"
+    elif skip_note:   # 只在 (1) 不成立時允許；判定邏輯不變（valid = c1 and c2）
+        c2, c2_note, skipped = None, skip_note, True
     else:
         a = read_json(base / "analysis.json", None)
         if not a:
@@ -1007,8 +1012,10 @@ def do_decide_run002(cfg, rd, args):
                 "run002": {k: new[i][k] for k in ("label", "note", "old", "too_young")}} for i in dc["run001_age_below_min_B"]}
     out = {"decided_at": now_iso(), "rule": dc, "yes": {dn.get(c, c): v for c, v in yes.items()},
            "criteria": {"1_Bp_yes_ge_B_yes_plus_3": bool(c1), "1_note": f"B' {yes['Bp']} vs B {yes['B']} + {dc['min_yes_gain_vs_B']}",
-                        "2_Bp_younger_than_D_pairwise": c2, "2_note": c2_note},
-           "Bp_valid": valid, "verdict": "B' 有效" if valid else ("B' 無效（(2) 樣本不足）" if c2 is None else "B' 無效"),
+                        "2_Bp_younger_than_D_pairwise": c2, "2_note": c2_note, "2_skipped": skipped},
+           "Bp_valid": valid,
+           "verdict": "B' 有效" if valid else ("B' 無效（依 (1)；(2) 未評估）" if skipped
+                      else ("B' 無效（(2) 樣本不足）" if c2 is None else "B' 無效")),
            "record_only": {"by_condition": rec, "blind_agreement_run001_run002": agree, "run001_age_below_min_B": age3,
                            "pairwise_analysis": str(base / "analysis.json") if a else None}}
     write_json(rd / "eval" / "decision.json", out)
@@ -1373,6 +1380,7 @@ def main():
     ap.add_argument("--run")
     ap.add_argument("--scale", default="full")
     ap.add_argument("--tag", default="manual")
+    ap.add_argument("--skip-pairwise-note", help="decide（run002）：只在 (1) 不成立時略過 (2)；文字寫入 decision.json 的 2_note")
     args = ap.parse_args()
     cfg = load_config(args.config)
     rd = run_dir(cfg, args.run or cfg["run"])
