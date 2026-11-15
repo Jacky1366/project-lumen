@@ -245,6 +245,34 @@ def eye_open_min(cfg):
     return float(yaml.safe_load((APP_DIR / cfg["assemble"]["eye_open_min_from"]).read_text(encoding="utf-8"))["eyes"]["open_min"])
 
 
+def eye_down_exception(cfg):
+    """select.yaml eyes.down_exception（Jacky 2026-11-15）：低頭圖改用目視標記；沒有設定就回傳 None。"""
+    ex = yaml.safe_load((APP_DIR / cfg["assemble"]["eye_open_min_from"]).read_text(encoding="utf-8"))["eyes"].get("down_exception")
+    if not ex:
+        return None
+    if float(ex["pitch_abs_min"]) != float(cfg["reclassify"]["down_pitch_abs_min"]):
+        sys.exit("select.yaml down_exception.pitch_abs_min 與 plan.yaml reclassify.down_pitch_abs_min 不同；停止")
+    doc = read_json(ex["visual_file"], None)
+    if not doc:
+        sys.exit(f"缺少低頭目視檔 {ex['visual_file']}")
+    return {**ex, "labels": doc["labels"]}
+
+
+def eye_closed_reason(r, eo, dex, ex_log):
+    """回傳排除原因或 None。低頭圖（r['down']）有例外時用目視；其他用長寬比 ≥ eo。ex_log 記錄例外改變結果的圖。"""
+    by_ear = r["ear_mean"] is None or r["ear_mean"] < eo
+    if dex is None or not r["down"]:
+        return "eye_closed" if by_ear else None
+    lab = dex["labels"].get(r["name"])
+    if lab is None:
+        sys.exit(f"{r['name']} 是低頭圖但目視檔沒有標記；停止")
+    closed = lab == dex["closed_label"]
+    if closed != by_ear:
+        ex_log.append({"name": r["name"], "ear_mean": r["ear_mean"], "head_pitch": r["head_pitch"], "visual": lab,
+                       "by_ear": "eye_closed" if by_ear else "open", "by_rule": "eye_closed_visual" if closed else "open"})
+    return "eye_closed_visual" if closed else None
+
+
 def copy_info(row):
     flagged = {r: v for r, v in (row.get("copy_flags") or {}).items() if v.get("flag")}
     is_copy = bool(row.get("pose_copy")) or "copy_flag" in (row.get("reasons") or [])
@@ -521,6 +549,7 @@ def do_assemble(cfg, rd, args):
     ac = cfg["assemble"]
     tpl = templates(pipe)
     eo = eye_open_min(cfg)
+    dex, ex_log = eye_down_exception(cfg), []
     primary, rl = char["references"]["primary_reference"], char["thresholds"]["ref2_lean"]
     q = pipe["gate"]["quality"]
     min_age = read_json(v01_dir(cfg) / "eval" / "stage0.json", None)["age_min"]["measured"]
@@ -561,8 +590,8 @@ def do_assemble(cfg, rd, args):
         else:
             r["is_copy"], r["copy_sim"], r["copy_refs"] = False, None, []
         why = []
-        if r["ear_mean"] is None or r["ear_mean"] < eo:
-            why.append("eye_closed")
+        if (er := eye_closed_reason(r, eo, dex, ex_log)):
+            why.append(er)
         if a["pid"] in ac["a_exclude_scene_mismatch"]:
             why.append("scene_mismatch")
         if a["pid"] in ac["a_exclude_expr_unknown"] or r["expr_visual"] in ac["exclude_expressions"] or not r["expr_visual"]:
@@ -595,8 +624,8 @@ def do_assemble(cfg, rd, args):
         why = []
         if r["blind_label"] != "yes":
             why.append(f"blind:{r['blind_label']}")
-        if not b.get("eye_open"):
-            why.append("eye_closed")
+        if (er := eye_closed_reason(r, eo, dex, ex_log)):
+            why.append(er)
         if r["expr_visual"] in ac["exclude_expressions"] or not r["expr_visual"]:
             why.append(f"expression:{r['expr_visual']}")
         (excluded if why else cands).append({**r, "excluded": why})
@@ -631,6 +660,8 @@ def do_assemble(cfg, rd, args):
     n = len(kept)
     summary = {"assembled_at": now_iso(), "config": DEFAULT_CONFIG, "n": n, "min_images": ac["min_images"],
                "target": ac["target"], "eye_open_min": eo,
+               "eye_down_exception": None if dex is None else {k: dex[k] for k in ("pitch_abs_min", "visual_file", "closed_label")},
+               "eye_down_exception_changed": ex_log,
                "by_source": dict(Counter(r["source"] for r in kept)),
                "by_angle_v02": dict(Counter(r["angle_v02"] for r in kept)),
                "by_expression": dict(Counter(r["expr_visual"] for r in kept)),

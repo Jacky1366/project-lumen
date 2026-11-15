@@ -4,3 +4,10 @@ eyes:
   # 來源：Jacky 2026-11-14 看 L:\LumenData\analysis\eyes\eyes_sorted.html 決定「序號 31 開始算睜眼」
   #       序號 31 = 0.175、序號 30 = 0.1748（390 張由小到大）
   open_min: 0.175
+  # 低頭例外：低頭圖（|pitch| ≥ 15，即 plan.yaml reclassify.down_pitch_abs_min）不套用 open_min，
+  #   改用目視標記（睜眼＝含往下看、眼皮下垂；只排除「閉眼」）；非低頭圖照舊用 open_min
+  # 來源：Jacky 2026-11-15「往下看時眼皮自然下垂」；A、B 都適用
+  down_exception:
+    pitch_abs_min: 15
+    visual_file: L:\LumenData\experiments\v02\20261115_b001\eval\down_eyes\eye_visual.json   # labels: 名稱 → 睜眼／閉眼
+    closed_label: 閉眼
