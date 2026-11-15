@@ -60,7 +60,7 @@ def build(char, pipe, rd, args):
     m1b.face_crop(ref_path(char, primary), s0["references"][primary]["bbox"], fc["expand"], fc["size"],
                   out / "ref1.png")
     write_json(key_path, {"shuffle_seed": seed, "built_at": now_iso(), "order": list(key), "key": key})
-    html = m1b.PAGE.replace("__ITEMS__", json.dumps(items)).replace("__RUN__", rd.name)
+    html = m1b.fast_page(items, rd.name)   # 2026-11-14 起用加速頁（results.json 格式向下相容）
     (out / "index.html").write_text(html, encoding="utf-8")
     print(f"盲測頁：{out / 'index.html'}（{len(key)} 張）")
 

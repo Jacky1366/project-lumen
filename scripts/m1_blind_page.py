@@ -176,6 +176,293 @@ document.getElementById("export").onclick = () => {
 """
 
 
+# ---- 加速盲測頁（2026-11-14；之後新建的盲測頁都用這個；舊的 PAGE 保留不動，已建好的頁面不受影響） ----
+# 理由勾選（key：鍵盤快捷鍵）。勾選後以「[文字]」寫進 note（old／紋路 沿用 note_flags 的「含」規則；
+# same 由 note_flags 的「[same]」標籤規則判斷）；too young 另外寫入 too_young（與舊頁面的勾選欄位相同）
+REASONS = [("eyes", "眼睛", "a"), ("nose", "鼻子", "s"), ("mouth", "嘴巴", "d"), ("chin", "下巴", "f"),
+           ("round", "臉太圓", "g"), ("long", "臉太長", "h"), ("hair", "髮型", "j"), ("old", "old", "k"),
+           ("lines", "紋路", "l"), ("too_young", "too young", "z"), ("same", "same", "x"), ("blur", "糊", "c")]
+PAGE_VERSION = "fast1"
+
+PAGE_FAST = """<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luna 盲測</title>
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --ink:#1d1d1f; --muted:#6b6b70; --line:#dcdad5;
+          --yes:#2f7d4f; --unsure:#a07a1a; --no:#b23b3b; --warn:#c62828; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#151517; --card:#202024; --ink:#ececee; --muted:#9a9aa2; --line:#34343a;
+            --yes:#5fbf85; --unsure:#d8ae4a; --no:#e06a6a; --warn:#ef5350; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, "Microsoft JhengHei", sans-serif; }
+  #badge { position:sticky; top:0; z-index:6; padding:8px 16px; font-weight:700; text-align:center; }
+  #badge.ok { background:var(--yes); color:#fff; }
+  #badge.bad { background:var(--warn); color:#fff; font-size:17px; }
+  #badge.wait { background:var(--line); color:var(--ink); }
+  .top { display:flex; gap:16px; padding:12px 16px; flex-wrap:wrap; align-items:flex-start; }
+  .pane { text-align:center; font-size:12px; color:var(--muted); }
+  .pane img { display:block; width:min(42vw, 400px); aspect-ratio:1; object-fit:cover; border-radius:8px;
+              background:var(--line); cursor:zoom-in; }
+  .noface { width:min(42vw, 400px); aspect-ratio:1; border-radius:8px; background:var(--line);
+            display:flex; align-items:center; justify-content:center; color:var(--muted); }
+  .side { flex:1; min-width:260px; }
+  .q { font-size:20px; font-weight:600; }
+  .hint { color:var(--muted); font-size:13px; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--ink);
+           border-radius:6px; padding:6px 10px; cursor:pointer; }
+  .lbl { display:flex; gap:6px; margin:10px 0; }
+  .lbl button { flex:1; font-size:17px; padding:10px 4px; }
+  .lbl button.on[data-v=yes] { background:var(--yes); color:#fff; }
+  .lbl button.on[data-v=no] { background:var(--no); color:#fff; }
+  .lbl button.on[data-v=unsure] { background:var(--unsure); color:#fff; }
+  .rs { display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:4px; margin:8px 0; }
+  .rs label { border:1px solid var(--line); border-radius:6px; padding:4px 6px; cursor:pointer; user-select:none; }
+  .rs label.on { background:var(--ink); color:var(--bg); }
+  .rs kbd, .lbl kbd { font-size:11px; opacity:.7; }
+  #note { width:100%; font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px;
+          background:var(--card); color:var(--ink); }
+  .nav { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  #ov { display:none; padding:0 16px 16px; grid-template-columns:repeat(auto-fill, minmax(72px, 1fr)); gap:6px; }
+  #ov.show { display:grid; }
+  #ov div { border:3px solid var(--line); border-radius:6px; cursor:pointer; font-size:10px; text-align:center; }
+  #ov div.yes { border-color:var(--yes); } #ov div.no { border-color:var(--no); } #ov div.unsure { border-color:var(--unsure); }
+  #ov div.cur { outline:3px solid var(--ink); }
+  #ov img { width:100%; aspect-ratio:1; object-fit:cover; display:block; }
+  #zoom { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:10; }
+  #zoom img { max-width:96vw; max-height:96vh; }
+</style>
+</head>
+<body>
+<div id="badge" class="wait">檢查伺服器中…</div>
+<div id="notice" class="hint" style="padding:4px 16px"></div>
+<div class="top">
+  <div class="pane"><img id="ref" src="ref1.png" alt="Ref1">Ref1</div>
+  <div class="pane"><div id="curbox"></div><span id="curid"></span></div>
+  <div class="side">
+    <div class="q">跟 Ref1 是不是同一個人？</div>
+    <div class="hint">只根據五官與臉型判斷。</div>
+    <div>第 <b id="pos">0</b>／<span class="tot">0</span> 張　已標 <b id="done">0</b>／<span class="tot">0</span></div>
+    <div class="lbl">
+      <button data-v="yes"><kbd>1</kbd> 是</button>
+      <button data-v="no"><kbd>2</kbd> 不是</button>
+      <button data-v="unsure"><kbd>3</kbd> 不確定</button>
+    </div>
+    <div class="hint">理由（可複選；先勾理由再按 1／2／3）</div>
+    <div class="rs" id="rs"></div>
+    <input id="note" placeholder="備註（可選）" autocomplete="off">
+    <div class="nav">
+      <button id="prev">← 上一張（Backspace）</button><button id="next">下一張 →</button>
+      <button id="first">第一張未標記</button><button id="ovbtn">總覽</button>
+      <button id="retry">重試儲存</button><button id="export">匯出 JSON</button>
+    </div>
+    <div class="hint">鍵盤：1 是、2 不是、3 不確定（標完自動跳下一張）；Backspace 回上一張；← → 移動；
+      字母鍵勾理由；N 輸入備註（Enter／Esc 離開）。點圖可放大。</div>
+  </div>
+</div>
+<div id="ov"></div>
+<div id="zoom"><img alt=""></div>
+<script>
+const ITEMS = __ITEMS__;
+const REASONS = __REASONS__;
+const BUILD = "__BUILD__";                         // 建頁 ID（圖片清單的 hash）
+const KEY_PREFIX = "lumen_blind_fast___RUN___";
+const KEY = KEY_PREFIX + BUILD;                    // 瀏覽器暫存只屬於這一次建頁
+const VERSION = "__VERSION__";
+const FACE = ITEMS.filter(it => it.face);
+const IDS = new Set(ITEMS.map(it => it.id));
+let state = {}, cur = 0, shownAt = performance.now(), dirty = 0, saving = false, timer = null, restoreLog = [];
+const $ = id => document.getElementById(id);
+document.querySelectorAll(".tot").forEach(e => e.textContent = ITEMS.length);
+
+function badge(kind, text) { const b = $("badge"); b.className = kind; b.textContent = text; }
+function warnText(why) {
+  return `⚠ 未存到伺服器：${why}。標記暫存在這個瀏覽器（${dirty} 筆變更未存）；請用伺服器網址開啟或重啟伺服器後按「重試儲存」`;
+}
+function payload() {
+  return {saved_at: new Date().toISOString(), total: ITEMS.length, page_version: VERSION, build_id: BUILD,
+          restore_log: restoreLog, results: state};
+}
+function composeNote(s) {
+  const tags = REASONS.filter(r => (s.reasons || []).includes(r.k)).map(r => "[" + r.t + "]");
+  const free = (s.note_free || "").trim();
+  return [...tags, free].filter(Boolean).join(" ");
+}
+function touch(id) {
+  const s = state[id];
+  s.note = composeNote(s);
+  s.too_young = (s.reasons || []).includes("too_young");
+  s.mt = new Date().toISOString();                 // 最後修改時間（補存時比較新舊用）
+  dirty += 1;
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  clearTimeout(timer); timer = setTimeout(saveNow, 300);
+  $("done").textContent = ITEMS.filter(it => state[it.id] && state[it.id].label).length;
+}
+async function saveNow() {
+  if (location.protocol === "file:") { badge("bad", warnText("用 file:// 開啟，沒有伺服器")); return; }
+  if (saving) { clearTimeout(timer); timer = setTimeout(saveNow, 300); return; }
+  saving = true; const n = dirty;
+  try {
+    const r = await fetch("save", {method: "POST", cache: "no-store", headers: {"Content-Type": "application/json"},
+                                   body: JSON.stringify(payload())});
+    const j = r.ok ? await r.json() : null;
+    if (!j || !j.ok) throw new Error("bad response");
+    dirty = Math.max(0, dirty - n);
+    if (dirty === 0) badge("ok", `已存到伺服器 ✓　${new Date().toLocaleTimeString()}（${j.labeled}／${ITEMS.length}）`);
+  } catch (e) { badge("bad", warnText("伺服器沒有回應")); }
+  saving = false;
+}
+async function ping() {
+  if (location.protocol === "file:") { badge("bad", warnText("用 file:// 開啟，沒有伺服器")); return; }
+  try {
+    const r = await fetch("ping", {cache: "no-store"});
+    if (!r.ok) throw new Error();
+    if (dirty > 0) saveNow();
+    else if ($("badge").className !== "ok") badge("ok", "已存到伺服器 ✓（伺服器連線中，無未存變更）");
+  } catch (e) { badge("bad", warnText("伺服器沒有回應")); }
+}
+window.addEventListener("beforeunload", e => { if (dirty > 0) { e.preventDefault(); e.returnValue = ""; } });
+
+const stamp = v => (v && (v.mt || v.at)) || "";
+async function loadState() {
+  // 伺服器的 results.json ＋ 這次建頁的瀏覽器暫存：
+  //   只採用圖片 ID 在目前頁面裡的暫存標記；同一張圖兩邊都有時以修改時間較新的為準；補存筆數記在 restore_log
+  let local = {}, saved = {}, savedDoc = {};
+  try { local = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  try { const r = await fetch("results.json", {cache: "no-store"}); if (r.ok) { savedDoc = await r.json(); saved = savedDoc.results || {}; } } catch (e) {}
+  restoreLog = Array.isArray(savedDoc.restore_log) ? savedDoc.restore_log : [];
+  let skipped = Object.keys(local).filter(k => !IDS.has(k)).length;
+  try {   // 同一個 run、其他建頁 ID 的暫存：一律不採用，只計數
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k.startsWith(KEY_PREFIX) && k !== KEY) skipped += Object.keys(JSON.parse(localStorage.getItem(k) || "{}")).length;
+    }
+  } catch (e) {}
+  const s = {...saved};
+  let restored = 0;
+  for (const [id, v] of Object.entries(local)) {
+    if (!IDS.has(id) || !v) continue;
+    if (!(id in saved) || stamp(v) > stamp(saved[id])) { s[id] = v; restored += 1; }
+  }
+  for (const v of Object.values(s)) {   // 舊格式（只有 note）：當成自由備註
+    if (v && v.note_free === undefined && !v.reasons) v.note_free = v.note || "";
+  }
+  const msgs = [];
+  if (restored) {
+    dirty += restored;
+    restoreLog.push({at: new Date().toISOString(), restored: restored, skipped: skipped, build_id: BUILD});
+    msgs.push(`從瀏覽器暫存補存 ${restored} 筆到伺服器`);
+  }
+  if (skipped) msgs.push(`略過 ${skipped} 筆不屬於這個頁面的暫存標記`);
+  $("notice").textContent = msgs.join("；");
+  return s;
+}
+
+function render() {
+  const it = FACE[cur];
+  $("pos").textContent = cur + 1;
+  if (!it) return;
+  const s = state[it.id] || {};
+  $("curbox").innerHTML = `<img src="img/${it.id}.png" alt="">`;
+  $("curid").textContent = it.id;
+  document.querySelectorAll(".lbl button").forEach(b => b.classList.toggle("on", s.label === b.dataset.v));
+  document.querySelectorAll("#rs label").forEach(l => l.classList.toggle("on", (s.reasons || []).includes(l.dataset.k)));
+  $("note").value = s.note_free || "";
+  document.querySelectorAll("#ov div").forEach(d => {
+    const v = state[d.dataset.id] || {};
+    d.className = (v.label || "") + (d.dataset.id === it.id ? " cur" : "");
+  });
+  shownAt = performance.now();
+}
+function go(i) { cur = Math.max(0, Math.min(FACE.length - 1, i)); render(); }
+function ensure(id) { state[id] = state[id] || {}; return state[id]; }
+function setLabel(v) {
+  const it = FACE[cur]; if (!it) return;
+  const s = ensure(it.id);
+  if (s.label && s.label !== v) s.n_changes = (s.n_changes || 0) + 1;
+  s.label = v; s.at = new Date().toISOString();
+  s.ms = Math.round(performance.now() - shownAt);            // 這次停留到標記的毫秒數
+  s.ms_total = (s.ms_total || 0) + s.ms;                      // 累計（回頭修改時累加）
+  touch(it.id);
+  if (cur < FACE.length - 1) go(cur + 1);
+  else { render(); badge($("badge").className, $("badge").textContent + "　全部看完（可按「第一張未標記」檢查）"); }
+}
+function toggleReason(k) {
+  const it = FACE[cur]; if (!it) return;
+  const s = ensure(it.id); const rs = new Set(s.reasons || []);
+  rs.has(k) ? rs.delete(k) : rs.add(k);
+  s.reasons = REASONS.map(r => r.k).filter(x => rs.has(x));
+  touch(it.id); render();
+}
+
+$("rs").innerHTML = REASONS.map(r => `<label data-k="${r.k}"><kbd>${r.key.toUpperCase()}</kbd> ${r.t}</label>`).join("");
+document.querySelectorAll("#rs label").forEach(l => l.onclick = () => toggleReason(l.dataset.k));
+document.querySelectorAll(".lbl button").forEach(b => b.onclick = () => setLabel(b.dataset.v));
+$("note").oninput = e => { const it = FACE[cur]; if (!it) return; ensure(it.id).note_free = e.target.value; touch(it.id); };
+$("prev").onclick = () => go(cur - 1);
+$("next").onclick = () => go(cur + 1);
+$("first").onclick = () => { const i = FACE.findIndex(it => !(state[it.id] && state[it.id].label)); go(i < 0 ? 0 : i); };
+$("ovbtn").onclick = () => $("ov").classList.toggle("show");
+$("retry").onclick = saveNow;
+$("export").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(payload(), null, 2)], {type: "application/json"}));
+  a.download = "results.json"; a.click();
+};
+const KEYMAP = Object.fromEntries(REASONS.map(r => [r.key, r.k]));
+document.addEventListener("keydown", e => {
+  if (e.target.id === "note") { if (e.key === "Enter" || e.key === "Escape") e.target.blur(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "1") setLabel("yes");
+  else if (k === "2") setLabel("no");
+  else if (k === "3") setLabel("unsure");
+  else if (e.key === "Backspace") { e.preventDefault(); go(cur - 1); }
+  else if (e.key === "ArrowLeft") go(cur - 1);
+  else if (e.key === "ArrowRight") go(cur + 1);
+  else if (k === "n") { e.preventDefault(); $("note").focus(); }
+  else if (KEYMAP[k]) toggleReason(KEYMAP[k]);
+});
+const zoom = $("zoom");
+document.addEventListener("click", e => {
+  if (e.target.tagName === "IMG" && !zoom.contains(e.target) && !$("ov").contains(e.target)) {
+    zoom.querySelector("img").src = e.target.src; zoom.style.display = "flex"; }
+  else if (zoom.contains(e.target)) zoom.style.display = "none";
+});
+(async () => {
+  state = await loadState();
+  for (const it of ITEMS) if (!it.face) state[it.id] = {label: "no_face", auto: true};   // 同舊頁面
+  $("ov").innerHTML = FACE.map(it => `<div data-id="${it.id}"><img loading="lazy" src="img/${it.id}.png" alt="">${it.id}</div>`).join("");
+  document.querySelectorAll("#ov div").forEach(d => d.onclick = () => go(FACE.findIndex(it => it.id === d.dataset.id)));
+  $("done").textContent = ITEMS.filter(it => state[it.id] && state[it.id].label).length;
+  const i = FACE.findIndex(it => !(state[it.id] && state[it.id].label));   // 從第一張未標記的圖繼續
+  go(i < 0 ? 0 : i);
+  await ping();
+  setInterval(ping, 10000);
+})();
+</script>
+</body>
+</html>
+"""
+
+
+def fast_page(items, run_name):
+    """加速盲測頁：一次一張、鍵盤標記、理由勾選、標記時間、明顯的存檔狀態。results.json 格式向下相容
+    （label／note／too_young／at 同舊頁面；另加 reasons、note_free、ms、ms_total、n_changes 與頂層 page_version）。"""
+    reasons = [{"k": k, "t": t, "key": key} for k, t, key in REASONS]
+    build = build_id(items)
+    return (PAGE_FAST.replace("__ITEMS__", json.dumps(items)).replace("__REASONS__", json.dumps(reasons, ensure_ascii=False))
+            .replace("__RUN__", run_name).replace("__VERSION__", PAGE_VERSION).replace("__BUILD__", build))
+
+
+def build_id(items):
+    """建頁 ID：圖片清單（順序與 ID）的 SHA-256 前 12 碼；瀏覽器暫存的 key 含此 ID，重建頁面就不會混用舊暫存。"""
+    import hashlib
+    return hashlib.sha256(json.dumps(items, sort_keys=True).encode()).hexdigest()[:12]
+
+
 def face_crop(src, bbox, expand, size, dest):
     """以臉框中心為準，邊長取臉框長邊 ×(1+expand) 的正方形；超出畫面的部分補黑。唯讀讀取原圖。"""
     x1, y1, x2, y2 = bbox
@@ -237,15 +524,32 @@ def serve(cfg, rd, open_browser=True, folder=None):
         def log_message(self, fmt, *args):  # 自動儲存很頻繁，不逐筆印出存取紀錄
             pass
 
+        def _json(self, code, obj):
+            data = json.dumps(obj).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            if self.path.split("?")[0].rstrip("/") == "/ping":   # 加速頁每 10 秒確認伺服器還在
+                self._json(200, {"ok": True})
+                return
+            super().do_GET()
+
         def do_POST(self):
             if self.path.rstrip("/") != "/save":
                 self.send_error(404)
                 return
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            write_json(target, body)
-            self.send_response(200)
-            self.end_headers()
-            self.wfile.write(b"ok")
+            if not isinstance(body, dict) or not isinstance(body.get("results"), dict):   # 格式不對不覆蓋既有結果
+                self._json(400, {"ok": False, "error": "results 不是物件"})
+                return
+            write_json(target, body)   # 先寫暫存檔再取代
+            # 舊頁面只看 HTTP 200；加速頁另外讀 ok／labeled 確認已寫入
+            self._json(200, {"ok": True, "labeled": sum(1 for v in body["results"].values()
+                                                         if isinstance(v, dict) and v.get("label"))})
 
     port = cfg["blind"]["server_port"]
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)

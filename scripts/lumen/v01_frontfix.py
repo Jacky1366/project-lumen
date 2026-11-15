@@ -341,7 +341,13 @@ TOO_YOUNG_ON = ('\n  card.querySelector(".ty input").onchange = e => { state[id]
 
 
 def blind_page(m1b, items, run_name):
-    """M1 盲測頁＋每張一個「too young」勾選（state[id].too_young；與是／不是／不確定分開記錄）。"""
+    """盲測頁（2026-11-14 起為加速頁 m1b.fast_page：鍵盤標記、理由勾選含 too young、標記時間、存檔狀態）。
+    too young 仍寫入 state[id].too_young；已建好的舊頁面不受影響。"""
+    return m1b.fast_page(items, run_name)
+
+
+def blind_page_v1(m1b, items, run_name):
+    """舊版（M1 盲測頁＋每張一個「too young」勾選）；保留供對照，新盲測不使用。"""
     page = m1b.PAGE
     if page.count(TOO_YOUNG_INPUT) != 1 or page.count(TOO_YOUNG_HANDLER) != 1:
         sys.exit("m1_blind_page 的頁面格式不同，無法加入 too young 勾選")
