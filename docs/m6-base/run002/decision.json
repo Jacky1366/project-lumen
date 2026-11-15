@@ -1,0 +1,235 @@
+{
+  "decided_at": "2026-11-14T20:44:26-07:00",
+  "rule": {
+    "kind": "run002_bprime",
+    "status": "fixed",
+    "decided": "2026-11-08",
+    "min_yes_gain_vs_B": 3,
+    "pairwise_Bp_younger_than_D": true,
+    "min_yes_each_for_2": 6,
+    "record_only": [
+      "yes_rate",
+      "sim_ref1",
+      "ref2_lean",
+      "est_age",
+      "angle_ok_rate",
+      "wrinkle_mouthcorner_frac",
+      "old_rate",
+      "gate_yield",
+      "seconds_per_image",
+      "blind_agreement_run001_run002",
+      "run001_age_below_min_B"
+    ],
+    "run001_age_below_min_B": [
+      "B_B065_s0",
+      "B_B072_s0",
+      "B_B074_s0"
+    ]
+  },
+  "yes": {
+    "D": 9,
+    "B": 8,
+    "B'": 10
+  },
+  "criteria": {
+    "1_Bp_yes_ge_B_yes_plus_3": false,
+    "1_note": "B' 10 vs B 8 + 3",
+    "2_Bp_younger_than_D_pairwise": null,
+    "2_note": "(2) 未評估：(1) 已不成立，依 Jacky 2026-11-14 決定略過",
+    "2_skipped": true
+  },
+  "Bp_valid": false,
+  "verdict": "B' 無效（依 (1)；(2) 未評估）",
+  "record_only": {
+    "by_condition": {
+      "D": {
+        "yes": 9,
+        "yes_rate": 0.375,
+        "unsure": 4,
+        "no": 11,
+        "old": 2,
+        "old_rate": 0.0833,
+        "too_young": 0,
+        "sim_ref1_mean": 0.73,
+        "ref2_lean_d_mean": -0.3245,
+        "ref2_lean_reject_rate": 0.0417,
+        "est_age": {
+          "mean": 29.4,
+          "min": 25,
+          "max": 36
+        },
+        "angle_ok_rate": 0.6667,
+        "direction_ok_rate": 1.0,
+        "wrinkle_mouthcorner_frac_mean": 0.051,
+        "gate_pass": 11,
+        "gate_yield": 0.4583,
+        "gate_reasons": {
+          "copy_quota": 5,
+          "angle_mismatch": 8,
+          "low_similarity": 1,
+          "ref2_lean": 1
+        },
+        "seconds_per_image": {
+          "mean": 22.7,
+          "median": 16.4,
+          "min": 14.8,
+          "max": 80.5
+        },
+        "pairwise_mean_bt": null
+      },
+      "B": {
+        "yes": 8,
+        "yes_rate": 0.3333,
+        "unsure": 2,
+        "no": 14,
+        "old": 0,
+        "old_rate": 0.0,
+        "too_young": 0,
+        "sim_ref1_mean": 0.6494,
+        "ref2_lean_d_mean": -0.2435,
+        "ref2_lean_reject_rate": 0.0833,
+        "est_age": {
+          "mean": 25.8,
+          "min": 22,
+          "max": 30
+        },
+        "angle_ok_rate": 0.7917,
+        "direction_ok_rate": 1.0,
+        "wrinkle_mouthcorner_frac_mean": 0.0221,
+        "gate_pass": 11,
+        "gate_yield": 0.4583,
+        "gate_reasons": {
+          "low_similarity": 9,
+          "angle_mismatch": 5,
+          "age_below_min": 3,
+          "blur": 1,
+          "ref2_lean": 2
+        },
+        "seconds_per_image": {
+          "mean": 205.4,
+          "median": 201.4,
+          "min": 188.3,
+          "max": 275.0
+        },
+        "pairwise_mean_bt": null
+      },
+      "B'": {
+        "yes": 10,
+        "yes_rate": 0.4167,
+        "unsure": 2,
+        "no": 12,
+        "old": 0,
+        "old_rate": 0.0,
+        "too_young": 0,
+        "sim_ref1_mean": 0.8458,
+        "ref2_lean_d_mean": -0.3874,
+        "ref2_lean_reject_rate": 0.0833,
+        "est_age": {
+          "mean": 28.2,
+          "min": 24,
+          "max": 34
+        },
+        "angle_ok_rate": 0.5417,
+        "direction_ok_rate": 1.0,
+        "wrinkle_mouthcorner_frac_mean": 0.0546,
+        "gate_pass": 2,
+        "gate_yield": 0.0833,
+        "gate_reasons": {
+          "copy_quota": 7,
+          "scene_mismatch": 4,
+          "angle_mismatch": 11,
+          "low_similarity": 2,
+          "ref2_lean": 2,
+          "copy_flag": 9
+        },
+        "seconds_per_image": {
+          "mean": 131.8,
+          "median": 126.7,
+          "min": 122.8,
+          "max": 192.5
+        },
+        "pairwise_mean_bt": null
+      }
+    },
+    "blind_agreement_run001_run002": {
+      "D": {
+        "n": 24,
+        "label_agree": 0.625,
+        "yes_vs_not_agree": 0.7083,
+        "run001_to_run002": {
+          "no→no": 6,
+          "no→yes": 1,
+          "unsure→no": 2,
+          "unsure→unsure": 2,
+          "unsure→yes": 1,
+          "yes→no": 3,
+          "yes→unsure": 2,
+          "yes→yes": 7
+        },
+        "yes_run001": 12,
+        "yes_run002": 9
+      },
+      "B": {
+        "n": 24,
+        "label_agree": 0.7083,
+        "yes_vs_not_agree": 0.875,
+        "run001_to_run002": {
+          "no→no": 9,
+          "no→unsure": 1,
+          "unsure→no": 3,
+          "unsure→unsure": 1,
+          "unsure→yes": 1,
+          "yes→no": 2,
+          "yes→yes": 7
+        },
+        "yes_run001": 9,
+        "yes_run002": 8
+      }
+    },
+    "run001_age_below_min_B": {
+      "B_B065_s0": {
+        "run001": {
+          "label": "unsure",
+          "note": "",
+          "old": false,
+          "too_young": false
+        },
+        "run002": {
+          "label": "no",
+          "note": "",
+          "old": false,
+          "too_young": false
+        }
+      },
+      "B_B072_s0": {
+        "run001": {
+          "label": "unsure",
+          "note": "",
+          "old": false,
+          "too_young": false
+        },
+        "run002": {
+          "label": "no",
+          "note": "",
+          "old": false,
+          "too_young": false
+        }
+      },
+      "B_B074_s0": {
+        "run001": {
+          "label": "no",
+          "note": "",
+          "old": false,
+          "too_young": false
+        },
+        "run002": {
+          "label": "unsure",
+          "note": "",
+          "old": false,
+          "too_young": false
+        }
+      }
+    },
+    "pairwise_analysis": null
+  }
+}
