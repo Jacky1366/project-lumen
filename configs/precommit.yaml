@@ -1,0 +1,57 @@
+# pre-commit 檢查設定（.githooks/pre-commit → scripts/lumen/precommit_check.py）
+# 啟用：git config core.hooksPath .githooks（每個 clone 做一次）
+# 2026-11-22 issue #2 步驟 2：擋下金鑰、圖片、大檔案
+
+# 單檔大小上限（bytes）。目前 repo 最大的追蹤檔約 148 KB（docs/judge-featsel/*/results.json）
+max_bytes: 1048576
+
+# 擋下的副檔名（與 .gitignore 的模型、圖片一致，另加常見的大型或資料庫格式）
+blocked_extensions:
+  - .safetensors
+  - .gguf
+  - .ckpt
+  - .pt
+  - .pth
+  - .onnx
+  - .bin
+  - .png
+  - .jpg
+  - .jpeg
+  - .webp
+  - .gif
+  - .bmp
+  - .tif
+  - .tiff
+  - .npy
+  - .npz
+  - .zip
+  - .tar
+  - .db
+  - .sqlite
+
+# 擋下的檔名（比對路徑最後一段；fnmatch 樣式）
+blocked_names:
+  - ".env"
+  - ".env.*"
+  - "*.pem"
+  - "*.key"
+  - "credentials*.json"
+# 上面的例外（完整檔名）
+allowed_names:
+  - ".env.example"
+
+# 內容中的權杖樣式（Python re）。只檢查新增的文字內容
+secret_patterns:
+  hugging_face: 'hf_[A-Za-z0-9]{30,}'
+  github: 'gh[pousr]_[A-Za-z0-9]{30,}'
+  aws_access_key: 'AKIA[0-9A-Z]{16}'
+  openai_like: 'sk-[A-Za-z0-9_-]{20,}'
+  google_api: 'AIza[0-9A-Za-z_-]{35}'
+  runpod: 'rpa_[A-Za-z0-9]{20,}'
+  b2_application_key: 'K00[0-9A-Za-z+/]{28,}'
+  private_key: '-----BEGIN [A-Z ]*PRIVATE KEY-----'
+
+# 整個檔案跳過內容掃描的路徑（例如本設定檔本身含有樣式字串）
+skip_content_paths:
+  - configs/precommit.yaml
+  - tests/test_precommit_check.py

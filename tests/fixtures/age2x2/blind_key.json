@@ -1,0 +1,652 @@
+{
+ "conditions": [
+  "D-orig",
+  "D-calm",
+  "B-orig",
+  "B-calm"
+ ],
+ "exploratory": [],
+ "key": {
+  "b117376": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N04orig"
+  },
+  "b125445": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E10calm"
+  },
+  "b138933": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E03calm"
+  },
+  "b148443": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N02orig"
+  },
+  "b150183": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E05calm"
+  },
+  "b165639": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N04orig"
+  },
+  "b166124": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07calm_s2_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "E07calm"
+  },
+  "b180516": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E01calm"
+  },
+  "b186549": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N04orig"
+  },
+  "b196379": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07orig_s1_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "E07orig"
+  },
+  "b208630": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N06orig"
+  },
+  "b230433": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E05orig"
+  },
+  "b236761": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N07orig"
+  },
+  "b245797": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E03calm"
+  },
+  "b254865": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E10orig"
+  },
+  "b268162": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N02calm"
+  },
+  "b285065": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N02calm"
+  },
+  "b291040": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E10orig"
+  },
+  "b294724": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E10orig"
+  },
+  "b305562": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N04calm"
+  },
+  "b334513": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N06calm"
+  },
+  "b336744": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E10calm"
+  },
+  "b369034": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N07calm"
+  },
+  "b375076": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N07calm"
+  },
+  "b399046": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05calm_s1_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "N05calm"
+  },
+  "b408947": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E01orig"
+  },
+  "b423949": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E03orig"
+  },
+  "b448182": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N06orig"
+  },
+  "b450865": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E05calm"
+  },
+  "b453213": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E05orig"
+  },
+  "b466206": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05calm_s1_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "N05calm"
+  },
+  "b490083": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N02orig"
+  },
+  "b497221": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05calm_s2_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "N05calm"
+  },
+  "b500212": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N06calm"
+  },
+  "b500460": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E05calm"
+  },
+  "b500927": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N02calm"
+  },
+  "b519908": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07calm_s1_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "E07calm"
+  },
+  "b535069": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E05orig"
+  },
+  "b553768": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N06orig"
+  },
+  "b554492": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07orig_s2_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "E07orig"
+  },
+  "b559601": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E01calm"
+  },
+  "b563082": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07orig_s2_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "E07orig"
+  },
+  "b580728": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E05orig"
+  },
+  "b581845": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E03orig"
+  },
+  "b593182": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07calm_s2_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "E07calm"
+  },
+  "b595792": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E01calm"
+  },
+  "b608014": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E01calm"
+  },
+  "b621513": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N02orig"
+  },
+  "b622019": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E01orig"
+  },
+  "b626897": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E03orig"
+  },
+  "b630417": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N04orig"
+  },
+  "b654890": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E01orig"
+  },
+  "b669744": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05orig_s1_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "N05orig"
+  },
+  "b677249": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E10orig"
+  },
+  "b692149": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E03calm"
+  },
+  "b720503": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N07calm"
+  },
+  "b737707": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E05calm"
+  },
+  "b742801": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N07orig"
+  },
+  "b758076": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N04calm"
+  },
+  "b788791": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05calm_s2_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "N05calm"
+  },
+  "b794508": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07orig_s1_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "E07orig"
+  },
+  "b813632": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05orig_s2_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "N05orig"
+  },
+  "b822266": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E01orig"
+  },
+  "b834102": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N02calm"
+  },
+  "b841081": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05orig_s2_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "N05orig"
+  },
+  "b850410": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N06calm"
+  },
+  "b856334": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N07orig"
+  },
+  "b858986": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E10calm"
+  },
+  "b862722": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N06calm"
+  },
+  "b866603": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N07calm"
+  },
+  "b903978": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N06orig"
+  },
+  "b904058": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E10calm"
+  },
+  "b905693": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05orig_s1_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "N05orig"
+  },
+  "b908001": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N02orig"
+  },
+  "b932832": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07calm_s1_ck1750",
+   "orig_expression": "laughing",
+   "prompt_id": "E07calm"
+  },
+  "b952574": {
+   "condition": "D-orig",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07orig_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N07orig"
+  },
+  "b955154": {
+   "condition": "B-orig",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03orig_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E03orig"
+  },
+  "b957514": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N04calm"
+  },
+  "b963160": {
+   "condition": "D-calm",
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03calm_s1_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "E03calm"
+  },
+  "b976503": {
+   "condition": "B-calm",
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04calm_s2_ck1750",
+   "orig_expression": "soft smile",
+   "prompt_id": "N04calm"
+  }
+ },
+ "note_rule": "old = 備註含 old（common.note_flags）"
+}

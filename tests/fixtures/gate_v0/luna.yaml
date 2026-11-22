@@ -1,0 +1,265 @@
+# Luna 角色設定檔（M2 準備，2026-10-21 Jacky 確認）
+# 正本位置（方案 A）：C:\Lumen\app\characters\luna\luna.yaml（Git 管理）
+# 每次 run 開始時複製到 L:\LumenData\characters\luna\runs\<run>\luna.yaml（快照，記錄實際使用的值）；
+# 同時複製 pipeline.yaml 並記錄 Git commit hash（見 configs\pipeline.yaml 的 run_snapshot）
+# 執行環境與評分工具的參數在 configs\pipeline.yaml
+# 數值來源：M1／M1b 決定（CLAUDE.md §2、docs/m1-results.md、docs/m1b-results.md）、
+#          configs\m1\experiment.yaml 的 B 組設定、docs/project-plan.md 第八節
+
+schema_version: 1
+
+# ---- 1. 角色 ----
+character: luna
+trigger_word: lnaxv
+# 觸發詞永遠在句中、前面有空格，不得放在句首（Flux3Tokenizer：句首切成 ln/ax/v，句中切成 " ln"/ax/v）
+# {description} 為階段 4 產生的自然語言描述（不得以觸發詞開頭）
+caption_template: "a photo of lnaxv, a woman {description}"
+caption_rules:
+  trigger_position: after_space_mid_sentence
+  trigger_at_start_forbidden: true
+  # 會變的寫進標註（所有變動層＋服裝）；固定特徵（fixed_traits）不寫，讓觸發詞學到
+  include_layers: [angle, framing, outfit, scene, lighting, expression, makeup]
+
+# 固定特徵：寫進生成 prompt（擴寫前加到指令裡），不寫進標註
+fixed_traits:
+  text: [long wavy brown hair, middle part, blonde highlights]
+  in_generation_prompt: true
+  in_caption: false
+
+# ---- 2. 參考圖 ----
+references:
+  dir: L:\LumenData\characters\luna\reference
+  # 生成用（順序固定：Ref1、Ref2；M1 B 組，M1b 確認不加 canonical）
+  generation_references: [ref1.png, ref2.png]
+  # 朝右的鏡頭（拍攝項目 facing = frame-right）改用 ref1_flip＋Ref2（m3a，CLAUDE.md §2；擴寫與生成都用）
+  generation_references_by_facing:
+    frame-right: [ref1_flip.png, ref2.png]
+  # 規則 4 的例外：由參考圖以程式衍生的檔案（scripts\m3a_flip_ref.py 產生，唯讀；derived.json 記錄來源與 SHA-256）
+  # 階段 0 檢查：唯讀、SHA-256 與 derived.json 相同、來源仍是目前的 ref1.png
+  derived_dir: L:\LumenData\characters\luna\reference_derived
+  derived: [ref1_flip.png]
+  derived_record: L:\LumenData\characters\luna\reference_derived\derived.json
+  primary_reference: ref1.png
+  # canonical 只用於：階段 0 人工檢查點 1、品質關卡正面同角度輔助比對（只作參考，不影響篩選）
+  canonical: canonical.png
+  canonical_usage: [checkpoint_1, m4_front_auxiliary_info]
+  # 角色特有：Ref1 的臉轉向畫面左側；用 Ref1 實測 yaw 的正負號決定 frame-left（同 M1）
+  ref1_facing: frame-left
+
+# 身份錨點：Ref1、Ref2 的 ArcFace 特徵向量平均（M1b 決定不加入 canonical）
+# M2：篩選仍對 Ref1（門檻是對 Ref1 測得的）；錨點相似度照算，寫進 manifest 的 anchor_similarity，只作記錄
+# M4：用 M1 的盲測資料換算錨點版門檻
+identity_anchor:
+  method: mean_embedding
+  members: [ref1.png, ref2.png]
+  used_for_filtering: false
+
+# ---- 3. 模型與生成參數（從 configs\m1\experiment.yaml 的 B 組搬過來，未改值）----
+models:
+  generation:            # FLUX 3 Klein Distilled（int8，ComfyUI 用）
+    repo: black-forest-labs/flux-3-image-klein-comfy
+    unet: flux3-image-klein-int8-convrot.safetensors
+    text_encoder: qwen3vl_4b_int8_convrot.safetensors
+    clip_type: flux3
+    vae: flux2-vae.safetensors
+  training:              # FLUX 3 Klein Base（AI Toolkit）；尚未下載（M6 前）
+    repo: black-forest-labs/flux-3-image-klein-base
+  upsampler:             # FLUX 3 Klein 官方要求的 9B，int8
+    model: qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors
+    clip_type: flux3
+    system_prompt_file: configs/pipeline/upsampler_edit_system_prompt.txt   # 從 configs/m1/ 複製（內容不變）
+    max_length: 3584
+    temperature: 1.0
+    top_k: 1
+    top_p: 0.95
+    min_p: 0.0
+    repetition_penalty: 1.05
+    presence_penalty: 0.0
+    seed: 0
+    thinking: false
+    mtp: "off"
+
+generation:
+  graph: ReferenceMultiLatent      # 參考圖同時加入 positive 與 negative，resolution: keep resolution
+  width: 832
+  height: 1216
+  steps: 16
+  cfg: 1.0
+  sampler: euler
+  scheduler: simple
+
+# ---- 4. 門檻（暫定，M4 重新校正）----
+thresholds:
+  status: provisional
+  identity:              # ArcFace 對 Ref1（M1 測得）
+    compare_to: ref1.png
+    front: 0.60
+    three_quarter: 0.65
+    profile: 0.50
+  copy_flag:             # 可能照抄參考圖：相似度 > sim_min 且 |yaw − 該參考圖 yaw| < yaw_delta_max
+    sim_min: 0.85
+    yaw_delta_max: 5
+    refs: [ref1.png, ref2.png, ref1_flip.png]
+    only_used_refs: true         # 只對該圖實際用來生成的參考圖判斷（同 m3a）
+    # 姿勢例外（依拍攝計畫的 angle 自動套用）：拍攝角度與參考圖姿勢相同時，對該參考圖的旗標不算「可靠照抄」
+    # Ref1 yaw −27.3°（3/4、朝畫面左側、回眸姿勢）；Ref2 yaw −8.7°（正面）；ref1_flip yaw +29.7°（3/4 朝右）
+    # 真正的照抄留給 M5 改進的照抄偵測（CLAUDE.md §10）
+    same_pose_info_only:
+      front: [ref2.png]
+      three-quarter left: [ref1.png]
+      three-quarter right: [ref1_flip.png]
+      over shoulder: [ref1.png]   # 同 M1 題目 16
+    # 姿勢例外的照抄圖（M3，Jacky 2026-10-21，docs/m3-plan.md E 節第 4 項）：
+    # 名額 = floor(max_ratio × 該規模的資料集目標張數)（冒煙 0、試點 2、正式 4），全部保留給 angles 列出的角度；
+    # 其他角度的姿勢例外照抄圖一律淘汰（copy_quota）。保留順序：對姿勢相同參考圖的相似度越低越優先 →
+    # |Δyaw| 越大越優先 → image_id；已入選的圖不因後來的圖被換掉
+    copy_quota:
+      max_ratio: 0.10
+      angles: [three-quarter right]
+  # 偏 Ref2（Jacky 2026-10-22，docs/m3b-results.md 第 3 節）：d = 對 Ref2 相似度 − 對 Ref1 相似度，d > max_d → ref2_lean
+  # 所有角度同一門檻；暫定，自舉階段（M5）再校正
+  ref2_lean:
+    status: provisional
+    ref: ref2.png
+    primary: ref1.png
+    max_d: -0.10
+  age:                   # 規則 11：不得低於參考臉的估計年齡（待 M4 確認）
+    status: proposal_pending_m4
+    method: min_reference_estimate   # 每次執行時重新估計 Ref1、Ref2 的年齡，取較低者
+    reference_images: [ref1.png, ref2.png]
+    expected_min_age: 24   # 目前估計：Ref1 24、Ref2 28；實測下限與此不同時停下來回報，不自動改用新值
+    compare: ">="
+    # 規則 14d：平均估計年齡比 Ref1 估計年齡高這麼多歲以上時，報告標示「年齡偏大」（只標示，不淘汰）
+    overage_flag_years: 5
+
+# 拍攝角度 → 角度判定範圍（configs\pipeline.yaml 的 angle_targets）與門檻類別
+# 正面、3/4、側面題：實測角度落在範圍外（含 15～20°、55～60° 空隙）即 angle_mismatch（同 M1）
+# looking down、over shoulder：依實測 |yaw| 以中點分類，只用於決定門檻類別
+#   （configs\pipeline.yaml 的 threshold_class_by_yaw：<17.5° 正面、17.5～57.5° 3/4、≥57.5° 側面）
+angle_classes:
+  front:               {target: front,         threshold_class: front}
+  three-quarter left:  {target: three_quarter, threshold_class: three_quarter, facing: frame-left}
+  three-quarter right: {target: three_quarter, threshold_class: three_quarter, facing: frame-right}
+  profile:             {target: profile,       threshold_class: profile}
+  looking down:        {target: down,          threshold_class: by_measured_yaw}
+  over shoulder:       {target: over_shoulder, threshold_class: by_measured_yaw}
+
+# ---- 5. 變動層（值取自 docs/project-plan.md 第八節，outfit 為 Jacky 2026-10-21 指定）----
+variable_layers:
+  angle: [front, three-quarter left, three-quarter right, profile, looking down, over shoulder]
+  scene: [cafe, bookstore, hotel_lobby, city_street, home_living_room, park]
+  lighting: [window light, golden hour, overcast, warm indoor]
+  framing: [close-up, half body, full body]
+  expression: [soft smile, calm, thoughtful, laughing]
+  makeup: [natural, soft glam, evening]
+
+# CLIP 場景比對的描述（沿用 M1 的句子；hotel_lobby 為新寫，M2 冒煙時確認 CLIP 辨識結果）
+scene_prompts:
+  cafe: a photo taken in a cafe
+  bookstore: a photo taken in a bookstore
+  hotel_lobby: a photo taken in a hotel lobby
+  city_street: a photo taken on a city street
+  home_living_room: a photo taken at home in a living room
+  park: a photo taken in a park
+
+# 2026-10-21 Jacky 更新；生成失敗與品質關卡淘汰依服裝統計（階段 2、3 的 JSON 摘要）
+outfit_by_scene:
+  # 2026-10-21 Jacky：每項直接寫冠詞（複數服裝開頭不加 a），生成指令與標註都用這份文字
+  cafe:             [a cream knit sweater, a denim jacket over a striped tee, an olive linen shirt,
+                     an off-the-shoulder black knit top, a dusty pink satin camisole with high-waist jeans]
+  bookstore:        [a camel cardigan, a navy crewneck sweater, a plaid button-up shirt,
+                     an oversized graphic tee with denim shorts]
+  hotel_lobby:      [a black blazer with a silk blouse, an emerald wrap dress, a beige trench coat,
+                     a black satin slip dress, a red fitted bodycon midi dress]
+  city_street:      [a light wash denim jacket, a leather jacket, a grey crewneck sweatshirt,
+                     a fitted black mini dress with a denim jacket, white sneakers with a pleated mini skirt and a fitted tee]
+  home_living_room: [a soft grey loungewear set, an oversized white button-up, a pastel knit top,
+                     an oversized sweatshirt with bike shorts, a silk pajama set]
+  park:             [a light blue sundress, a white t-shirt with a cardigan, a rust corduroy jacket,
+                     a floral off-the-shoulder sundress, denim shorts with a front-tied shirt]
+
+# 場景可用的光線（Jacky 2026-10-21）：拍攝計畫先抽場景，再從該場景可用的光線中輪流取用
+lighting_by_scene:
+  cafe:             [window light, warm indoor]
+  bookstore:        [window light, warm indoor]
+  hotel_lobby:      [window light, warm indoor]
+  home_living_room: [window light, warm indoor]
+  city_street:      [golden hour, overcast]
+  park:             [golden hour, overcast]
+
+outfit_rules:
+  forbidden: [hat, hood, sunglasses, mask, turtleneck, scarf]
+  avoid_reference_outfits: [white ribbed crop top, black bra]
+
+# ---- 6. 拍攝計畫規則 ----
+shot_plan:
+  method: sampling                  # 抽樣，不做全排列
+  outfit_selection: by_scene        # 服裝只從該場景的清單選
+  outfit_balance: roughly_even      # 每種服裝出現次數大致平均
+  seed: 20261028                    # 預設值；run 快照記錄實際使用的值
+  # 候選倍數（暫定）：每個（組、角度）生成 ceil(目標張數 × 倍數) 張候選；補圖時對缺額同樣放大。只用於 oversample: true 的規模
+  # 2026-10-22 依 M1 B、m3a、v0 冒煙、試點合併的通過率（目前的 v0 品質關卡規則）重算 = 1／通過率，無條件進位到 0.1
+  # （試點用的舊值：正面 3.3、3/4 朝左 2.3、3/4 朝右 1.5、低頭 2.0、側臉 1.7，docs/m3-plan.md B.1）
+  oversample_by_angle:
+    status: provisional
+    # 正面 4.3：加入 ref2_lean（−0.10）後 m3b CUR 正面產出 0.52 → 0.28，2.3 × 0.52／0.28 ≈ 4.3（Jacky 2026-10-22）；
+    # 補圖到上限仍不足就接受缺額，報告標明。舊值 2.3（通過率 43%，20/46）
+    front: 4.3
+    three-quarter left: 1.8    # 57%（12/21；姿勢例外照抄圖淘汰）
+    three-quarter right: 1.0   # 含姿勢照抄 100%（11/11；正式名額 4 = 目標 4）；不含照抄 27%（3/11）
+    looking down: 1.7          # 60%（6/10）
+    profile: 2.6               # 側臉朝左 38%（5/13）；補圖上限到了仍不足就接受缺額（Jacky 2026-10-22）
+
+# ---- 7. 配額與執行 ----
+# A 錨點臉（鎖定核心身份）、B 角度擴展、C 生活場景（打破自拍構圖）、D 表情氣質（docs/project-plan.md 的分組表）
+# M3 v0（Jacky 2026-10-21，docs/m3-plan.md B.2、E 節）：角度限於參考圖編輯做得到的；各組比例照 quotas
+quotas: {A: 0.6, B: 0.2, C: 0.15, D: 0.05}
+dataset_size: 40       # v0 正式目標（A 組缺的 2 張補在正面，Jacky 2026-10-22）
+max_iterations: 3
+
+# 各組可用的值（docs/m2-plan.md 第 3 節；未列出的層 = 該層全部的值）
+# facing：profile、over shoulder 可用的方向（未列出 = frame-left／frame-right 平均分配）
+groups:
+  A:
+    angle: [front, three-quarter left, three-quarter right]
+    framing: [close-up, half body]
+    expression: [calm, soft smile]
+    makeup: [natural]
+  B:
+    angle: [looking down, profile]
+    framing: [close-up, half body]
+    makeup: [natural]
+    facing: {profile: [frame-left]}   # v0：側臉只放朝左（朝右留給自舉，m3-plan B.5）
+  C:
+    angle: [front, three-quarter left]
+    framing: [half body, full body]
+  D:
+    angle: [front]
+    framing: [close-up]
+    expression: [laughing, thoughtful, soft smile]
+
+# 規模（規則 1）：groups = 各組各角度的目標張數（入選數）；dataset_target = copy_quota 名額的基準（預設為目標合計）
+# oversample：依 shot_plan.oversample_by_angle 多生成候選；舊格式（{組: 張數}、from_quotas）仍可讀
+scales:
+  smoke:   # 冒煙 3 張：正面、3/4 朝右（FLIP）、側臉朝左各 1（copy_quota 名額 0）
+    groups: {A: {three-quarter right: 1}, B: {profile: 1}, C: {front: 1}}
+    oversample: false
+  pilot:   # 試點 20 張：正面 7、3/4 朝左 6、3/4 朝右 2、低頭 3、側臉朝左 2（名額 2）
+    groups:
+      A: {front: 4, three-quarter left: 4, three-quarter right: 2}
+      B: {looking down: 3, profile: 2}
+      C: {front: 2, three-quarter left: 2}
+      D: {front: 1}
+    oversample: true
+  full:    # 正式 40 張：正面 16、3/4 朝左 12、3/4 朝右 4、低頭 5、側臉朝左 3（名額 floor(0.10 × 40) = 4）
+    groups:
+      A: {front: 11, three-quarter left: 9, three-quarter right: 4}
+      B: {looking down: 5, profile: 3}
+      C: {front: 3, three-quarter left: 3}
+      D: {front: 2}
+    dataset_target: 40
+    oversample: true
+rounding_priority: [A, B, C, D]   # 舊格式 from_quotas 用
+
+ai:
+  mode: "off"          # 加引號：YAML 會把未加引號的 off 讀成 false；ai_tunable 等 M7 再加

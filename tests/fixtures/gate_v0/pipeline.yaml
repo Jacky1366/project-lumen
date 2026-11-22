@@ -1,0 +1,159 @@
+# 流水線設定（M2 準備，2026-10-21 Jacky 確認）
+# 執行環境與評分工具的參數（不分角色）；角色相關的設定在 characters\<character>\<character>.yaml
+# 數值從 configs\m1\experiment.yaml 搬過來，未改值
+
+schema_version: 1
+
+# ---- 路徑 ----
+paths:
+  data_root: L:\LumenData
+  characters_dir: L:\LumenData\characters      # 參考圖、runs\（角色設定檔正本在 repo 的 characters\）
+  config_repo_dir: characters                  # 相對於 C:\Lumen\app
+
+# ---- ComfyUI ----
+comfy:
+  url: http://127.0.0.1:8188
+  poll_interval: 0.5
+  # /upload/image 的檔名：lumen_<character>_<參考圖檔名>，例如 lumen_luna_ref1.png
+  upload_name_template: "lumen_{character}_{ref_name}"
+  input_dir: L:\LumenData\comfy\input          # start_comfy.ps1 指定；上傳後比對 SHA-256（參考圖與上傳檔必須相同）
+  output_prefix: "{character}/{run}"           # ComfyUI 輸出前綴（output 位於 L:\LumenData\comfy\output）
+
+# ---- 開跑前檢查（ComfyUI 以 start_comfy.ps1 -SmartMemory 啟動後）----
+preflight:
+  min_free_vram_mib: 9500
+  min_free_ram_mib: 18432
+
+timeouts:            # 秒；單次超過即中斷並停止回報
+  upsample: 300
+  generate: 600
+
+# ---- 評分工具 ----
+scoring:
+  insightface:
+    root: L:\LumenData\models\insightface
+    model: buffalo_l
+    det_size: 640
+    min_det_score: 0.5
+    # 第二張臉的面積 ≥ 主臉的此比例才算「多張臉」失敗；更小的視為背景人物
+    secondary_face_min_ratio: 0.25
+  clip:
+    model_dir: L:\LumenData\models\clip\vit_large_patch14_clip_224.openai
+  # 角度判定範圍（度，暫定，M4 再訂）：angle_ok 只看 |yaw|、|pitch| 是否在範圍內
+  # 方向（direction_ok）另依角色的 ref1_facing 校正
+  angle_targets:
+    status: provisional
+    front:         {yaw_abs: [0, 15]}
+    three_quarter: {yaw_abs: [20, 55]}
+    profile:       {yaw_abs: [60, 100]}
+    down:          {pitch_abs_min: 15}
+    over_shoulder: {yaw_abs: [15, 100]}
+  # 低頭、回眸的門檻類別：依實測 |yaw| 以中點分類，[下限, 上限)；上限 null = 無上限
+  threshold_class_by_yaw:
+    status: provisional
+    front:         [0, 17.5]
+    three_quarter: [17.5, 57.5]
+    profile:       [57.5, null]
+
+# ---- 品質關卡（M2）----
+gate:
+  # 淘汰：相似度（對 Ref1）、角度、年齡、臉的數量、可靠的照抄旗標、copy_quota（luna.yaml）
+  # M3 v0 起另淘汰：場景、模糊、臉部大小、重複（Jacky 2026-10-21，docs/m3-plan.md E 節第 6 項）
+  # 門檻暫定：依 M1（A、B、E）、m3a、M2 冒煙共 179 張 FLUX 3 圖的分布與盲測標記提議；試點報告列出淘汰張數與縮圖供確認
+  quality:
+    status: provisional
+    # 場景：CLIP 第一名不是指定場景、且指定場景的機率比第一名低超過此值（margin < −0.05）→ scene_mismatch
+    #   179 張中第一名不符 7 張（cafe／家裡、公園／街道互相混淆），其中 4 張低於 −0.05
+    scene_min_margin: -0.05
+    # 模糊：臉框灰階 Laplacian 變異數低於此值 → blur。179 張中只有 E 組低光源／逆光題低於 210；其他最低 246
+    blur_min: 150
+    # 臉部大小：臉框面積／畫面面積低於此值（832×1216 約 100×100 px）→ face_too_small
+    #   179 張中 < 0.010 的 7 張全是遠景／側臉、盲測「不是」或相似度 < 0.2；ArcFace 輸入 112 px
+    face_size_min: 0.010
+    # 重複：整張圖的 CLIP 影像向量 cosine ≥ 此值 → duplicate（保留先入選／image_id 較前者）
+    #   不同題目的圖兩兩最高 0.937；同題不同 seed 中位數 0.913、前 10% ≥ 0.957
+    duplicate_clip_sim: 0.95
+  # 配額未滿時回到階段 2 補圖的輪數上限（各規模）
+  max_refill_rounds: {smoke: 1, pilot: 2, full: 3}
+
+# ---- 指令與標註的文字模板 ----
+instruction_templates_file: configs/pipeline/instruction_templates.yaml
+
+# ---- run 快照：每次 run 開始時寫入 runs\<run>\ ----
+run_snapshot:
+  copy: [character_config, pipeline_config]   # <character>.yaml、pipeline.yaml
+  git_info_file: git_commit.txt               # 當時的 commit hash，以及工作目錄是否有未 commit 的修改
+
+# ---- 人工檢視頁（臉部裁切）----
+# 主臉框中心、邊長 = 臉框長邊 ×(1 + face_crop_expand) 的正方形，縮放到 crop_size 像素
+face_crop:
+  expand: 0.30
+  size: 512
+
+# 固定測試 prompt（階段 6）
+test_prompts_file: configs/pipeline/test_prompts.yaml
+
+# 訓練與生成的文字條件比對（scripts\lumen\check_text_cond.py；階段 5 開訓前自動執行，不通過就不訓練）
+text_cond:
+  comfy_dir: C:\Lumen\ComfyUI
+  comfy_text_encoder: L:\LumenData\models\text_encoders\qwen3vl_4b_int8_convrot.safetensors   # 生成用（同 luna.yaml）
+  aitk_dir: C:\Lumen\ai-toolkit
+  aitk_models_path: L:\LumenData\models\aitk     # 訓練專用 MODELS_PATH（規則 13）
+  # 補齊 token 平均相似度不得比真正文字 token 平均低超過此值（int8 與 bf16 量化不同，不要求完全相同）
+  max_pad_gap: 0.02    # 暫定，M2 驗證數字出來後由 Jacky 確認
+
+# 階段 5 訓練（AI Toolkit，原生 Windows；scripts\lumen\s5_train.py）
+training:
+  aitk_dir: C:\Lumen\ai-toolkit
+  python: C:\Lumen\envs\train\Scripts\python.exe
+  models_path: L:\LumenData\models\aitk            # 訓練專用 MODELS_PATH（規則 13）
+  base_repo: black-forest-labs/flux-3-image-klein-base
+  # 直接指定本機檔案（model_kwargs 的 *_path）；HF 離線，不會另外下載
+  model_file: L:\LumenData\models\aitk\diffusion_models\model.safetensors     # Klein Base（SHA-256 5c921759…）
+  config_file: L:\LumenData\models\aitk\diffusion_models\config.json
+  vae_file: L:\LumenData\models\vae\flux2-vae.safetensors                     # 與 Base 的 ae.safetensors 相同
+  # 開啟到這些資料夾的權重檔就停止（生成用的 Distilled 等）
+  forbidden_weight_dirs: [L:\LumenData\models\diffusion_models]
+  lora_name_template: "lumen_{character}_{run}"
+  monitor_interval: 2          # 秒；VRAM／RAM 取樣
+  timeout: 7200                # 秒
+  # 訓練前的 VRAM／RAM 檢查（可用量；不足就不訓練）。暫定（2026-10-21 Jacky 依 smoke002 實測訂定）：
+  # 訓練峰值 VRAM 11976 MiB、RAM 32587 MiB（開訓前可用 VRAM 10967、RAM 20552）；M6 再調整
+  preflight:
+    status: provisional
+    min_free_vram_mib: 10500
+    min_free_ram_mib: 20480
+  smoke:                       # docs/m2-plan.md 第 6 節
+    rank: 8
+    alpha: 8
+    steps: 20
+    resolution: 768
+    batch_size: 1
+    lr: 0.0001
+    optimizer: adamw8bit
+    # DiT 量化：convrot8（int8 權重＋activation，torch._int_mm；沒有 triton 時走 torch 路徑）。
+    # 2026-10-22 Jacky 依 M4 加速測試改用（T1：每步 2.52 秒、VRAM 9325、RAM 26646 MiB、不溢出；uint8 為 59.4 秒且溢出，
+    # docs/m3-pilot-results.md 第 4 節）。v0 的訓練設定（M4）同樣用 convrot8。文字編碼器維持 bf16（與 check_text_cond 驗證的相同）
+    qtype: convrot8
+    caption_dropout_rate: 0.05
+    gradient_checkpointing: true
+    cache_text_embeddings: true
+    cache_latents_to_disk: true
+    low_vram: true
+    save_dtype: bf16
+
+# 階段 6 評估（scripts\lumen\s6_eval.py）：固定測試 prompt、不掛參考圖、同 seed 產生不掛 LoRA 的對照
+evaluation:
+  seed: 20261021
+  lora_strength: 1.0
+  comfy_loras_dir: L:\LumenData\models\loras     # ComfyUI 的 loras（extra_model_paths.yaml）；LoRA 複製到這裡
+  lora_subdir: lumen
+
+# 階段 7 迭代判斷（scripts\lumen\s7_iterate.py；M2 只做判斷）
+iteration:
+  weak_angle_extra: {smoke: 1, full: 5}   # 最弱角度另外建議補的張數
+
+# run 總報告（scripts\lumen\run_report.py → <run>\eval\run_report.html）
+report:
+  thumb_width: 180             # 縮圖寬度（px；直接引用原圖，不另存縮圖）
+  max_thumbs_per_section: 60   # 每段最多顯示幾張（超過的只列在表格）

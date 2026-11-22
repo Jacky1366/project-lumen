@@ -29,6 +29,9 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import APP_DIR, SCRIPTS_DIR, load, note_flags, now_iso, read_json, ref_path, run_dir, write_json  # noqa: E402
+sys.path.append(str(Path(__file__).resolve().parents[2]))   # repo 根目錄：lumen 套件（放最後，不遮住既有模組）
+from lumen.review.blind import brate, merge_rows  # noqa: E402
+from lumen.review.decisions import age2x2_conditions  # noqa: E402
 
 CONFIG = APP_DIR / "configs" / "v01_age2x2" / "experiment.yaml"
 EXAM_DOC = APP_DIR / "docs" / "judge-exam"
@@ -147,28 +150,12 @@ def do_serve(cfg, char, pipe, rd, args):
     m1b.serve({"blind": {"server_port": cfg["blind"]["port"]}}, rd, open_browser=False, folder=bd)
 
 
-def brate(rows):
-    n = len(rows)
-    c = {k: sum(r["label"] == k for r in rows) for k in ("yes", "unsure", "no")}
-    out = {"n": n, **c, "no_face": sum(not r["face_detected"] for r in rows)}
-    for k in ("yes", "no", "unsure"):
-        out[f"{k}_rate"] = round(c[k] / n, 4) if n else None
-    for k in ("old", "lines", "same", "too_young"):
-        out[k] = sum(bool(r[k]) for r in rows)
-        out[f"{k}_rate"] = round(out[k] / n, 4) if n else None
-    return out
-
-
 def merged_rows(rd):
     _, bd, key_path = dirs(rd)
     key, res = read_json(key_path, None), read_json(bd / "results.json", None)
     if not key or not res:
         sys.exit("缺少 blind_key.json 或 results.json")
-    rows = []
-    for bid, k in key["key"].items():
-        got = res["results"].get(bid) or {}
-        rows.append({**k, "blind_id": bid, "label": got.get("label") if k["face_detected"] else None,
-                     "note": got.get("note", ""), **note_flags(got.get("note")), "too_young": bool(got.get("too_young"))})
+    rows = merge_rows(key, res)   # lumen/review/blind.py（#2）
     return key, rows
 
 
@@ -212,20 +199,12 @@ def do_decide(cfg, char, pipe, rd, args):
                    "similarity_mean": round(sum(r["similarity"] for r in rs if r["face"]) / max(1, sum(r["face"] for r in rs)), 4),
                    "angle_dir_ok_rate": round(sum(bool(r.get("angle_dir_ok")) for r in rs) / len(rs), 4),
                    "gate_pass_rate": round(sum(bool(r.get("gate_pass")) for r in rs) / len(rs), 4)}
-    eff, flag = dec["effective"], dec["flag_yes_drop"]
-    res = {}
-    for c in bc:
-        if c == ctl:
-            continue
+    # 判定計算 2026-11-22 搬到 lumen/review/decisions.age2x2_conditions（#2），內容不變；record_only 仍在這裡加
+    res = age2x2_conditions(bc, ctl, dec)
+    for c, r in res.items():
         x, k = bc[c], bc[ctl]
-        old_ok = x["old_rate"] <= round(k["old_rate"] - eff["old_rate_drop_min"], 4)
-        no_ok = x["no_rate"] <= round(k["no_rate"] + eff["no_rate_max_vs_control"], 4)
-        res[c] = {"old_rate": x["old_rate"], "control_old_rate": k["old_rate"], "old_ok": old_ok,
-                  "no_rate": x["no_rate"], "control_no_rate": k["no_rate"], "no_ok": no_ok, "effective": old_ok and no_ok,
-                  "flag_yes_drop": x["yes_rate"] <= round(k["yes_rate"] - flag["yes_rate_drop_min"], 4)
-                  and x["old_rate"] < k["old_rate"],
-                  "record_only": {"yes_rate_change": round(x["yes_rate"] - k["yes_rate"], 4),
-                                  "lines_rate": x["lines_rate"], "too_young_rate": x["too_young_rate"], **auto[c]}}
+        r["record_only"] = {"yes_rate_change": round(x["yes_rate"] - k["yes_rate"], 4),
+                            "lines_rate": x["lines_rate"], "too_young_rate": x["too_young_rate"], **auto[c]}
     out = {"decided_at": now_iso(), "rules": dec, "control": ctl, "control_record": {**bc[ctl], **auto[ctl]},
            "conditions": res, "sets": {k: v["set"] for k, v in ss.items()}}
     write_json(root / "decision.json", out)

@@ -38,6 +38,9 @@ from common import SCRIPTS_DIR, load, note_flags, now_iso, ref_path, sha256  # n
 sys.path.insert(0, str(SCRIPTS_DIR))
 from m1_common import (images_on_c_drive, jobs, load_config, read_json, read_jsonl, ref_items,  # noqa: E402
                        run_dir, upsample_key, write_json)
+sys.path.append(str(Path(__file__).resolve().parents[2]))   # repo 根目錄：lumen 套件（放最後，不遮住既有模組）
+from lumen.review.blind import brate, merge_rows  # noqa: E402
+from lumen.review.decisions import m6_run002_c1, m6_run002_verdict  # noqa: E402
 
 DEFAULT_CONFIG = "configs/m6_base/pilot.yaml"
 COND_OF_MODEL = {"flux3": "D", "flux3base": "B", "flux3base_posref": "Bp"}   # Bp ＝ run002 的 B'
@@ -537,28 +540,12 @@ def do_blind_serve(cfg, rd, args):
     m1b.serve({"blind": {"server_port": cfg["blind"]["port"]}}, rd, open_browser=False, folder=bd)
 
 
-def brate(rows):
-    n = len(rows)
-    c = {k: sum(r["label"] == k for r in rows) for k in ("yes", "unsure", "no")}
-    out = {"n": n, **c, "no_face": sum(not r["face_detected"] for r in rows)}
-    for k in ("yes", "no", "unsure"):
-        out[f"{k}_rate"] = round(c[k] / n, 4) if n else None
-    for k in ("old", "lines", "same", "too_young"):
-        out[k] = sum(bool(r[k]) for r in rows)
-        out[f"{k}_rate"] = round(out[k] / n, 4) if n else None
-    return out
-
-
 def merged_rows(rd):
     bd, key_path = blind_dirs(rd)
     key, res = read_json(key_path, None), read_json(bd / "results.json", None)
     if not key or not res:
         sys.exit("缺少 blind_key.json 或 results.json")
-    rows = []
-    for bid, k in key["key"].items():
-        got = res["results"].get(bid) or {}
-        rows.append({**k, "blind_id": bid, "label": got.get("label") if k["face_detected"] else None,
-                     "note": got.get("note", ""), **note_flags(got.get("note")), "too_young": bool(got.get("too_young"))})
+    rows = merge_rows(key, res)   # lumen/review/blind.py（#2）
     return key, rows
 
 
@@ -967,7 +954,7 @@ def do_decide_run002(cfg, rd, args):
         sys.exit("缺少 blind_summary.json 或還有沒標記的圖")
     summ = read_json(rd / "eval" / "summary.json", None)
     yes = {c: b["by_cond"][c]["yes"] for c in conds}
-    c1 = yes["Bp"] >= yes["B"] + dc["min_yes_gain_vs_B"]
+    c1 = m6_run002_c1(yes, dc)   # lumen/review/decisions.py（#2）
     base, _, _ = pw_dirs(rd)
     a, skipped = None, False
     skip_note = getattr(args, "skip_pairwise_note", None)
@@ -983,7 +970,7 @@ def do_decide_run002(cfg, rd, args):
             sys.exit("缺少成對比較分析（先 pairwise-analyze）")
         m = a["condition_mean_bt"]["main"]
         c2, c2_note = m["Bp"] < m["D"], f"B' 平均 {m['Bp']} vs D 平均 {m['D']}"
-    valid = bool(c1 and c2)
+    valid, verdict = m6_run002_verdict(c1, c2, skipped)   # lumen/review/decisions.py（#2）
     # 只記錄
     rec = {}
     for c in conds:
@@ -1014,8 +1001,7 @@ def do_decide_run002(cfg, rd, args):
            "criteria": {"1_Bp_yes_ge_B_yes_plus_3": bool(c1), "1_note": f"B' {yes['Bp']} vs B {yes['B']} + {dc['min_yes_gain_vs_B']}",
                         "2_Bp_younger_than_D_pairwise": c2, "2_note": c2_note, "2_skipped": skipped},
            "Bp_valid": valid,
-           "verdict": "B' 有效" if valid else ("B' 無效（依 (1)；(2) 未評估）" if skipped
-                      else ("B' 無效（(2) 樣本不足）" if c2 is None else "B' 無效")),
+           "verdict": verdict,
            "record_only": {"by_condition": rec, "blind_agreement_run001_run002": agree, "run001_age_below_min_B": age3,
                            "pairwise_analysis": str(base / "analysis.json") if a else None}}
     write_json(rd / "eval" / "decision.json", out)

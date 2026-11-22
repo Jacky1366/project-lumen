@@ -1,0 +1,125 @@
+{
+  "decided_at": "2026-10-22T17:41:05-07:00",
+  "rules": {
+    "status": "fixed",
+    "decided": "2026-10-22",
+    "auto_rank": {
+      "exclude_memorized_rate_above": 0.1,
+      "primary": "gate_pass_rate",
+      "tie_if_diff_at_most": 0.1,
+      "sim_tie_below": 0.02
+    },
+    "rule_a": {
+      "exclude_memorized_rate_above": 0.1,
+      "primary": "blind_yes_rate",
+      "tie_if_diff_below": 0.15,
+      "sim_tie_below": 0.02,
+      "min_gain_over_base": 0.25
+    },
+    "rule_b": {
+      "front_blind_yes_min": 0.5,
+      "front_angle_ok_min": 0.75,
+      "trained_angles": [
+        "front",
+        "three-quarter left",
+        "three-quarter right",
+        "profile-left",
+        "looking down"
+      ],
+      "trained_angle_ok_min": 0.7,
+      "memorized_rate_max": 0.1,
+      "record_only_angles": [
+        "profile-right",
+        "over shoulder"
+      ]
+    }
+  },
+  "rule_a": {
+    "order": [
+      "ck2000",
+      "ck1000"
+    ],
+    "excluded_memorized": [],
+    "selected": "ck2000",
+    "yes_rate": 0.2,
+    "base_yes_rate": 0.0,
+    "gain_over_base": 0.2,
+    "gain_ok": false
+  },
+  "rule_b": {
+    "checks": {
+      "front_blind_yes": {
+        "value": 0.0,
+        "min": 0.5,
+        "ok": false,
+        "gap": -0.5
+      },
+      "front_angle_ok": {
+        "value": 0.875,
+        "min": 0.75,
+        "ok": true,
+        "gap": 0.125
+      },
+      "trained_angle_ok": {
+        "value": 0.8125,
+        "min": 0.7,
+        "n": 16,
+        "ok": true,
+        "gap": 0.1125
+      },
+      "memorized_rate": {
+        "value": 0.0,
+        "max": 0.1,
+        "ok": true,
+        "gap": -0.1
+      }
+    },
+    "record_only": {
+      "profile-right": {
+        "n": 2,
+        "faces": 2,
+        "gate_pass_rate": 0.0,
+        "angle_dir_ok_rate": 0.0,
+        "identity_pass_rate": 0.0,
+        "memorized_rate": 0.0,
+        "ref2_lean_rate": 0.0,
+        "scene_ok_rate": 1.0,
+        "outfit_ok_rate": 1.0,
+        "pose_copy": 0,
+        "composition_copy": 0,
+        "sim_mean": 0.4,
+        "anchor_mean": 0.3733,
+        "ref2_lean_d_mean": -0.1585,
+        "age": {
+          "mean": 30.5,
+          "min": 30,
+          "max": 31,
+          "overage_flag": true
+        }
+      },
+      "over shoulder": {
+        "n": 2,
+        "faces": 2,
+        "gate_pass_rate": 1.0,
+        "angle_dir_ok_rate": 1.0,
+        "identity_pass_rate": 1.0,
+        "memorized_rate": 0.0,
+        "ref2_lean_rate": 0.0,
+        "scene_ok_rate": 1.0,
+        "outfit_ok_rate": 0.0,
+        "pose_copy": 0,
+        "composition_copy": 0,
+        "sim_mean": 0.6931,
+        "anchor_mean": 0.6447,
+        "ref2_lean_d_mean": -0.2787,
+        "age": {
+          "mean": 33,
+          "min": 32,
+          "max": 34,
+          "overage_flag": true
+        }
+      }
+    },
+    "start_bootstrap": false
+  }
+}

@@ -1,0 +1,8452 @@
+{
+ "frame_left_sign": -1.0,
+ "images": {
+  "A001": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 30,
+     "bbox": [
+      295,
+      226,
+      572,
+      656
+     ],
+     "blur": 287.2,
+     "det_score": 0.814,
+     "face_size": 0.1177,
+     "pitch": -11.2,
+     "roll": 1.0,
+     "sex": "F",
+     "yaw": -15.4
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.916,
+     "scene_ok": true,
+     "scene_prob": 0.947,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.6862,
+     "ref1.png": 0.6846,
+     "ref1_flip.png": 0.6345,
+     "ref2.png": 0.3217
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 11.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6846
+     },
+     "ref2.png": {
+      "d_yaw": -6.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3217
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.3629,
+    "threshold_class": "front"
+   }
+  },
+  "A002": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 30,
+     "bbox": [
+      310,
+      202,
+      578,
+      619
+     ],
+     "blur": 354.5,
+     "det_score": 0.78,
+     "face_size": 0.1105,
+     "pitch": -12.6,
+     "roll": -0.1,
+     "sex": "F",
+     "yaw": -20.5
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.941,
+     "scene_ok": true,
+     "scene_prob": 0.966,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.6379,
+     "ref1.png": 0.8673,
+     "ref1_flip.png": 0.8439,
+     "ref2.png": 0.4632
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 6.8,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.8673
+     },
+     "ref2.png": {
+      "d_yaw": -11.8,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4632
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.4041,
+    "threshold_class": "front"
+   }
+  },
+  "A003": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 31,
+     "bbox": [
+      311,
+      193,
+      558,
+      572
+     ],
+     "blur": 416.0,
+     "det_score": 0.822,
+     "face_size": 0.0925,
+     "pitch": -11.5,
+     "roll": -1.8,
+     "sex": "F",
+     "yaw": -14.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.95,
+     "scene_ok": true,
+     "scene_prob": 0.966,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.6575,
+     "ref1.png": 0.7683,
+     "ref1_flip.png": 0.7522,
+     "ref2.png": 0.4688
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 12.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7683
+     },
+     "ref2.png": {
+      "d_yaw": -6.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4688
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.2995,
+    "threshold_class": "front"
+   }
+  },
+  "A004": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 31,
+     "bbox": [
+      334,
+      244,
+      557,
+      574
+     ],
+     "blur": 360.5,
+     "det_score": 0.821,
+     "face_size": 0.0727,
+     "pitch": -11.7,
+     "roll": 4.2,
+     "sex": "F",
+     "yaw": -20.8
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.882,
+     "scene_ok": true,
+     "scene_prob": 0.931,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.6299,
+     "ref1.png": 0.8644,
+     "ref1_flip.png": 0.8307,
+     "ref2.png": 0.4245
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 6.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.8644
+     },
+     "ref2.png": {
+      "d_yaw": -12.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4245
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.4399,
+    "threshold_class": "front"
+   }
+  },
+  "A005": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 30,
+     "bbox": [
+      333,
+      221,
+      570,
+      579
+     ],
+     "blur": 268.3,
+     "det_score": 0.866,
+     "face_size": 0.0839,
+     "pitch": -11.1,
+     "roll": 12.8,
+     "sex": "F",
+     "yaw": -24.8
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.973,
+     "scene_ok": true,
+     "scene_prob": 0.982,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.5936,
+     "ref1.png": 0.7658,
+     "ref1_flip.png": 0.7401,
+     "ref2.png": 0.4122
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 2.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7658
+     },
+     "ref2.png": {
+      "d_yaw": -16.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4122
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.3536,
+    "threshold_class": "front"
+   }
+  },
+  "A006": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 29,
+     "bbox": [
+      298,
+      194,
+      563,
+      606
+     ],
+     "blur": 340.4,
+     "det_score": 0.834,
+     "face_size": 0.1079,
+     "pitch": -10.8,
+     "roll": 10.7,
+     "sex": "F",
+     "yaw": -24.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.963,
+     "scene_ok": true,
+     "scene_prob": 0.975,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.6179,
+     "ref1.png": 0.9096,
+     "ref1_flip.png": 0.8775,
+     "ref2.png": 0.4352
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 2.4,
+      "flag": true,
+      "reliable": true,
+      "sim": 0.9096
+     },
+     "ref2.png": {
+      "d_yaw": -16.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4352
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch",
+     "copy_flag"
+    ],
+    "ref2_lean_d": -0.4744,
+    "threshold_class": "front"
+   }
+  },
+  "A007": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 29,
+     "bbox": [
+      316,
+      246,
+      544,
+      582
+     ],
+     "blur": 393.1,
+     "det_score": 0.867,
+     "face_size": 0.0757,
+     "pitch": -9.1,
+     "roll": -5.8,
+     "sex": "F",
+     "yaw": -18.8
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.994,
+     "scene_ok": true,
+     "scene_prob": 0.996,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.6474,
+     "ref1.png": 0.8512,
+     "ref1_flip.png": 0.7828,
+     "ref2.png": 0.4442
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 8.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.8512
+     },
+     "ref2.png": {
+      "d_yaw": -10.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4442
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.407,
+    "threshold_class": "front"
+   }
+  },
+  "A008": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 30,
+     "bbox": [
+      305,
+      242,
+      558,
+      621
+     ],
+     "blur": 474.7,
+     "det_score": 0.873,
+     "face_size": 0.0948,
+     "pitch": -11.6,
+     "roll": -5.0,
+     "sex": "F",
+     "yaw": -12.0
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.514,
+     "scene_ok": true,
+     "scene_prob": 0.707,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.7693,
+     "ref1.png": 0.6863,
+     "ref1_flip.png": 0.6597,
+     "ref2.png": 0.6648
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 15.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6863
+     },
+     "ref2.png": {
+      "d_yaw": -3.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6648
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "ref2_lean"
+    ],
+    "ref2_lean_d": -0.0215,
+    "threshold_class": "front"
+   }
+  },
+  "A009": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 30,
+     "bbox": [
+      298,
+      216,
+      553,
+      625
+     ],
+     "blur": 396.8,
+     "det_score": 0.858,
+     "face_size": 0.1031,
+     "pitch": -10.2,
+     "roll": 1.7,
+     "sex": "F",
+     "yaw": -24.7
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.934,
+     "scene_ok": true,
+     "scene_prob": 0.958,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.6221,
+     "ref1.png": 0.777,
+     "ref1_flip.png": 0.7383,
+     "ref2.png": 0.4643
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 2.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.777
+     },
+     "ref2.png": {
+      "d_yaw": -16.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4643
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.3127,
+    "threshold_class": "front"
+   }
+  },
+  "A010": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 33,
+     "bbox": [
+      326,
+      185,
+      556,
+      534
+     ],
+     "blur": 299.4,
+     "det_score": 0.849,
+     "face_size": 0.0793,
+     "pitch": -9.1,
+     "roll": -5.2,
+     "sex": "F",
+     "yaw": -13.3
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.99,
+     "scene_ok": true,
+     "scene_prob": 0.994,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.6959,
+     "ref1.png": 0.8475,
+     "ref1_flip.png": 0.82,
+     "ref2.png": 0.5286
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 14.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.8475
+     },
+     "ref2.png": {
+      "d_yaw": -4.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5286
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.3189,
+    "threshold_class": "front"
+   }
+  },
+  "A011": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 32,
+     "bbox": [
+      298,
+      240,
+      559,
+      639
+     ],
+     "blur": 263.2,
+     "det_score": 0.792,
+     "face_size": 0.1029,
+     "pitch": -9.6,
+     "roll": 2.8,
+     "sex": "F",
+     "yaw": -20.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.971,
+     "scene_ok": true,
+     "scene_prob": 0.98,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.7109,
+     "ref1.png": 0.7057,
+     "ref1_flip.png": 0.6893,
+     "ref2.png": 0.4239
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 6.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7057
+     },
+     "ref2.png": {
+      "d_yaw": -12.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4239
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.2818,
+    "threshold_class": "front"
+   }
+  },
+  "A012": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 34,
+     "bbox": [
+      245,
+      191,
+      594,
+      726
+     ],
+     "blur": 502.5,
+     "det_score": 0.905,
+     "face_size": 0.1846,
+     "pitch": -10.8,
+     "roll": -4.4,
+     "sex": "F",
+     "yaw": -13.3
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.865,
+     "scene_ok": true,
+     "scene_prob": 0.902,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.751,
+     "ref1.png": 0.7198,
+     "ref1_flip.png": 0.7126,
+     "ref2.png": 0.578
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 14.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7198
+     },
+     "ref2.png": {
+      "d_yaw": -4.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.578
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.1418,
+    "threshold_class": "front"
+   }
+  },
+  "A013": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 29,
+     "bbox": [
+      310,
+      174,
+      583,
+      594
+     ],
+     "blur": 247.8,
+     "det_score": 0.794,
+     "face_size": 0.1133,
+     "pitch": -12.9,
+     "roll": 16.3,
+     "sex": "F",
+     "yaw": -27.1
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.768,
+     "scene_ok": true,
+     "scene_prob": 0.864,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.6531,
+     "ref1.png": 0.924,
+     "ref1_flip.png": 0.8878,
+     "ref2.png": 0.4469
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 0.2,
+      "flag": true,
+      "reliable": true,
+      "sim": 0.924
+     },
+     "ref2.png": {
+      "d_yaw": -18.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4469
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch",
+     "copy_flag"
+    ],
+    "ref2_lean_d": -0.4771,
+    "threshold_class": "front"
+   }
+  },
+  "A014": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 31,
+     "bbox": [
+      267,
+      171,
+      564,
+      629
+     ],
+     "blur": 318.4,
+     "det_score": 0.853,
+     "face_size": 0.1345,
+     "pitch": -11.4,
+     "roll": -5.3,
+     "sex": "F",
+     "yaw": -10.1
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": -0.358,
+     "scene_ok": false,
+     "scene_prob": 0.221,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.6874,
+     "ref1.png": 0.7344,
+     "ref1_flip.png": 0.7177,
+     "ref2.png": 0.5148
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 17.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7344
+     },
+     "ref2.png": {
+      "d_yaw": -1.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5148
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "scene_mismatch"
+    ],
+    "ref2_lean_d": -0.2196,
+    "threshold_class": "front"
+   }
+  },
+  "A015": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 36,
+     "bbox": [
+      289,
+      218,
+      585,
+      679
+     ],
+     "blur": 284.9,
+     "det_score": 0.875,
+     "face_size": 0.1349,
+     "pitch": -13.3,
+     "roll": -0.7,
+     "sex": "F",
+     "yaw": -7.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.825,
+     "scene_ok": true,
+     "scene_prob": 0.868,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.7765,
+     "ref1.png": 0.7399,
+     "ref1_flip.png": 0.7117,
+     "ref2.png": 0.4836
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 19.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7399
+     },
+     "ref2.png": {
+      "d_yaw": 0.8,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4836
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "duplicate"
+    ],
+    "ref2_lean_d": -0.2563,
+    "threshold_class": "front"
+   }
+  },
+  "A016": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 35,
+     "bbox": [
+      316,
+      216,
+      541,
+      545
+     ],
+     "blur": 347.1,
+     "det_score": 0.845,
+     "face_size": 0.0732,
+     "pitch": -10.1,
+     "roll": -5.5,
+     "sex": "F",
+     "yaw": -13.6
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.991,
+     "scene_ok": true,
+     "scene_prob": 0.994,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.7583,
+     "ref1.png": 0.7507,
+     "ref1_flip.png": 0.7221,
+     "ref2.png": 0.6797
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 13.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7507
+     },
+     "ref2.png": {
+      "d_yaw": -4.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6797
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "ref2_lean"
+    ],
+    "ref2_lean_d": -0.071,
+    "threshold_class": "front"
+   }
+  },
+  "A017": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 36,
+     "bbox": [
+      309,
+      251,
+      524,
+      562
+     ],
+     "blur": 359.3,
+     "det_score": 0.844,
+     "face_size": 0.0661,
+     "pitch": -9.1,
+     "roll": -5.6,
+     "sex": "F",
+     "yaw": -13.3
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.973,
+     "scene_ok": true,
+     "scene_prob": 0.981,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.7425,
+     "ref1.png": 0.6633,
+     "ref1_flip.png": 0.6266,
+     "ref2.png": 0.7605
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 14.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6633
+     },
+     "ref2.png": {
+      "d_yaw": -4.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7605
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "ref2_lean"
+    ],
+    "ref2_lean_d": 0.0972,
+    "threshold_class": "front"
+   }
+  },
+  "A018": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 32,
+     "bbox": [
+      289,
+      246,
+      559,
+      667
+     ],
+     "blur": 299.9,
+     "det_score": 0.844,
+     "face_size": 0.1124,
+     "pitch": -8.5,
+     "roll": -3.3,
+     "sex": "F",
+     "yaw": -13.2
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.618,
+     "scene_ok": true,
+     "scene_prob": 0.756,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.7181,
+     "ref1.png": 0.7171,
+     "ref1_flip.png": 0.6939,
+     "ref2.png": 0.4447
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 14.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7171
+     },
+     "ref2.png": {
+      "d_yaw": -4.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4447
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.2724,
+    "threshold_class": "front"
+   }
+  },
+  "A019": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 36,
+     "bbox": [
+      290,
+      235,
+      574,
+      680
+     ],
+     "blur": 313.0,
+     "det_score": 0.833,
+     "face_size": 0.1249,
+     "pitch": -10.5,
+     "roll": 0.5,
+     "sex": "F",
+     "yaw": -10.4
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.992,
+     "scene_ok": true,
+     "scene_prob": 0.995,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.7017,
+     "ref1.png": 0.6889,
+     "ref1_flip.png": 0.6582,
+     "ref2.png": 0.4961
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 16.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6889
+     },
+     "ref2.png": {
+      "d_yaw": -1.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4961
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.1928,
+    "threshold_class": "front"
+   }
+  },
+  "A020": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 30,
+     "bbox": [
+      309,
+      259,
+      547,
+      608
+     ],
+     "blur": 291.4,
+     "det_score": 0.877,
+     "face_size": 0.0821,
+     "pitch": -8.9,
+     "roll": -1.6,
+     "sex": "F",
+     "yaw": -11.0
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.589,
+     "scene_ok": true,
+     "scene_prob": 0.762,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.7277,
+     "ref1.png": 0.7233,
+     "ref1_flip.png": 0.669,
+     "ref2.png": 0.6954
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 16.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7233
+     },
+     "ref2.png": {
+      "d_yaw": -2.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6954
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "ref2_lean"
+    ],
+    "ref2_lean_d": -0.0279,
+    "threshold_class": "front"
+   }
+  },
+  "A021": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 33,
+     "bbox": [
+      276,
+      188,
+      623,
+      723
+     ],
+     "blur": 326.5,
+     "det_score": 0.871,
+     "face_size": 0.1835,
+     "pitch": -11.9,
+     "roll": -0.4,
+     "sex": "F",
+     "yaw": -13.0
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.976,
+     "scene_ok": true,
+     "scene_prob": 0.982,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.6954,
+     "ref1.png": 0.6338,
+     "ref1_flip.png": 0.6141,
+     "ref2.png": 0.4454
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 14.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6338
+     },
+     "ref2.png": {
+      "d_yaw": -4.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4454
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.1884,
+    "threshold_class": "front"
+   }
+  },
+  "A022": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 29,
+     "bbox": [
+      299,
+      256,
+      549,
+      608
+     ],
+     "blur": 327.9,
+     "det_score": 0.879,
+     "face_size": 0.087,
+     "pitch": -9.8,
+     "roll": -6.8,
+     "sex": "F",
+     "yaw": -10.3
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.763,
+     "scene_ok": true,
+     "scene_prob": 0.86,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.7325,
+     "ref1.png": 0.741,
+     "ref1_flip.png": 0.6833,
+     "ref2.png": 0.6336
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 17.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.741
+     },
+     "ref2.png": {
+      "d_yaw": -1.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6336
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no"
+    ],
+    "ref2_lean_d": -0.1074,
+    "threshold_class": "front"
+   }
+  },
+  "A023": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 28,
+     "bbox": [
+      329,
+      192,
+      511,
+      445
+     ],
+     "blur": 371.0,
+     "det_score": 0.854,
+     "face_size": 0.0455,
+     "pitch": -8.2,
+     "roll": -13.6,
+     "sex": "F",
+     "yaw": -12.8
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.959,
+     "scene_ok": true,
+     "scene_prob": 0.975,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.7166,
+     "ref1.png": 0.617,
+     "ref1_flip.png": 0.5961,
+     "ref2.png": 0.652
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 14.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.617
+     },
+     "ref2.png": {
+      "d_yaw": -4.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.652
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "ref2_lean"
+    ],
+    "ref2_lean_d": 0.035,
+    "threshold_class": "front"
+   }
+  },
+  "A024": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 36,
+     "bbox": [
+      315,
+      191,
+      547,
+      537
+     ],
+     "blur": 351.9,
+     "det_score": 0.904,
+     "face_size": 0.0793,
+     "pitch": -11.0,
+     "roll": 0.7,
+     "sex": "F",
+     "yaw": -9.1
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.898,
+     "scene_ok": true,
+     "scene_prob": 0.938,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.7428,
+     "ref1.png": 0.6676,
+     "ref1_flip.png": 0.6246,
+     "ref2.png": 0.7188
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 18.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6676
+     },
+     "ref2.png": {
+      "d_yaw": -0.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7188
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "ref2_lean"
+    ],
+    "ref2_lean_d": 0.0512,
+    "threshold_class": "front"
+   }
+  },
+  "A025": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 33,
+     "bbox": [
+      281,
+      233,
+      529,
+      610
+     ],
+     "blur": 294.1,
+     "det_score": 0.881,
+     "face_size": 0.0924,
+     "pitch": -10.3,
+     "roll": 8.2,
+     "sex": "F",
+     "yaw": -12.6
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.9,
+     "scene_ok": true,
+     "scene_prob": 0.93,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.7054,
+     "ref1.png": 0.7832,
+     "ref1_flip.png": 0.7593,
+     "ref2.png": 0.4976
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 14.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7832
+     },
+     "ref2.png": {
+      "d_yaw": -3.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4976
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.2856,
+    "threshold_class": "front"
+   }
+  },
+  "A026": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 32,
+     "bbox": [
+      282,
+      195,
+      590,
+      672
+     ],
+     "blur": 343.3,
+     "det_score": 0.893,
+     "face_size": 0.1452,
+     "pitch": -9.0,
+     "roll": 3.7,
+     "sex": "F",
+     "yaw": -14.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.941,
+     "scene_ok": true,
+     "scene_prob": 0.959,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.6843,
+     "ref1.png": 0.7577,
+     "ref1_flip.png": 0.7664,
+     "ref2.png": 0.4049
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 12.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7577
+     },
+     "ref2.png": {
+      "d_yaw": -6.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4049
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.3528,
+    "threshold_class": "front"
+   }
+  },
+  "A027": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 34,
+     "bbox": [
+      284,
+      212,
+      571,
+      645
+     ],
+     "blur": 285.2,
+     "det_score": 0.84,
+     "face_size": 0.1228,
+     "pitch": -13.7,
+     "roll": 9.0,
+     "sex": "F",
+     "yaw": -11.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.699,
+     "scene_ok": true,
+     "scene_prob": 0.796,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.7141,
+     "ref1.png": 0.7838,
+     "ref1_flip.png": 0.7288,
+     "ref2.png": 0.4932
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 15.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7838
+     },
+     "ref2.png": {
+      "d_yaw": -3.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4932
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.2906,
+    "threshold_class": "front"
+   }
+  },
+  "A028": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 32,
+     "bbox": [
+      318,
+      234,
+      562,
+      611
+     ],
+     "blur": 329.0,
+     "det_score": 0.858,
+     "face_size": 0.0909,
+     "pitch": -9.9,
+     "roll": 2.6,
+     "sex": "F",
+     "yaw": -15.3
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.979,
+     "scene_ok": true,
+     "scene_prob": 0.986,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.7356,
+     "ref1.png": 0.7504,
+     "ref1_flip.png": 0.7135,
+     "ref2.png": 0.511
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 12.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7504
+     },
+     "ref2.png": {
+      "d_yaw": -6.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.511
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.2394,
+    "threshold_class": "front"
+   }
+  },
+  "A029": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 30,
+     "bbox": [
+      311,
+      224,
+      548,
+      589
+     ],
+     "blur": 344.1,
+     "det_score": 0.851,
+     "face_size": 0.0855,
+     "pitch": -11.2,
+     "roll": 12.0,
+     "sex": "F",
+     "yaw": -19.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.981,
+     "scene_ok": true,
+     "scene_prob": 0.987,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.6561,
+     "ref1.png": 0.8581,
+     "ref1_flip.png": 0.8284,
+     "ref2.png": 0.4334
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 7.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.8581
+     },
+     "ref2.png": {
+      "d_yaw": -11.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4334
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.4247,
+    "threshold_class": "front"
+   }
+  },
+  "A030": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 32,
+     "bbox": [
+      298,
+      248,
+      559,
+      623
+     ],
+     "blur": 376.0,
+     "det_score": 0.856,
+     "face_size": 0.0967,
+     "pitch": -11.9,
+     "roll": -6.8,
+     "sex": "F",
+     "yaw": -12.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.819,
+     "scene_ok": true,
+     "scene_prob": 0.876,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.7556,
+     "ref1.png": 0.5874,
+     "ref1_flip.png": 0.5425,
+     "ref2.png": 0.669
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 14.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5874
+     },
+     "ref2.png": {
+      "d_yaw": -4.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.669
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity",
+     "ref2_lean"
+    ],
+    "ref2_lean_d": 0.0816,
+    "threshold_class": "front"
+   }
+  },
+  "A031": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 36,
+     "bbox": [
+      326,
+      215,
+      538,
+      524
+     ],
+     "blur": 220.4,
+     "det_score": 0.892,
+     "face_size": 0.0647,
+     "pitch": -8.8,
+     "roll": -4.4,
+     "sex": "F",
+     "yaw": -7.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.96,
+     "scene_ok": true,
+     "scene_prob": 0.974,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.7052,
+     "ref1.png": 0.61,
+     "ref1_flip.png": 0.5651,
+     "ref2.png": 0.8593
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 19.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.61
+     },
+     "ref2.png": {
+      "d_yaw": 0.8,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.8593
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref2.png"
+    ],
+    "reasons": [
+     "ref2_lean",
+     "copy_quota"
+    ],
+    "ref2_lean_d": 0.2493,
+    "threshold_class": "front"
+   }
+  },
+  "A032": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 30,
+     "bbox": [
+      300,
+      197,
+      542,
+      567
+     ],
+     "blur": 335.3,
+     "det_score": 0.846,
+     "face_size": 0.0885,
+     "pitch": -10.9,
+     "roll": -3.2,
+     "sex": "F",
+     "yaw": -8.2
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.951,
+     "scene_ok": true,
+     "scene_prob": 0.972,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.6989,
+     "ref1.png": 0.6976,
+     "ref1_flip.png": 0.6763,
+     "ref2.png": 0.5069
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 19.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6976
+     },
+     "ref2.png": {
+      "d_yaw": 0.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5069
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no"
+    ],
+    "ref2_lean_d": -0.1907,
+    "threshold_class": "front"
+   }
+  },
+  "A033": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 31,
+     "bbox": [
+      302,
+      215,
+      542,
+      571
+     ],
+     "blur": 287.3,
+     "det_score": 0.887,
+     "face_size": 0.0845,
+     "pitch": -10.4,
+     "roll": -1.3,
+     "sex": "F",
+     "yaw": -14.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.974,
+     "scene_ok": true,
+     "scene_prob": 0.984,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.7448,
+     "ref1.png": 0.7967,
+     "ref1_flip.png": 0.7559,
+     "ref2.png": 0.5411
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 12.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7967
+     },
+     "ref2.png": {
+      "d_yaw": -6.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5411
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no"
+    ],
+    "ref2_lean_d": -0.2556,
+    "threshold_class": "front"
+   }
+  },
+  "A034": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 30,
+     "bbox": [
+      272,
+      255,
+      565,
+      692
+     ],
+     "blur": 246.6,
+     "det_score": 0.842,
+     "face_size": 0.1266,
+     "pitch": -9.6,
+     "roll": -8.0,
+     "sex": "F",
+     "yaw": -11.1
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.779,
+     "scene_ok": true,
+     "scene_prob": 0.867,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.7494,
+     "ref1.png": 0.6817,
+     "ref1_flip.png": 0.6459,
+     "ref2.png": 0.4715
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 16.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6817
+     },
+     "ref2.png": {
+      "d_yaw": -2.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4715
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no",
+     "blind_old"
+    ],
+    "ref2_lean_d": -0.2102,
+    "threshold_class": "front"
+   }
+  },
+  "A035": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 36,
+     "bbox": [
+      276,
+      183,
+      559,
+      622
+     ],
+     "blur": 322.5,
+     "det_score": 0.837,
+     "face_size": 0.1228,
+     "pitch": -10.1,
+     "roll": -0.2,
+     "sex": "F",
+     "yaw": -11.4
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.807,
+     "scene_ok": true,
+     "scene_prob": 0.867,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.7253,
+     "ref1.png": 0.7953,
+     "ref1_flip.png": 0.7782,
+     "ref2.png": 0.5206
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 15.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7953
+     },
+     "ref2.png": {
+      "d_yaw": -2.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5206
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.2747,
+    "threshold_class": "front"
+   }
+  },
+  "A036": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 27,
+     "bbox": [
+      314,
+      201,
+      507,
+      474
+     ],
+     "blur": 433.7,
+     "det_score": 0.851,
+     "face_size": 0.0521,
+     "pitch": -11.6,
+     "roll": -7.5,
+     "sex": "F",
+     "yaw": -13.6
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.967,
+     "scene_ok": true,
+     "scene_prob": 0.98,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.7171,
+     "ref1.png": 0.7363,
+     "ref1_flip.png": 0.7138,
+     "ref2.png": 0.5483
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 13.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7363
+     },
+     "ref2.png": {
+      "d_yaw": -4.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5483
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no"
+    ],
+    "ref2_lean_d": -0.188,
+    "threshold_class": "front"
+   }
+  },
+  "A037": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 31,
+     "bbox": [
+      279,
+      197,
+      571,
+      652
+     ],
+     "blur": 287.2,
+     "det_score": 0.869,
+     "face_size": 0.1313,
+     "pitch": -11.5,
+     "roll": -2.4,
+     "sex": "F",
+     "yaw": -7.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.774,
+     "scene_ok": true,
+     "scene_prob": 0.877,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.7347,
+     "ref1.png": 0.8024,
+     "ref1_flip.png": 0.75,
+     "ref2.png": 0.5608
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 19.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.8024
+     },
+     "ref2.png": {
+      "d_yaw": 0.8,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5608
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_unsure_front"
+    ],
+    "ref2_lean_d": -0.2416,
+    "threshold_class": "front"
+   }
+  },
+  "A038": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 30,
+     "bbox": [
+      325,
+      257,
+      551,
+      595
+     ],
+     "blur": 285.1,
+     "det_score": 0.877,
+     "face_size": 0.0755,
+     "pitch": -11.9,
+     "roll": 7.0,
+     "sex": "F",
+     "yaw": -13.4
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.612,
+     "scene_ok": true,
+     "scene_prob": 0.791,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.6183,
+     "ref1.png": 0.8343,
+     "ref1_flip.png": 0.8071,
+     "ref2.png": 0.4961
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 13.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.8343
+     },
+     "ref2.png": {
+      "d_yaw": -4.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4961
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_unsure_front"
+    ],
+    "ref2_lean_d": -0.3382,
+    "threshold_class": "front"
+   }
+  },
+  "A039": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 32,
+     "bbox": [
+      333,
+      222,
+      566,
+      566
+     ],
+     "blur": 464.8,
+     "det_score": 0.893,
+     "face_size": 0.0792,
+     "pitch": -10.8,
+     "roll": 10.9,
+     "sex": "F",
+     "yaw": -19.7
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.829,
+     "scene_ok": true,
+     "scene_prob": 0.878,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.6104,
+     "ref1.png": 0.8911,
+     "ref1_flip.png": 0.828,
+     "ref2.png": 0.4549
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 7.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.8911
+     },
+     "ref2.png": {
+      "d_yaw": -11.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4549
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.4362,
+    "threshold_class": "front"
+   }
+  },
+  "A040": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 31,
+     "bbox": [
+      297,
+      226,
+      512,
+      535
+     ],
+     "blur": 381.2,
+     "det_score": 0.842,
+     "face_size": 0.0657,
+     "pitch": -9.2,
+     "roll": -10.5,
+     "sex": "F",
+     "yaw": -10.3
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.993,
+     "scene_ok": true,
+     "scene_prob": 0.995,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.6992,
+     "ref1.png": 0.6449,
+     "ref1_flip.png": 0.6084,
+     "ref2.png": 0.6631
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 17.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6449
+     },
+     "ref2.png": {
+      "d_yaw": -1.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6631
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "ref2_lean"
+    ],
+    "ref2_lean_d": 0.0182,
+    "threshold_class": "front"
+   }
+  },
+  "A041": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 35,
+     "bbox": [
+      262,
+      240,
+      548,
+      670
+     ],
+     "blur": 402.6,
+     "det_score": 0.838,
+     "face_size": 0.1216,
+     "pitch": -12.6,
+     "roll": 1.6,
+     "sex": "F",
+     "yaw": -8.2
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.736,
+     "scene_ok": true,
+     "scene_prob": 0.832,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.724,
+     "ref1.png": 0.744,
+     "ref1_flip.png": 0.708,
+     "ref2.png": 0.5203
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 19.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.744
+     },
+     "ref2.png": {
+      "d_yaw": 0.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5203
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "duplicate"
+    ],
+    "ref2_lean_d": -0.2237,
+    "threshold_class": "front"
+   }
+  },
+  "A042": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 36,
+     "bbox": [
+      302,
+      231,
+      566,
+      627
+     ],
+     "blur": 461.6,
+     "det_score": 0.845,
+     "face_size": 0.1033,
+     "pitch": -9.7,
+     "roll": -7.6,
+     "sex": "F",
+     "yaw": -14.7
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.964,
+     "scene_ok": true,
+     "scene_prob": 0.975,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.748,
+     "ref1.png": 0.7173,
+     "ref1_flip.png": 0.669,
+     "ref2.png": 0.544
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 12.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7173
+     },
+     "ref2.png": {
+      "d_yaw": -6.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.544
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.1733,
+    "threshold_class": "front"
+   }
+  },
+  "A043": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 35,
+     "bbox": [
+      286,
+      199,
+      596,
+      663
+     ],
+     "blur": 271.4,
+     "det_score": 0.891,
+     "face_size": 0.1422,
+     "pitch": -11.2,
+     "roll": -6.6,
+     "sex": "F",
+     "yaw": -12.2
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.806,
+     "scene_ok": true,
+     "scene_prob": 0.863,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.7143,
+     "ref1.png": 0.7692,
+     "ref1_flip.png": 0.7427,
+     "ref2.png": 0.5606
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 15.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7692
+     },
+     "ref2.png": {
+      "d_yaw": -3.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5606
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.2086,
+    "threshold_class": "front"
+   }
+  },
+  "A044": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 31,
+     "bbox": [
+      292,
+      225,
+      544,
+      617
+     ],
+     "blur": 292.4,
+     "det_score": 0.879,
+     "face_size": 0.0976,
+     "pitch": -8.5,
+     "roll": 3.8,
+     "sex": "F",
+     "yaw": -9.0
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.637,
+     "scene_ok": true,
+     "scene_prob": 0.745,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.7123,
+     "ref1.png": 0.7428,
+     "ref1_flip.png": 0.7287,
+     "ref2.png": 0.5027
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 18.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7428
+     },
+     "ref2.png": {
+      "d_yaw": -0.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5027
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no",
+     "blind_old"
+    ],
+    "ref2_lean_d": -0.2401,
+    "threshold_class": "front"
+   }
+  },
+  "A045": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 30,
+     "bbox": [
+      294,
+      163,
+      524,
+      503
+     ],
+     "blur": 430.7,
+     "det_score": 0.871,
+     "face_size": 0.0773,
+     "pitch": -9.4,
+     "roll": -7.3,
+     "sex": "F",
+     "yaw": -7.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.984,
+     "scene_ok": true,
+     "scene_prob": 0.989,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.6782,
+     "ref1.png": 0.7548,
+     "ref1_flip.png": 0.734,
+     "ref2.png": 0.4702
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 19.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7548
+     },
+     "ref2.png": {
+      "d_yaw": 0.8,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4702
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no"
+    ],
+    "ref2_lean_d": -0.2846,
+    "threshold_class": "front"
+   }
+  },
+  "A046": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 36,
+     "bbox": [
+      289,
+      268,
+      577,
+      703
+     ],
+     "blur": 281.5,
+     "det_score": 0.842,
+     "face_size": 0.1238,
+     "pitch": -9.5,
+     "roll": 5.3,
+     "sex": "F",
+     "yaw": -15.6
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.917,
+     "scene_ok": true,
+     "scene_prob": 0.942,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.669,
+     "ref1.png": 0.8077,
+     "ref1_flip.png": 0.783,
+     "ref2.png": 0.4552
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 11.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.8077
+     },
+     "ref2.png": {
+      "d_yaw": -6.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4552
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.3525,
+    "threshold_class": "front"
+   }
+  },
+  "A047": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 31,
+     "bbox": [
+      302,
+      213,
+      579,
+      623
+     ],
+     "blur": 359.3,
+     "det_score": 0.821,
+     "face_size": 0.1123,
+     "pitch": -11.8,
+     "roll": 12.8,
+     "sex": "F",
+     "yaw": -11.8
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.975,
+     "scene_ok": true,
+     "scene_prob": 0.982,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.6714,
+     "ref1.png": 0.791,
+     "ref1_flip.png": 0.761,
+     "ref2.png": 0.4157
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 15.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.791
+     },
+     "ref2.png": {
+      "d_yaw": -3.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4157
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "duplicate"
+    ],
+    "ref2_lean_d": -0.3753,
+    "threshold_class": "front"
+   }
+  },
+  "A048": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 31,
+     "bbox": [
+      263,
+      193,
+      569,
+      644
+     ],
+     "blur": 256.0,
+     "det_score": 0.877,
+     "face_size": 0.1364,
+     "pitch": -9.7,
+     "roll": -5.5,
+     "sex": "F",
+     "yaw": -19.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.621,
+     "scene_ok": true,
+     "scene_prob": 0.801,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.6739,
+     "ref1.png": 0.7566,
+     "ref1_flip.png": 0.7075,
+     "ref2.png": 0.4909
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 7.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7566
+     },
+     "ref2.png": {
+      "d_yaw": -11.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4909
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.2657,
+    "threshold_class": "front"
+   }
+  },
+  "A049": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 29,
+     "bbox": [
+      330,
+      179,
+      521,
+      465
+     ],
+     "blur": 304.9,
+     "det_score": 0.897,
+     "face_size": 0.054,
+     "pitch": -9.7,
+     "roll": 8.2,
+     "sex": "F",
+     "yaw": -24.7
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.89,
+     "scene_ok": true,
+     "scene_prob": 0.923,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.6553,
+     "ref1.png": 0.8469,
+     "ref1_flip.png": 0.7912,
+     "ref2.png": 0.4908
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 2.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.8469
+     },
+     "ref2.png": {
+      "d_yaw": -16.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4908
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.3561,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A050": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 30,
+     "bbox": [
+      306,
+      234,
+      576,
+      644
+     ],
+     "blur": 272.0,
+     "det_score": 0.749,
+     "face_size": 0.1094,
+     "pitch": -9.0,
+     "roll": 6.8,
+     "sex": "F",
+     "yaw": -25.0
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.986,
+     "scene_ok": true,
+     "scene_prob": 0.99,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.6402,
+     "ref1.png": 0.7035,
+     "ref1_flip.png": 0.7071,
+     "ref2.png": 0.4015
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 2.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7035
+     },
+     "ref2.png": {
+      "d_yaw": -16.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4015
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.302,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A051": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 31,
+     "bbox": [
+      315,
+      234,
+      543,
+      568
+     ],
+     "blur": 355.1,
+     "det_score": 0.873,
+     "face_size": 0.0753,
+     "pitch": -9.4,
+     "roll": 14.3,
+     "sex": "F",
+     "yaw": -25.9
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.973,
+     "scene_ok": true,
+     "scene_prob": 0.981,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.6411,
+     "ref1.png": 0.6999,
+     "ref1_flip.png": 0.6844,
+     "ref2.png": 0.4106
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 1.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6999
+     },
+     "ref2.png": {
+      "d_yaw": -17.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4106
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.2893,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A052": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 29,
+     "bbox": [
+      304,
+      203,
+      582,
+      615
+     ],
+     "blur": 280.9,
+     "det_score": 0.766,
+     "face_size": 0.1132,
+     "pitch": -12.3,
+     "roll": 16.6,
+     "sex": "F",
+     "yaw": -26.6
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.904,
+     "scene_ok": true,
+     "scene_prob": 0.939,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.6255,
+     "ref1.png": 0.8979,
+     "ref1_flip.png": 0.8699,
+     "ref2.png": 0.4221
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 0.7,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.8979
+     },
+     "ref2.png": {
+      "d_yaw": -17.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4221
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref1.png"
+    ],
+    "reasons": [
+     "copy_quota"
+    ],
+    "ref2_lean_d": -0.4758,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A053": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 30,
+     "bbox": [
+      339,
+      184,
+      544,
+      480
+     ],
+     "blur": 260.8,
+     "det_score": 0.843,
+     "face_size": 0.06,
+     "pitch": -11.1,
+     "roll": 10.1,
+     "sex": "F",
+     "yaw": -27.6
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.947,
+     "scene_ok": true,
+     "scene_prob": 0.972,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.5917,
+     "ref1.png": 0.8458,
+     "ref1_flip.png": 0.8168,
+     "ref2.png": 0.4267
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -0.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.8458
+     },
+     "ref2.png": {
+      "d_yaw": -18.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4267
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.4191,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A054": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 30,
+     "bbox": [
+      287,
+      187,
+      581,
+      632
+     ],
+     "blur": 300.1,
+     "det_score": 0.834,
+     "face_size": 0.1293,
+     "pitch": -13.0,
+     "roll": 13.4,
+     "sex": "F",
+     "yaw": -29.3
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.985,
+     "scene_ok": true,
+     "scene_prob": 0.989,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.6323,
+     "ref1.png": 0.8561,
+     "ref1_flip.png": 0.8369,
+     "ref2.png": 0.3726
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -2.0,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.8561
+     },
+     "ref2.png": {
+      "d_yaw": -20.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3726
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref1.png"
+    ],
+    "reasons": [
+     "copy_quota"
+    ],
+    "ref2_lean_d": -0.4835,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A055": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 28,
+     "bbox": [
+      326,
+      195,
+      535,
+      503
+     ],
+     "blur": 350.1,
+     "det_score": 0.853,
+     "face_size": 0.0636,
+     "pitch": -10.3,
+     "roll": 8.5,
+     "sex": "F",
+     "yaw": -32.2
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.456,
+     "scene_ok": true,
+     "scene_prob": 0.709,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.5974,
+     "ref1.png": 0.8749,
+     "ref1_flip.png": 0.8331,
+     "ref2.png": 0.4544
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -4.9,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.8749
+     },
+     "ref2.png": {
+      "d_yaw": -23.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4544
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref1.png"
+    ],
+    "reasons": [
+     "copy_quota"
+    ],
+    "ref2_lean_d": -0.4205,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A056": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 30,
+     "bbox": [
+      313,
+      222,
+      568,
+      603
+     ],
+     "blur": 404.5,
+     "det_score": 0.793,
+     "face_size": 0.096,
+     "pitch": -13.2,
+     "roll": 16.6,
+     "sex": "F",
+     "yaw": -27.2
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.993,
+     "scene_ok": true,
+     "scene_prob": 0.996,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.6105,
+     "ref1.png": 0.9298,
+     "ref1_flip.png": 0.8867,
+     "ref2.png": 0.4003
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 0.1,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.9298
+     },
+     "ref2.png": {
+      "d_yaw": -18.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4003
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref1.png"
+    ],
+    "reasons": [
+     "copy_quota"
+    ],
+    "ref2_lean_d": -0.5295,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A057": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 33,
+     "bbox": [
+      325,
+      235,
+      562,
+      586
+     ],
+     "blur": 581.5,
+     "det_score": 0.78,
+     "face_size": 0.0822,
+     "pitch": -12.7,
+     "roll": 16.2,
+     "sex": "F",
+     "yaw": -26.8
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.867,
+     "scene_ok": true,
+     "scene_prob": 0.911,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.6153,
+     "ref1.png": 0.8802,
+     "ref1_flip.png": 0.853,
+     "ref2.png": 0.4005
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 0.5,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.8802
+     },
+     "ref2.png": {
+      "d_yaw": -18.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4005
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref1.png"
+    ],
+    "reasons": [
+     "copy_quota"
+    ],
+    "ref2_lean_d": -0.4797,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A058": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 27,
+     "bbox": [
+      306,
+      200,
+      585,
+      624
+     ],
+     "blur": 389.7,
+     "det_score": 0.804,
+     "face_size": 0.1169,
+     "pitch": -11.4,
+     "roll": 15.4,
+     "sex": "F",
+     "yaw": -27.8
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.914,
+     "scene_ok": true,
+     "scene_prob": 0.945,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.5938,
+     "ref1.png": 0.8043,
+     "ref1_flip.png": 0.7525,
+     "ref2.png": 0.3753
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -0.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.8043
+     },
+     "ref2.png": {
+      "d_yaw": -19.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3753
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.429,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A059": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 34,
+     "bbox": [
+      241,
+      210,
+      560,
+      677
+     ],
+     "blur": 398.9,
+     "det_score": 0.895,
+     "face_size": 0.1472,
+     "pitch": -11.0,
+     "roll": 15.2,
+     "sex": "F",
+     "yaw": -25.5
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.953,
+     "scene_ok": true,
+     "scene_prob": 0.968,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.6734,
+     "ref1.png": 0.8634,
+     "ref1_flip.png": 0.8116,
+     "ref2.png": 0.4159
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 1.8,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.8634
+     },
+     "ref2.png": {
+      "d_yaw": -16.8,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4159
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref1.png"
+    ],
+    "reasons": [
+     "copy_quota"
+    ],
+    "ref2_lean_d": -0.4475,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A060": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 27,
+     "bbox": [
+      308,
+      228,
+      559,
+      581
+     ],
+     "blur": 320.0,
+     "det_score": 0.826,
+     "face_size": 0.0876,
+     "pitch": -9.8,
+     "roll": 16.0,
+     "sex": "F",
+     "yaw": -29.7
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.987,
+     "scene_ok": true,
+     "scene_prob": 0.99,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.5838,
+     "ref1.png": 0.6425,
+     "ref1_flip.png": 0.605,
+     "ref2.png": 0.3558
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -2.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6425
+     },
+     "ref2.png": {
+      "d_yaw": -21.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3558
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity"
+    ],
+    "ref2_lean_d": -0.2867,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A061": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 34,
+     "bbox": [
+      291,
+      189,
+      571,
+      596
+     ],
+     "blur": 388.0,
+     "det_score": 0.844,
+     "face_size": 0.1126,
+     "pitch": -12.7,
+     "roll": 20.7,
+     "sex": "F",
+     "yaw": -26.2
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.765,
+     "scene_ok": true,
+     "scene_prob": 0.827,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.6246,
+     "ref1.png": 0.8879,
+     "ref1_flip.png": 0.8413,
+     "ref2.png": 0.4349
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 1.1,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.8879
+     },
+     "ref2.png": {
+      "d_yaw": -17.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4349
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref1.png"
+    ],
+    "reasons": [
+     "copy_quota"
+    ],
+    "ref2_lean_d": -0.453,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A062": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 28,
+     "bbox": [
+      269,
+      204,
+      549,
+      625
+     ],
+     "blur": 257.9,
+     "det_score": 0.785,
+     "face_size": 0.1165,
+     "pitch": -12.4,
+     "roll": 11.9,
+     "sex": "F",
+     "yaw": -33.5
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.806,
+     "scene_ok": true,
+     "scene_prob": 0.866,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.641,
+     "ref1.png": 0.7507,
+     "ref1_flip.png": 0.7447,
+     "ref2.png": 0.4166
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -6.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7507
+     },
+     "ref2.png": {
+      "d_yaw": -24.8,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4166
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no"
+    ],
+    "ref2_lean_d": -0.3341,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A063": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 30,
+     "bbox": [
+      327,
+      163,
+      570,
+      532
+     ],
+     "blur": 386.9,
+     "det_score": 0.812,
+     "face_size": 0.0886,
+     "pitch": -12.7,
+     "roll": 16.1,
+     "sex": "F",
+     "yaw": -27.6
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.885,
+     "scene_ok": true,
+     "scene_prob": 0.929,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.6072,
+     "ref1.png": 0.9283,
+     "ref1_flip.png": 0.8739,
+     "ref2.png": 0.4236
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -0.3,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.9283
+     },
+     "ref2.png": {
+      "d_yaw": -18.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4236
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref1.png"
+    ],
+    "reasons": [
+     "copy_quota"
+    ],
+    "ref2_lean_d": -0.5047,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A064": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 33,
+     "bbox": [
+      285,
+      199,
+      587,
+      638
+     ],
+     "blur": 330.4,
+     "det_score": 0.844,
+     "face_size": 0.131,
+     "pitch": -12.2,
+     "roll": 17.5,
+     "sex": "F",
+     "yaw": -26.7
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.908,
+     "scene_ok": true,
+     "scene_prob": 0.946,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.6216,
+     "ref1.png": 0.8666,
+     "ref1_flip.png": 0.7958,
+     "ref2.png": 0.4024
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 0.6,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.8666
+     },
+     "ref2.png": {
+      "d_yaw": -18.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4024
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref1.png"
+    ],
+    "reasons": [
+     "copy_quota"
+    ],
+    "ref2_lean_d": -0.4642,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A065": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 31,
+     "bbox": [
+      269,
+      206,
+      566,
+      625
+     ],
+     "blur": 306.5,
+     "det_score": 0.818,
+     "face_size": 0.123,
+     "pitch": -12.3,
+     "roll": 17.3,
+     "sex": "F",
+     "yaw": -27.6
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.926,
+     "scene_ok": true,
+     "scene_prob": 0.949,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.6513,
+     "ref1.png": 0.8853,
+     "ref1_flip.png": 0.8506,
+     "ref2.png": 0.441
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -0.3,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.8853
+     },
+     "ref2.png": {
+      "d_yaw": -18.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.441
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref1.png"
+    ],
+    "reasons": [
+     "copy_quota"
+    ],
+    "ref2_lean_d": -0.4443,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A066": {
+   "input": {
+    "angle": "three-quarter right",
+    "face": {
+     "age": 30,
+     "bbox": [
+      292,
+      228,
+      533,
+      592
+     ],
+     "blur": 477.9,
+     "det_score": 0.751,
+     "face_size": 0.0867,
+     "pitch": -12.7,
+     "roll": -15.4,
+     "sex": "F",
+     "yaw": 30.4
+    },
+    "facing": "frame-right",
+    "n_faces": 1,
+    "reference": "ref1_flip.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.795,
+     "scene_ok": true,
+     "scene_prob": 0.861,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.5906,
+     "ref1.png": 0.8313,
+     "ref1_flip.png": 0.8899,
+     "ref2.png": 0.3694
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1_flip.png": {
+      "d_yaw": 0.7,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.8899
+     },
+     "ref2.png": {
+      "d_yaw": 39.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3694
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-right",
+    "pose_copy": [
+     "ref1_flip.png"
+    ],
+    "reasons": [],
+    "ref2_lean_d": -0.4619,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A067": {
+   "input": {
+    "angle": "three-quarter right",
+    "face": {
+     "age": 34,
+     "bbox": [
+      284,
+      159,
+      608,
+      652
+     ],
+     "blur": 288.4,
+     "det_score": 0.885,
+     "face_size": 0.1579,
+     "pitch": -12.7,
+     "roll": -14.0,
+     "sex": "F",
+     "yaw": 29.8
+    },
+    "facing": "frame-right",
+    "n_faces": 1,
+    "reference": "ref1_flip.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": -0.459,
+     "scene_ok": false,
+     "scene_prob": 0.265,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.5663,
+     "ref1.png": 0.8201,
+     "ref1_flip.png": 0.8673,
+     "ref2.png": 0.3149
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1_flip.png": {
+      "d_yaw": 0.1,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.8673
+     },
+     "ref2.png": {
+      "d_yaw": 38.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3149
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-right",
+    "pose_copy": [
+     "ref1_flip.png"
+    ],
+    "reasons": [
+     "scene_mismatch"
+    ],
+    "ref2_lean_d": -0.5052,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A068": {
+   "input": {
+    "angle": "three-quarter right",
+    "face": {
+     "age": 28,
+     "bbox": [
+      288,
+      156,
+      505,
+      470
+     ],
+     "blur": 503.6,
+     "det_score": 0.842,
+     "face_size": 0.0673,
+     "pitch": -12.6,
+     "roll": -16.7,
+     "sex": "F",
+     "yaw": 30.1
+    },
+    "facing": "frame-right",
+    "n_faces": 1,
+    "reference": "ref1_flip.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.897,
+     "scene_ok": true,
+     "scene_prob": 0.931,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.5545,
+     "ref1.png": 0.8586,
+     "ref1_flip.png": 0.9028,
+     "ref2.png": 0.4069
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1_flip.png": {
+      "d_yaw": 0.4,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.9028
+     },
+     "ref2.png": {
+      "d_yaw": 38.8,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4069
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-right",
+    "pose_copy": [
+     "ref1_flip.png"
+    ],
+    "reasons": [],
+    "ref2_lean_d": -0.4517,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A069": {
+   "input": {
+    "angle": "three-quarter right",
+    "face": {
+     "age": 27,
+     "bbox": [
+      282,
+      225,
+      514,
+      566
+     ],
+     "blur": 427.5,
+     "det_score": 0.846,
+     "face_size": 0.0782,
+     "pitch": -12.7,
+     "roll": -16.2,
+     "sex": "F",
+     "yaw": 29.5
+    },
+    "facing": "frame-right",
+    "n_faces": 1,
+    "reference": "ref1_flip.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.764,
+     "scene_ok": true,
+     "scene_prob": 0.862,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.5583,
+     "ref1.png": 0.7703,
+     "ref1_flip.png": 0.8041,
+     "ref2.png": 0.2503
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1_flip.png": {
+      "d_yaw": -0.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.8041
+     },
+     "ref2.png": {
+      "d_yaw": 38.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.2503
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-right",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.52,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A115": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 32,
+     "bbox": [
+      308,
+      251,
+      558,
+      610
+     ],
+     "blur": 496.3,
+     "det_score": 0.86,
+     "face_size": 0.0887,
+     "pitch": -12.6,
+     "roll": 16.9,
+     "sex": "F",
+     "yaw": -26.4
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.951,
+     "scene_ok": true,
+     "scene_prob": 0.968,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.6003,
+     "ref1.png": 0.8957,
+     "ref1_flip.png": 0.8663,
+     "ref2.png": 0.4351
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 0.9,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.8957
+     },
+     "ref2.png": {
+      "d_yaw": -17.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4351
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref1.png"
+    ],
+    "reasons": [
+     "copy_quota"
+    ],
+    "ref2_lean_d": -0.4606,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A116": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 36,
+     "bbox": [
+      295,
+      187,
+      582,
+      625
+     ],
+     "blur": 335.2,
+     "det_score": 0.844,
+     "face_size": 0.1243,
+     "pitch": -8.4,
+     "roll": 7.2,
+     "sex": "F",
+     "yaw": -30.2
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.983,
+     "scene_ok": true,
+     "scene_prob": 0.988,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.622,
+     "ref1.png": 0.712,
+     "ref1_flip.png": 0.7077,
+     "ref2.png": 0.4614
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -2.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.712
+     },
+     "ref2.png": {
+      "d_yaw": -21.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4614
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no"
+    ],
+    "ref2_lean_d": -0.2506,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A117": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 28,
+     "bbox": [
+      320,
+      205,
+      559,
+      549
+     ],
+     "blur": 448.2,
+     "det_score": 0.767,
+     "face_size": 0.0813,
+     "pitch": -13.0,
+     "roll": 16.2,
+     "sex": "F",
+     "yaw": -27.6
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.831,
+     "scene_ok": true,
+     "scene_prob": 0.889,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.5999,
+     "ref1.png": 0.9323,
+     "ref1_flip.png": 0.8785,
+     "ref2.png": 0.4325
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -0.3,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.9323
+     },
+     "ref2.png": {
+      "d_yaw": -18.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4325
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref1.png"
+    ],
+    "reasons": [
+     "copy_quota"
+    ],
+    "ref2_lean_d": -0.4998,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A118": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 30,
+     "bbox": [
+      309,
+      210,
+      572,
+      618
+     ],
+     "blur": 263.7,
+     "det_score": 0.774,
+     "face_size": 0.1061,
+     "pitch": -10.1,
+     "roll": 10.0,
+     "sex": "F",
+     "yaw": -28.3
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.992,
+     "scene_ok": true,
+     "scene_prob": 0.994,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.5974,
+     "ref1.png": 0.7392,
+     "ref1_flip.png": 0.6947,
+     "ref2.png": 0.3803
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -1.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7392
+     },
+     "ref2.png": {
+      "d_yaw": -19.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3803
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.3589,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A119": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 29,
+     "bbox": [
+      264,
+      194,
+      580,
+      645
+     ],
+     "blur": 504.9,
+     "det_score": 0.88,
+     "face_size": 0.1409,
+     "pitch": -12.7,
+     "roll": 16.6,
+     "sex": "F",
+     "yaw": -26.3
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.756,
+     "scene_ok": true,
+     "scene_prob": 0.835,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.5874,
+     "ref1.png": 0.8694,
+     "ref1_flip.png": 0.8252,
+     "ref2.png": 0.3905
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 1.0,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.8694
+     },
+     "ref2.png": {
+      "d_yaw": -17.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3905
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref1.png"
+    ],
+    "reasons": [
+     "copy_quota"
+    ],
+    "ref2_lean_d": -0.4789,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A120": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 26,
+     "bbox": [
+      329,
+      183,
+      563,
+      538
+     ],
+     "blur": 299.3,
+     "det_score": 0.862,
+     "face_size": 0.0821,
+     "pitch": -11.3,
+     "roll": 11.8,
+     "sex": "F",
+     "yaw": -25.0
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.901,
+     "scene_ok": true,
+     "scene_prob": 0.934,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.6083,
+     "ref1.png": 0.751,
+     "ref1_flip.png": 0.704,
+     "ref2.png": 0.41
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 2.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.751
+     },
+     "ref2.png": {
+      "d_yaw": -16.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.41
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.341,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A121": {
+   "input": {
+    "angle": "three-quarter right",
+    "face": {
+     "age": 26,
+     "bbox": [
+      284,
+      196,
+      576,
+      622
+     ],
+     "blur": 266.9,
+     "det_score": 0.812,
+     "face_size": 0.123,
+     "pitch": -11.2,
+     "roll": -14.4,
+     "sex": "F",
+     "yaw": 28.9
+    },
+    "facing": "frame-right",
+    "n_faces": 1,
+    "reference": "ref1_flip.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.858,
+     "scene_ok": true,
+     "scene_prob": 0.912,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.5523,
+     "ref1.png": 0.6467,
+     "ref1_flip.png": 0.6201,
+     "ref2.png": 0.3297
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1_flip.png": {
+      "d_yaw": -0.8,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6201
+     },
+     "ref2.png": {
+      "d_yaw": 37.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3297
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-right",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity"
+    ],
+    "ref2_lean_d": -0.317,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "A127": {
+   "input": {
+    "angle": "three-quarter right",
+    "face": {
+     "age": 25,
+     "bbox": [
+      321,
+      158,
+      511,
+      436
+     ],
+     "blur": 453.3,
+     "det_score": 0.874,
+     "face_size": 0.0522,
+     "pitch": -13.5,
+     "roll": -19.5,
+     "sex": "F",
+     "yaw": 29.7
+    },
+    "facing": "frame-right",
+    "n_faces": 1,
+    "reference": "ref1_flip.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.984,
+     "scene_ok": true,
+     "scene_prob": 0.989,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.5472,
+     "ref1.png": 0.8396,
+     "ref1_flip.png": 0.9071,
+     "ref2.png": 0.385
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1_flip.png": {
+      "d_yaw": 0.0,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.9071
+     },
+     "ref2.png": {
+      "d_yaw": 38.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.385
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-right",
+    "pose_copy": [
+     "ref1_flip.png"
+    ],
+    "reasons": [],
+    "ref2_lean_d": -0.4546,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "B070": {
+   "input": {
+    "angle": "looking down",
+    "face": {
+     "age": 30,
+     "bbox": [
+      255,
+      213,
+      536,
+      600
+     ],
+     "blur": 343.8,
+     "det_score": 0.764,
+     "face_size": 0.1075,
+     "pitch": -17.5,
+     "roll": -13.0,
+     "sex": "F",
+     "yaw": -20.3
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.973,
+     "scene_ok": true,
+     "scene_prob": 0.983,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.6574,
+     "ref1.png": 0.6291,
+     "ref1_flip.png": 0.6106,
+     "ref2.png": 0.45
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "down",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 7.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6291
+     },
+     "ref2.png": {
+      "d_yaw": -11.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.45
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity"
+    ],
+    "ref2_lean_d": -0.1791,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "B071": {
+   "input": {
+    "angle": "looking down",
+    "face": {
+     "age": 32,
+     "bbox": [
+      290,
+      284,
+      515,
+      615
+     ],
+     "blur": 340.0,
+     "det_score": 0.881,
+     "face_size": 0.0736,
+     "pitch": -18.5,
+     "roll": -0.9,
+     "sex": "F",
+     "yaw": -19.7
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.994,
+     "scene_ok": true,
+     "scene_prob": 0.997,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.6602,
+     "ref1.png": 0.6947,
+     "ref1_flip.png": 0.7173,
+     "ref2.png": 0.4241
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "down",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 7.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6947
+     },
+     "ref2.png": {
+      "d_yaw": -11.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4241
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.2706,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "B072": {
+   "input": {
+    "angle": "looking down",
+    "face": {
+     "age": 25,
+     "bbox": [
+      304,
+      190,
+      616,
+      662
+     ],
+     "blur": 273.6,
+     "det_score": 0.889,
+     "face_size": 0.1456,
+     "pitch": -22.7,
+     "roll": 1.2,
+     "sex": "F",
+     "yaw": -20.5
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.901,
+     "scene_ok": true,
+     "scene_prob": 0.944,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.6378,
+     "ref1.png": 0.5779,
+     "ref1_flip.png": 0.5895,
+     "ref2.png": 0.407
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "down",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 6.8,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5779
+     },
+     "ref2.png": {
+      "d_yaw": -11.8,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.407
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity"
+    ],
+    "ref2_lean_d": -0.1709,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "B073": {
+   "input": {
+    "angle": "looking down",
+    "face": {
+     "age": 26,
+     "bbox": [
+      290,
+      234,
+      522,
+      541
+     ],
+     "blur": 555.0,
+     "det_score": 0.886,
+     "face_size": 0.0704,
+     "pitch": -18.7,
+     "roll": -14.0,
+     "sex": "F",
+     "yaw": -22.7
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.824,
+     "scene_ok": true,
+     "scene_prob": 0.905,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.6236,
+     "ref1.png": 0.7243,
+     "ref1_flip.png": 0.7379,
+     "ref2.png": 0.4596
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "down",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 4.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7243
+     },
+     "ref2.png": {
+      "d_yaw": -14.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4596
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.2647,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "B074": {
+   "input": {
+    "angle": "looking down",
+    "face": {
+     "age": 25,
+     "bbox": [
+      357,
+      244,
+      560,
+      560
+     ],
+     "blur": 370.3,
+     "det_score": 0.874,
+     "face_size": 0.0634,
+     "pitch": -20.7,
+     "roll": 10.9,
+     "sex": "F",
+     "yaw": -23.6
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.976,
+     "scene_ok": true,
+     "scene_prob": 0.983,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.6115,
+     "ref1.png": 0.6823,
+     "ref1_flip.png": 0.704,
+     "ref2.png": 0.4366
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "down",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 3.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6823
+     },
+     "ref2.png": {
+      "d_yaw": -14.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4366
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.2457,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "B075": {
+   "input": {
+    "angle": "looking down",
+    "face": {
+     "age": 29,
+     "bbox": [
+      263,
+      237,
+      560,
+      650
+     ],
+     "blur": 459.1,
+     "det_score": 0.816,
+     "face_size": 0.1212,
+     "pitch": -12.4,
+     "roll": -12.0,
+     "sex": "F",
+     "yaw": -25.6
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.793,
+     "scene_ok": true,
+     "scene_prob": 0.861,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.6296,
+     "ref1.png": 0.6643,
+     "ref1_flip.png": 0.6542,
+     "ref2.png": 0.4439
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "down",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 1.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6643
+     },
+     "ref2.png": {
+      "d_yaw": -16.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4439
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.2204,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "B076": {
+   "input": {
+    "angle": "looking down",
+    "face": {
+     "age": 27,
+     "bbox": [
+      260,
+      280,
+      564,
+      674
+     ],
+     "blur": 379.6,
+     "det_score": 0.763,
+     "face_size": 0.1184,
+     "pitch": -17.7,
+     "roll": -8.4,
+     "sex": "F",
+     "yaw": -28.2
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.962,
+     "scene_ok": true,
+     "scene_prob": 0.977,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.5755,
+     "ref1.png": 0.5796,
+     "ref1_flip.png": 0.6265,
+     "ref2.png": 0.4166
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "down",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -0.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5796
+     },
+     "ref2.png": {
+      "d_yaw": -19.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4166
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity"
+    ],
+    "ref2_lean_d": -0.163,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "B077": {
+   "input": {
+    "angle": "looking down",
+    "face": {
+     "age": 27,
+     "bbox": [
+      294,
+      276,
+      514,
+      592
+     ],
+     "blur": 456.7,
+     "det_score": 0.834,
+     "face_size": 0.0687,
+     "pitch": -18.8,
+     "roll": -2.7,
+     "sex": "F",
+     "yaw": -27.7
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.938,
+     "scene_ok": true,
+     "scene_prob": 0.962,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.6143,
+     "ref1.png": 0.8131,
+     "ref1_flip.png": 0.8155,
+     "ref2.png": 0.451
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "down",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -0.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.8131
+     },
+     "ref2.png": {
+      "d_yaw": -19.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.451
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.3621,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "B078": {
+   "input": {
+    "angle": "looking down",
+    "face": {
+     "age": 29,
+     "bbox": [
+      320,
+      232,
+      547,
+      577
+     ],
+     "blur": 328.1,
+     "det_score": 0.839,
+     "face_size": 0.0774,
+     "pitch": -18.2,
+     "roll": 11.2,
+     "sex": "F",
+     "yaw": -26.0
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.941,
+     "scene_ok": true,
+     "scene_prob": 0.965,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.6006,
+     "ref1.png": 0.6219,
+     "ref1_flip.png": 0.6238,
+     "ref2.png": 0.3494
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "down",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 1.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6219
+     },
+     "ref2.png": {
+      "d_yaw": -17.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3494
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity"
+    ],
+    "ref2_lean_d": -0.2725,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "B079": {
+   "input": {
+    "angle": "profile",
+    "face": {
+     "age": 34,
+     "bbox": [
+      270,
+      189,
+      525,
+      594
+     ],
+     "blur": 494.3,
+     "det_score": 0.803,
+     "face_size": 0.1021,
+     "pitch": -8.5,
+     "roll": 4.3,
+     "sex": "F",
+     "yaw": -59.7
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.899,
+     "scene_ok": true,
+     "scene_prob": 0.937,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.5673,
+     "ref1.png": 0.6272,
+     "ref1_flip.png": 0.6045,
+     "ref2.png": 0.4067
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "profile",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -32.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6272
+     },
+     "ref2.png": {
+      "d_yaw": -51.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4067
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.5,
+    "measured_class": "profile",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.2205,
+    "threshold_class": "profile"
+   }
+  },
+  "B080": {
+   "input": {
+    "angle": "profile",
+    "face": {
+     "age": 30,
+     "bbox": [
+      266,
+      162,
+      527,
+      593
+     ],
+     "blur": 400.4,
+     "det_score": 0.744,
+     "face_size": 0.1112,
+     "pitch": -6.3,
+     "roll": 11.9,
+     "sex": "F",
+     "yaw": -46.9
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.724,
+     "scene_ok": true,
+     "scene_prob": 0.809,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.4098,
+     "ref1.png": 0.5244,
+     "ref1_flip.png": 0.5303,
+     "ref2.png": 0.3547
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "profile",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -19.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5244
+     },
+     "ref2.png": {
+      "d_yaw": -38.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3547
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.5,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.1697,
+    "threshold_class": "profile"
+   }
+  },
+  "B081": {
+   "input": {
+    "angle": "profile",
+    "face": {
+     "age": 27,
+     "bbox": [
+      294,
+      195,
+      517,
+      518
+     ],
+     "blur": 539.6,
+     "det_score": 0.831,
+     "face_size": 0.0712,
+     "pitch": -3.7,
+     "roll": 9.2,
+     "sex": "F",
+     "yaw": -53.3
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.835,
+     "scene_ok": true,
+     "scene_prob": 0.895,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.4579,
+     "ref1.png": 0.4745,
+     "ref1_flip.png": 0.4441,
+     "ref2.png": 0.2943
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "profile",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -26.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4745
+     },
+     "ref2.png": {
+      "d_yaw": -44.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.2943
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.5,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch",
+     "low_similarity"
+    ],
+    "ref2_lean_d": -0.1802,
+    "threshold_class": "profile"
+   }
+  },
+  "B082": {
+   "input": {
+    "angle": "profile",
+    "face": {
+     "age": 33,
+     "bbox": [
+      288,
+      224,
+      489,
+      552
+     ],
+     "blur": 433.1,
+     "det_score": 0.799,
+     "face_size": 0.0652,
+     "pitch": 3.4,
+     "roll": 3.5,
+     "sex": "F",
+     "yaw": -62.4
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.843,
+     "scene_ok": true,
+     "scene_prob": 0.907,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.4299,
+     "ref1.png": 0.4901,
+     "ref1_flip.png": 0.4575,
+     "ref2.png": 0.388
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "profile",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -35.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4901
+     },
+     "ref2.png": {
+      "d_yaw": -53.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.388
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.5,
+    "measured_class": "profile",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity"
+    ],
+    "ref2_lean_d": -0.1021,
+    "threshold_class": "profile"
+   }
+  },
+  "B083": {
+   "input": {
+    "angle": "profile",
+    "face": {
+     "age": 29,
+     "bbox": [
+      266,
+      186,
+      527,
+      585
+     ],
+     "blur": 502.6,
+     "det_score": 0.775,
+     "face_size": 0.1029,
+     "pitch": -12.8,
+     "roll": 19.4,
+     "sex": "F",
+     "yaw": -57.4
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.904,
+     "scene_ok": true,
+     "scene_prob": 0.937,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.461,
+     "ref1.png": 0.5075,
+     "ref1_flip.png": 0.5158,
+     "ref2.png": 0.3231
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "profile",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -30.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5075
+     },
+     "ref2.png": {
+      "d_yaw": -48.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3231
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.5,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.1844,
+    "threshold_class": "profile"
+   }
+  },
+  "B084": {
+   "input": {
+    "angle": "profile",
+    "face": {
+     "age": 29,
+     "bbox": [
+      257,
+      194,
+      522,
+      619
+     ],
+     "blur": 404.8,
+     "det_score": 0.691,
+     "face_size": 0.1113,
+     "pitch": -9.2,
+     "roll": 11.3,
+     "sex": "F",
+     "yaw": -61.7
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.978,
+     "scene_ok": true,
+     "scene_prob": 0.986,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.494,
+     "ref1.png": 0.5838,
+     "ref1_flip.png": 0.5674,
+     "ref2.png": 0.2931
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "profile",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -34.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5838
+     },
+     "ref2.png": {
+      "d_yaw": -53.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.2931
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.5,
+    "measured_class": "profile",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no"
+    ],
+    "ref2_lean_d": -0.2907,
+    "threshold_class": "profile"
+   }
+  },
+  "B085": {
+   "input": {
+    "angle": "profile",
+    "face": {
+     "age": 28,
+     "bbox": [
+      300,
+      209,
+      514,
+      548
+     ],
+     "blur": 425.6,
+     "det_score": 0.705,
+     "face_size": 0.0717,
+     "pitch": -13.1,
+     "roll": 15.6,
+     "sex": "F",
+     "yaw": -61.4
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.908,
+     "scene_ok": true,
+     "scene_prob": 0.948,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.4118,
+     "ref1.png": 0.5525,
+     "ref1_flip.png": 0.5092,
+     "ref2.png": 0.3012
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "profile",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -34.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5525
+     },
+     "ref2.png": {
+      "d_yaw": -52.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3012
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.5,
+    "measured_class": "profile",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.2513,
+    "threshold_class": "profile"
+   }
+  },
+  "B086": {
+   "input": {
+    "angle": "profile",
+    "face": {
+     "age": 30,
+     "bbox": [
+      309,
+      209,
+      557,
+      585
+     ],
+     "blur": 465.2,
+     "det_score": 0.789,
+     "face_size": 0.0922,
+     "pitch": -4.6,
+     "roll": 2.1,
+     "sex": "F",
+     "yaw": -57.5
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.994,
+     "scene_ok": true,
+     "scene_prob": 0.996,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.5142,
+     "ref1.png": 0.6323,
+     "ref1_flip.png": 0.6167,
+     "ref2.png": 0.4002
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "profile",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -30.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6323
+     },
+     "ref2.png": {
+      "d_yaw": -48.8,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4002
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.5,
+    "measured_class": "profile",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.2321,
+    "threshold_class": "profile"
+   }
+  },
+  "B122": {
+   "input": {
+    "angle": "looking down",
+    "face": {
+     "age": 30,
+     "bbox": [
+      287,
+      234,
+      506,
+      525
+     ],
+     "blur": 426.1,
+     "det_score": 0.836,
+     "face_size": 0.063,
+     "pitch": -20.3,
+     "roll": -10.5,
+     "sex": "F",
+     "yaw": -25.1
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.762,
+     "scene_ok": true,
+     "scene_prob": 0.84,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.6185,
+     "ref1.png": 0.5816,
+     "ref1_flip.png": 0.6088,
+     "ref2.png": 0.4492
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "down",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 2.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5816
+     },
+     "ref2.png": {
+      "d_yaw": -16.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4492
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity"
+    ],
+    "ref2_lean_d": -0.1324,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "B123": {
+   "input": {
+    "angle": "looking down",
+    "face": {
+     "age": 30,
+     "bbox": [
+      279,
+      203,
+      538,
+      569
+     ],
+     "blur": 386.8,
+     "det_score": 0.787,
+     "face_size": 0.0937,
+     "pitch": -22.6,
+     "roll": -5.0,
+     "sex": "F",
+     "yaw": -22.0
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.906,
+     "scene_ok": true,
+     "scene_prob": 0.942,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.6395,
+     "ref1.png": 0.7964,
+     "ref1_flip.png": 0.793,
+     "ref2.png": 0.4095
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "down",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 5.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7964
+     },
+     "ref2.png": {
+      "d_yaw": -13.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4095
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no"
+    ],
+    "ref2_lean_d": -0.3869,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "B124": {
+   "input": {
+    "angle": "profile",
+    "face": {
+     "age": 34,
+     "bbox": [
+      230,
+      206,
+      544,
+      661
+     ],
+     "blur": 418.9,
+     "det_score": 0.845,
+     "face_size": 0.1412,
+     "pitch": -16.8,
+     "roll": 24.4,
+     "sex": "F",
+     "yaw": -47.0
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.915,
+     "scene_ok": true,
+     "scene_prob": 0.954,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.4984,
+     "ref1.png": 0.6469,
+     "ref1_flip.png": 0.6234,
+     "ref2.png": 0.3707
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "profile",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -19.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6469
+     },
+     "ref2.png": {
+      "d_yaw": -38.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3707
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.5,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.2762,
+    "threshold_class": "profile"
+   }
+  },
+  "B125": {
+   "input": {
+    "angle": "profile",
+    "face": {
+     "age": 24,
+     "bbox": [
+      320,
+      231,
+      487,
+      486
+     ],
+     "blur": 337.5,
+     "det_score": 0.844,
+     "face_size": 0.0421,
+     "pitch": -15.3,
+     "roll": 16.5,
+     "sex": "F",
+     "yaw": -70.0
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.987,
+     "scene_ok": true,
+     "scene_prob": 0.991,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.4297,
+     "ref1.png": 0.4777,
+     "ref1_flip.png": 0.4526,
+     "ref2.png": 0.3787
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "profile",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -42.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4777
+     },
+     "ref2.png": {
+      "d_yaw": -61.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3787
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.5,
+    "measured_class": "profile",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity",
+     "ref2_lean"
+    ],
+    "ref2_lean_d": -0.099,
+    "threshold_class": "profile"
+   }
+  },
+  "B126": {
+   "input": {
+    "angle": "profile",
+    "face": {
+     "age": 29,
+     "bbox": [
+      250,
+      196,
+      573,
+      667
+     ],
+     "blur": 413.0,
+     "det_score": 0.867,
+     "face_size": 0.1504,
+     "pitch": -2.2,
+     "roll": 7.4,
+     "sex": "F",
+     "yaw": -55.8
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.827,
+     "scene_ok": true,
+     "scene_prob": 0.893,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.5111,
+     "ref1.png": 0.5097,
+     "ref1_flip.png": 0.4812,
+     "ref2.png": 0.3445
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "profile",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -28.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5097
+     },
+     "ref2.png": {
+      "d_yaw": -47.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3445
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.5,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.1652,
+    "threshold_class": "profile"
+   }
+  },
+  "B128": {
+   "input": {
+    "angle": "profile",
+    "face": {
+     "age": 39,
+     "bbox": [
+      236,
+      189,
+      562,
+      686
+     ],
+     "blur": 356.0,
+     "det_score": 0.87,
+     "face_size": 0.1601,
+     "pitch": 1.2,
+     "roll": -6.7,
+     "sex": "F",
+     "yaw": -58.1
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.989,
+     "scene_ok": true,
+     "scene_prob": 0.992,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.497,
+     "ref1.png": 0.5589,
+     "ref1_flip.png": 0.5621,
+     "ref2.png": 0.3516
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "profile",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -30.8,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5589
+     },
+     "ref2.png": {
+      "d_yaw": -49.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3516
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.5,
+    "measured_class": "profile",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.2073,
+    "threshold_class": "profile"
+   }
+  },
+  "B129": {
+   "input": {
+    "angle": "profile",
+    "face": {
+     "age": 27,
+     "bbox": [
+      325,
+      196,
+      553,
+      524
+     ],
+     "blur": 306.1,
+     "det_score": 0.774,
+     "face_size": 0.0739,
+     "pitch": -20.4,
+     "roll": 27.4,
+     "sex": "F",
+     "yaw": -62.0
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.976,
+     "scene_ok": true,
+     "scene_prob": 0.985,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.4758,
+     "ref1.png": 0.5388,
+     "ref1_flip.png": 0.5349,
+     "ref2.png": 0.258
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "profile",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -34.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5388
+     },
+     "ref2.png": {
+      "d_yaw": -53.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.258
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.5,
+    "measured_class": "profile",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no"
+    ],
+    "ref2_lean_d": -0.2808,
+    "threshold_class": "profile"
+   }
+  },
+  "B130": {
+   "input": {
+    "angle": "profile",
+    "face": {
+     "age": 28,
+     "bbox": [
+      295,
+      213,
+      509,
+      546
+     ],
+     "blur": 572.4,
+     "det_score": 0.742,
+     "face_size": 0.0704,
+     "pitch": -12.0,
+     "roll": 12.7,
+     "sex": "F",
+     "yaw": -63.1
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.248,
+     "scene_ok": true,
+     "scene_prob": 0.577,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.4622,
+     "ref1.png": 0.5594,
+     "ref1_flip.png": 0.569,
+     "ref2.png": 0.2663
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "profile",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -35.8,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5594
+     },
+     "ref2.png": {
+      "d_yaw": -54.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.2663
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.5,
+    "measured_class": "profile",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.2931,
+    "threshold_class": "profile"
+   }
+  },
+  "C087": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 29,
+     "bbox": [
+      386,
+      106,
+      481,
+      243
+     ],
+     "blur": 422.8,
+     "det_score": 0.908,
+     "face_size": 0.0129,
+     "pitch": -5.5,
+     "roll": -7.4,
+     "sex": "F",
+     "yaw": -10.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.954,
+     "scene_ok": true,
+     "scene_prob": 0.97,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.6388,
+     "ref1.png": 0.584,
+     "ref1_flip.png": 0.5411,
+     "ref2.png": 0.7498
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 16.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.584
+     },
+     "ref2.png": {
+      "d_yaw": -2.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7498
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity",
+     "ref2_lean"
+    ],
+    "ref2_lean_d": 0.1658,
+    "threshold_class": "front"
+   }
+  },
+  "C088": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 37,
+     "bbox": [
+      313,
+      235,
+      546,
+      619
+     ],
+     "blur": 402.3,
+     "det_score": 0.898,
+     "face_size": 0.0884,
+     "pitch": -8.8,
+     "roll": 0.6,
+     "sex": "F",
+     "yaw": -3.2
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.938,
+     "scene_ok": true,
+     "scene_prob": 0.956,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.6473,
+     "ref1.png": 0.718,
+     "ref1_flip.png": 0.7293,
+     "ref2.png": 0.5481
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 24.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.718
+     },
+     "ref2.png": {
+      "d_yaw": 5.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5481
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": null,
+    "pose_copy": [],
+    "reasons": [
+     "blind_unsure_front"
+    ],
+    "ref2_lean_d": -0.1699,
+    "threshold_class": "front"
+   }
+  },
+  "C089": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 32,
+     "bbox": [
+      306,
+      217,
+      563,
+      592
+     ],
+     "blur": 426.8,
+     "det_score": 0.837,
+     "face_size": 0.0953,
+     "pitch": -13.6,
+     "roll": 15.8,
+     "sex": "F",
+     "yaw": -24.0
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.56,
+     "scene_ok": true,
+     "scene_prob": 0.691,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.6384,
+     "ref1.png": 0.8971,
+     "ref1_flip.png": 0.8434,
+     "ref2.png": 0.4275
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 3.3,
+      "flag": true,
+      "reliable": true,
+      "sim": 0.8971
+     },
+     "ref2.png": {
+      "d_yaw": -15.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4275
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch",
+     "copy_flag"
+    ],
+    "ref2_lean_d": -0.4696,
+    "threshold_class": "front"
+   }
+  },
+  "C090": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 33,
+     "bbox": [
+      379,
+      169,
+      478,
+      301
+     ],
+     "blur": 665.3,
+     "det_score": 0.921,
+     "face_size": 0.0129,
+     "pitch": -6.2,
+     "roll": -11.8,
+     "sex": "F",
+     "yaw": -12.7
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.979,
+     "scene_ok": true,
+     "scene_prob": 0.985,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.6622,
+     "ref1.png": 0.6288,
+     "ref1_flip.png": 0.5743,
+     "ref2.png": 0.659
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 14.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6288
+     },
+     "ref2.png": {
+      "d_yaw": -4.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.659
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "ref2_lean"
+    ],
+    "ref2_lean_d": 0.0302,
+    "threshold_class": "front"
+   }
+  },
+  "C091": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 29,
+     "bbox": [
+      305,
+      210,
+      538,
+      570
+     ],
+     "blur": 341.8,
+     "det_score": 0.873,
+     "face_size": 0.0829,
+     "pitch": -11.4,
+     "roll": 8.3,
+     "sex": "F",
+     "yaw": -23.0
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.881,
+     "scene_ok": true,
+     "scene_prob": 0.92,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.6329,
+     "ref1.png": 0.862,
+     "ref1_flip.png": 0.8521,
+     "ref2.png": 0.4682
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 4.3,
+      "flag": true,
+      "reliable": true,
+      "sim": 0.862
+     },
+     "ref2.png": {
+      "d_yaw": -14.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4682
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch",
+     "copy_flag"
+    ],
+    "ref2_lean_d": -0.3938,
+    "threshold_class": "front"
+   }
+  },
+  "C092": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 34,
+     "bbox": [
+      383,
+      123,
+      479,
+      251
+     ],
+     "blur": 649.5,
+     "det_score": 0.909,
+     "face_size": 0.0121,
+     "pitch": -6.5,
+     "roll": -17.9,
+     "sex": "F",
+     "yaw": -8.8
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.993,
+     "scene_ok": true,
+     "scene_prob": 0.996,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.5583,
+     "ref1.png": 0.4828,
+     "ref1_flip.png": 0.4292,
+     "ref2.png": 0.7996
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 18.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4828
+     },
+     "ref2.png": {
+      "d_yaw": -0.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7996
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity",
+     "ref2_lean"
+    ],
+    "ref2_lean_d": 0.3168,
+    "threshold_class": "front"
+   }
+  },
+  "C093": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 28,
+     "bbox": [
+      348,
+      184,
+      445,
+      318
+     ],
+     "blur": 544.5,
+     "det_score": 0.909,
+     "face_size": 0.0128,
+     "pitch": -5.4,
+     "roll": -14.3,
+     "sex": "F",
+     "yaw": -8.6
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.27,
+     "scene_ok": true,
+     "scene_prob": 0.635,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.5938,
+     "ref1.png": 0.5925,
+     "ref1_flip.png": 0.5336,
+     "ref2.png": 0.7946
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 18.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5925
+     },
+     "ref2.png": {
+      "d_yaw": 0.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7946
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity",
+     "ref2_lean"
+    ],
+    "ref2_lean_d": 0.2021,
+    "threshold_class": "front"
+   }
+  },
+  "C094": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 30,
+     "bbox": [
+      321,
+      220,
+      567,
+      593
+     ],
+     "blur": 396.1,
+     "det_score": 0.793,
+     "face_size": 0.0907,
+     "pitch": -11.8,
+     "roll": 16.8,
+     "sex": "F",
+     "yaw": -23.0
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.958,
+     "scene_ok": true,
+     "scene_prob": 0.97,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.5628,
+     "ref1.png": 0.8091,
+     "ref1_flip.png": 0.7766,
+     "ref2.png": 0.4675
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 4.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.8091
+     },
+     "ref2.png": {
+      "d_yaw": -14.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4675
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.3416,
+    "threshold_class": "front"
+   }
+  },
+  "C095": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 35,
+     "bbox": [
+      300,
+      281,
+      513,
+      606
+     ],
+     "blur": 254.4,
+     "det_score": 0.862,
+     "face_size": 0.0684,
+     "pitch": -9.4,
+     "roll": 3.8,
+     "sex": "F",
+     "yaw": -12.7
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.691,
+     "scene_ok": true,
+     "scene_prob": 0.838,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.7446,
+     "ref1.png": 0.7432,
+     "ref1_flip.png": 0.7347,
+     "ref2.png": 0.6014
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 14.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7432
+     },
+     "ref2.png": {
+      "d_yaw": -4.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6014
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no"
+    ],
+    "ref2_lean_d": -0.1418,
+    "threshold_class": "front"
+   }
+  },
+  "C096": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 35,
+     "bbox": [
+      359,
+      118,
+      455,
+      246
+     ],
+     "blur": 663.9,
+     "det_score": 0.91,
+     "face_size": 0.0121,
+     "pitch": -6.1,
+     "roll": -10.9,
+     "sex": "F",
+     "yaw": -8.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.988,
+     "scene_ok": true,
+     "scene_prob": 0.991,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.5688,
+     "ref1.png": 0.5382,
+     "ref1_flip.png": 0.4682,
+     "ref2.png": 0.7944
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 18.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5382
+     },
+     "ref2.png": {
+      "d_yaw": -0.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7944
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity",
+     "ref2_lean"
+    ],
+    "ref2_lean_d": 0.2562,
+    "threshold_class": "front"
+   }
+  },
+  "C097": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 32,
+     "bbox": [
+      373,
+      113,
+      477,
+      255
+     ],
+     "blur": 526.0,
+     "det_score": 0.923,
+     "face_size": 0.0146,
+     "pitch": -4.4,
+     "roll": -16.5,
+     "sex": "F",
+     "yaw": -12.2
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.995,
+     "scene_ok": true,
+     "scene_prob": 0.997,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.6293,
+     "ref1.png": 0.5567,
+     "ref1_flip.png": 0.5158,
+     "ref2.png": 0.7936
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 15.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5567
+     },
+     "ref2.png": {
+      "d_yaw": -3.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7936
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity",
+     "ref2_lean"
+    ],
+    "ref2_lean_d": 0.2369,
+    "threshold_class": "front"
+   }
+  },
+  "C098": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 38,
+     "bbox": [
+      320,
+      273,
+      542,
+      617
+     ],
+     "blur": 366.3,
+     "det_score": 0.855,
+     "face_size": 0.0755,
+     "pitch": -6.9,
+     "roll": -3.5,
+     "sex": "F",
+     "yaw": -4.8
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.982,
+     "scene_ok": true,
+     "scene_prob": 0.988,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.6124,
+     "ref1.png": 0.6659,
+     "ref1_flip.png": 0.6572,
+     "ref2.png": 0.5568
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 22.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6659
+     },
+     "ref2.png": {
+      "d_yaw": 3.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5568
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": null,
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.1091,
+    "threshold_class": "front"
+   }
+  },
+  "C099": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 29,
+     "bbox": [
+      332,
+      209,
+      552,
+      525
+     ],
+     "blur": 449.4,
+     "det_score": 0.835,
+     "face_size": 0.0687,
+     "pitch": -7.2,
+     "roll": -8.2,
+     "sex": "F",
+     "yaw": -13.1
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.945,
+     "scene_ok": true,
+     "scene_prob": 0.961,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.6678,
+     "ref1.png": 0.7157,
+     "ref1_flip.png": 0.6708,
+     "ref2.png": 0.4965
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 14.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7157
+     },
+     "ref2.png": {
+      "d_yaw": -4.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4965
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no"
+    ],
+    "ref2_lean_d": -0.2192,
+    "threshold_class": "front"
+   }
+  },
+  "C100": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 30,
+     "bbox": [
+      380,
+      174,
+      481,
+      320
+     ],
+     "blur": 942.1,
+     "det_score": 0.899,
+     "face_size": 0.0146,
+     "pitch": 0.8,
+     "roll": 9.1,
+     "sex": "F",
+     "yaw": -21.8
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.709,
+     "scene_ok": true,
+     "scene_prob": 0.842,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.5323,
+     "ref1.png": 0.5557,
+     "ref1_flip.png": 0.5414,
+     "ref2.png": 0.5299
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 5.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5557
+     },
+     "ref2.png": {
+      "d_yaw": -13.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5299
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "low_similarity",
+     "ref2_lean"
+    ],
+    "ref2_lean_d": -0.0258,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "C101": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 27,
+     "bbox": [
+      300,
+      221,
+      542,
+      585
+     ],
+     "blur": 242.5,
+     "det_score": 0.849,
+     "face_size": 0.0871,
+     "pitch": -12.0,
+     "roll": 11.8,
+     "sex": "F",
+     "yaw": -28.0
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.988,
+     "scene_ok": true,
+     "scene_prob": 0.992,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.5583,
+     "ref1.png": 0.7325,
+     "ref1_flip.png": 0.7177,
+     "ref2.png": 0.3369
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -0.7,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7325
+     },
+     "ref2.png": {
+      "d_yaw": -19.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3369
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.3956,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "C102": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 30,
+     "bbox": [
+      388,
+      106,
+      496,
+      260
+     ],
+     "blur": 836.5,
+     "det_score": 0.896,
+     "face_size": 0.0164,
+     "pitch": -12.6,
+     "roll": 20.0,
+     "sex": "F",
+     "yaw": -26.2
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.936,
+     "scene_ok": true,
+     "scene_prob": 0.96,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.6008,
+     "ref1.png": 0.8711,
+     "ref1_flip.png": 0.8166,
+     "ref2.png": 0.4232
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 1.1,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.8711
+     },
+     "ref2.png": {
+      "d_yaw": -17.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4232
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref1.png"
+    ],
+    "reasons": [
+     "copy_quota"
+    ],
+    "ref2_lean_d": -0.4479,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "C103": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 27,
+     "bbox": [
+      343,
+      204,
+      547,
+      502
+     ],
+     "blur": 392.6,
+     "det_score": 0.849,
+     "face_size": 0.0601,
+     "pitch": -11.9,
+     "roll": 16.5,
+     "sex": "F",
+     "yaw": -26.0
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.988,
+     "scene_ok": true,
+     "scene_prob": 0.993,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.5774,
+     "ref1.png": 0.9187,
+     "ref1_flip.png": 0.8728,
+     "ref2.png": 0.4277
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 1.3,
+      "flag": true,
+      "reliable": false,
+      "sim": 0.9187
+     },
+     "ref2.png": {
+      "d_yaw": -17.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4277
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [
+     "ref1.png"
+    ],
+    "reasons": [
+     "copy_quota"
+    ],
+    "ref2_lean_d": -0.491,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "C104": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 29,
+     "bbox": [
+      376,
+      178,
+      492,
+      340
+     ],
+     "blur": 443.4,
+     "det_score": 0.898,
+     "face_size": 0.0186,
+     "pitch": -6.4,
+     "roll": 4.9,
+     "sex": "F",
+     "yaw": -28.6
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.973,
+     "scene_ok": true,
+     "scene_prob": 0.982,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.6501,
+     "ref1.png": 0.7842,
+     "ref1_flip.png": 0.7303,
+     "ref2.png": 0.5472
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": -1.3,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7842
+     },
+     "ref2.png": {
+      "d_yaw": -19.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5472
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no"
+    ],
+    "ref2_lean_d": -0.237,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "C105": {
+   "input": {
+    "angle": "three-quarter left",
+    "face": {
+     "age": 33,
+     "bbox": [
+      316,
+      225,
+      566,
+      607
+     ],
+     "blur": 395.2,
+     "det_score": 0.837,
+     "face_size": 0.0944,
+     "pitch": -5.7,
+     "roll": 15.7,
+     "sex": "F",
+     "yaw": -25.3
+    },
+    "facing": "frame-left",
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.99,
+     "scene_ok": true,
+     "scene_prob": 0.993,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.5786,
+     "ref1.png": 0.7398,
+     "ref1_flip.png": 0.7154,
+     "ref2.png": 0.438
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "three_quarter",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 2.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7398
+     },
+     "ref2.png": {
+      "d_yaw": -16.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.438
+     }
+    },
+    "direction_ok": true,
+    "identity_threshold": 0.65,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.3018,
+    "threshold_class": "three_quarter"
+   }
+  },
+  "D106": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 35,
+     "bbox": [
+      272,
+      198,
+      577,
+      657
+     ],
+     "blur": 343.5,
+     "det_score": 0.894,
+     "face_size": 0.1384,
+     "pitch": -13.2,
+     "roll": 0.6,
+     "sex": "F",
+     "yaw": -7.3
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.766,
+     "scene_ok": true,
+     "scene_prob": 0.852,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.7432,
+     "ref1.png": 0.7299,
+     "ref1_flip.png": 0.7394,
+     "ref2.png": 0.5037
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 20.0,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7299
+     },
+     "ref2.png": {
+      "d_yaw": 1.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5037
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.2262,
+    "threshold_class": "front"
+   }
+  },
+  "D107": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 32,
+     "bbox": [
+      256,
+      229,
+      573,
+      730
+     ],
+     "blur": 328.7,
+     "det_score": 0.921,
+     "face_size": 0.157,
+     "pitch": -9.4,
+     "roll": -2.2,
+     "sex": "F",
+     "yaw": -5.2
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "bookstore",
+    "scene_check": {
+     "scene_margin": 0.321,
+     "scene_ok": true,
+     "scene_prob": 0.617,
+     "scene_top1": "bookstore"
+    },
+    "sims": {
+     "canonical.png": 0.7011,
+     "ref1.png": 0.6421,
+     "ref1_flip.png": 0.6009,
+     "ref2.png": 0.5817
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 22.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6421
+     },
+     "ref2.png": {
+      "d_yaw": 3.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5817
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "ref2_lean"
+    ],
+    "ref2_lean_d": -0.0604,
+    "threshold_class": "front"
+   }
+  },
+  "D108": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 33,
+     "bbox": [
+      290,
+      201,
+      575,
+      614
+     ],
+     "blur": 281.1,
+     "det_score": 0.784,
+     "face_size": 0.1163,
+     "pitch": -11.6,
+     "roll": 17.6,
+     "sex": "F",
+     "yaw": -8.1
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.874,
+     "scene_ok": true,
+     "scene_prob": 0.912,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.6381,
+     "ref1.png": 0.766,
+     "ref1_flip.png": 0.7312,
+     "ref2.png": 0.372
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 19.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.766
+     },
+     "ref2.png": {
+      "d_yaw": 0.6,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.372
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_no",
+     "blind_old"
+    ],
+    "ref2_lean_d": -0.394,
+    "threshold_class": "front"
+   }
+  },
+  "D109": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 34,
+     "bbox": [
+      289,
+      184,
+      579,
+      628
+     ],
+     "blur": 257.3,
+     "det_score": 0.855,
+     "face_size": 0.1273,
+     "pitch": -12.4,
+     "roll": 7.0,
+     "sex": "F",
+     "yaw": -12.2
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "cafe",
+    "scene_check": {
+     "scene_margin": 0.004,
+     "scene_ok": true,
+     "scene_prob": 0.436,
+     "scene_top1": "cafe"
+    },
+    "sims": {
+     "canonical.png": 0.7509,
+     "ref1.png": 0.7753,
+     "ref1_flip.png": 0.7441,
+     "ref2.png": 0.5561
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 15.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7753
+     },
+     "ref2.png": {
+      "d_yaw": -3.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5561
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "duplicate"
+    ],
+    "ref2_lean_d": -0.2192,
+    "threshold_class": "front"
+   }
+  },
+  "D110": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 33,
+     "bbox": [
+      275,
+      166,
+      601,
+      649
+     ],
+     "blur": 339.6,
+     "det_score": 0.895,
+     "face_size": 0.1556,
+     "pitch": -11.7,
+     "roll": 13.8,
+     "sex": "F",
+     "yaw": -16.2
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "hotel_lobby",
+    "scene_check": {
+     "scene_margin": 0.976,
+     "scene_ok": true,
+     "scene_prob": 0.985,
+     "scene_top1": "hotel_lobby"
+    },
+    "sims": {
+     "canonical.png": 0.6694,
+     "ref1.png": 0.7295,
+     "ref1_flip.png": 0.6992,
+     "ref2.png": 0.4074
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 11.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7295
+     },
+     "ref2.png": {
+      "d_yaw": -7.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4074
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.3221,
+    "threshold_class": "front"
+   }
+  },
+  "D111": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 32,
+     "bbox": [
+      291,
+      233,
+      559,
+      646
+     ],
+     "blur": 392.1,
+     "det_score": 0.834,
+     "face_size": 0.1094,
+     "pitch": -8.8,
+     "roll": 12.1,
+     "sex": "F",
+     "yaw": -15.8
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.85,
+     "scene_ok": true,
+     "scene_prob": 0.913,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.6195,
+     "ref1.png": 0.7336,
+     "ref1_flip.png": 0.7174,
+     "ref2.png": 0.4705
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 11.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7336
+     },
+     "ref2.png": {
+      "d_yaw": -7.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.4705
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.2631,
+    "threshold_class": "front"
+   }
+  },
+  "D112": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 35,
+     "bbox": [
+      310,
+      216,
+      581,
+      641
+     ],
+     "blur": 427.7,
+     "det_score": 0.811,
+     "face_size": 0.1138,
+     "pitch": -7.3,
+     "roll": 3.9,
+     "sex": "F",
+     "yaw": -6.2
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "home_living_room",
+    "scene_check": {
+     "scene_margin": 0.816,
+     "scene_ok": true,
+     "scene_prob": 0.892,
+     "scene_top1": "home_living_room"
+    },
+    "sims": {
+     "canonical.png": 0.6362,
+     "ref1.png": 0.6579,
+     "ref1_flip.png": 0.6775,
+     "ref2.png": 0.5258
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 21.1,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.6579
+     },
+     "ref2.png": {
+      "d_yaw": 2.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5258
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [],
+    "ref2_lean_d": -0.1321,
+    "threshold_class": "front"
+   }
+  },
+  "D113": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 32,
+     "bbox": [
+      295,
+      233,
+      575,
+      650
+     ],
+     "blur": 274.4,
+     "det_score": 0.8,
+     "face_size": 0.1154,
+     "pitch": -12.3,
+     "roll": 0.3,
+     "sex": "F",
+     "yaw": -5.8
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "park",
+    "scene_check": {
+     "scene_margin": 0.515,
+     "scene_ok": true,
+     "scene_prob": 0.709,
+     "scene_top1": "park"
+    },
+    "sims": {
+     "canonical.png": 0.757,
+     "ref1.png": 0.7498,
+     "ref1_flip.png": 0.7087,
+     "ref2.png": 0.5313
+    }
+   },
+   "output": {
+    "angle_ok": true,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 21.5,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7498
+     },
+     "ref2.png": {
+      "d_yaw": 2.9,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.5313
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "front",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "blind_unsure_front"
+    ],
+    "ref2_lean_d": -0.2185,
+    "threshold_class": "front"
+   }
+  },
+  "D114": {
+   "input": {
+    "angle": "front",
+    "face": {
+     "age": 27,
+     "bbox": [
+      315,
+      187,
+      595,
+      618
+     ],
+     "blur": 350.4,
+     "det_score": 0.815,
+     "face_size": 0.1193,
+     "pitch": -11.3,
+     "roll": -0.7,
+     "sex": "F",
+     "yaw": -19.9
+    },
+    "facing": null,
+    "n_faces": 1,
+    "reference": "ref1.png+ref2.png",
+    "scene": "city_street",
+    "scene_check": {
+     "scene_margin": 0.687,
+     "scene_ok": true,
+     "scene_prob": 0.795,
+     "scene_top1": "city_street"
+    },
+    "sims": {
+     "canonical.png": 0.6704,
+     "ref1.png": 0.7468,
+     "ref1_flip.png": 0.6966,
+     "ref2.png": 0.3986
+    }
+   },
+   "output": {
+    "angle_ok": false,
+    "angle_target": "front",
+    "copy_flags": {
+     "ref1.png": {
+      "d_yaw": 7.4,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.7468
+     },
+     "ref2.png": {
+      "d_yaw": -11.2,
+      "flag": false,
+      "reliable": false,
+      "sim": 0.3986
+     }
+    },
+    "direction_ok": null,
+    "identity_threshold": 0.6,
+    "measured_class": "three_quarter",
+    "measured_facing": "frame-left",
+    "pose_copy": [],
+    "reasons": [
+     "angle_mismatch"
+    ],
+    "ref2_lean_d": -0.3482,
+    "threshold_class": "front"
+   }
+  }
+ },
+ "min_age": 24,
+ "ref_yaw": {
+  "canonical.png": -9.1,
+  "ref1.png": -27.3,
+  "ref1_flip.png": 29.7,
+  "ref2.png": -8.7
+ },
+ "run": "20261021_v0full001"
+}

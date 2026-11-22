@@ -1,0 +1,236 @@
+# 階段 2.5：外部清理工具（設計草案）
+
+> 狀態：**草案**（Jacky 2026-11-12 決定「外部清理工具先用 Seedream」後由 Claude 撰寫；未寫流水線程式、未改設定檔、未呼叫 API）。
+> 本文件只描述設計。第 7 節的規則修訂、第 5 節的條款關卡、第 8 節的驗證實驗都要 Jacky 確認後才生效。
+> 證據：`L:\LumenData\experiments\web_edit_test\20261110_run001\`（第 3 輪：15 張 × Seedream API／ChatGPT API）。
+
+## 1. 位置與目的
+
+- 位置：階段 2（資料集生成）之後、階段 3（品質關卡）之前。
+- 目的：用外部圖片編輯工具淡化嘴角到臉頰的笑紋（v0.1 的主要問題是「老」，`docs/skin-retouch-plan.md`）。
+- 規則：
+  - 每張只從階段 2 的原始候選圖出發，只編輯一次，不拿編輯過的圖再編輯（規則 4）。
+  - 原始候選圖保留不刪（規則 3）。
+  - 清理後的圖永遠不得當參考圖（規則 4、14a）。
+  - 所有輸入、輸出、紀錄只存在 `L:\LumenData`（規則 12）。
+
+## 2. 預設工具與參數（固定）
+
+| 項目 | 值 |
+|---|---|
+| 服務 | WaveSpeed AI |
+| 模型端點 | `bytedance/seedream-v5.5/edit`（版本寫在端點路徑上，固定不換；不使用別名或「latest」） |
+| resolution | `2k` |
+| aspect_ratio | **不設**（沿用輸入圖的比例） |
+| output_format | `png` |
+| seed | 不傳（模型文件未列） |
+| 指令 | `Remove the smile lines around her mouth. Keep her natural skin texture, freckles and pores. Keep the same smile and the same face.`（第 3 輪原句，不改字） |
+| 送出次數 | 每張一次；被拒絕照實記錄、不重送；技術失敗也不自動重送（calls.jsonl 有紀錄就跳過） |
+
+- **版本固定的限制：** WaveSpeed 條款 13.2 寫明對方可以 "modify, replace, discontinue, update, retrain, fine-tune, or otherwise alter any Model"。所以端點固定不代表輸出行為固定。
+- **對應做法：**
+  - 每次呼叫記錄回應中的 `model` 欄位、task id、輸出尺寸。
+  - 端點回 404，或 `model` 欄位與上次不同，就停止並回報。
+  - 待 Jacky 決定：每批開頭是否先送一張固定的對照圖（約 $0.04），並與上次的對照輸出比較像素差。
+
+### 第 3 輪的實測（只記錄）
+
+- 15 張成功，被拒絕 0、技術失敗 0。
+- 每張實際扣款 $0.04085（WaveSpeed 餘額差，15 張相同）。
+- 輸出 1696×2480，E01 是 1680×2464。
+- 估計年齡平均 −1.4，處理後最低 25。
+- 對 Ref1 相似度平均 −0.016。
+- 臉部以外改動比例平均 0.4%。
+- 嘴角區與「什麼都沒改」基準的比較見 `eval\noop_baseline.csv`。
+
+## 3. 輸出縮回資料集尺寸（進階段 3 前）
+
+- **目標尺寸：** 縮回該張原始候選圖的尺寸（目前 832×1216）。
+- **縮放方法：** 與 `web_edit_measure.py` 的 `align()` 相同。
+  - 長寬比差 < 1%：`cv2.resize(..., interpolation=cv2.INTER_AREA)` 直接縮回。
+  - 長寬比差 ≥ 1%：先依寬度縮放（INTER_AREA），再以 ECC 仿射對齊（灰階、200 次疊代、eps 1e-6）。對不齊的圖不進階段 3，記錄為「無法對齊」。
+  - 第 3 輪 15 張都走第一種，E01 的差是 0.24%。
+- **每張記錄：** 輸出原始尺寸、縮放方法、ECC 參數（有用到時）、縮回後的 SHA-256。
+- **原始輸出保留：** 原始的 2k 輸出原檔保留，不覆蓋。進階段 3 的是另存的縮回版。
+- **縮放本身的影響（只記錄）：** 原圖放大再縮回的基準裡，嘴角區細節比是 0.76～0.79，所以「細節比 < 1」大部分來自縮放本身。
+
+## 4. 工具切換（luna.yaml，草案，未寫入）
+
+```yaml
+external_edit:               # 階段 2.5
+  enabled: false             # 驗證實驗（第 8 節）判定前維持 false
+  tool: seedream             # seedream | chatgpt；同一資料集只能用一個工具
+  seedream:
+    endpoint: bytedance/seedream-v5.5/edit
+    resolution: 2k
+    output_format: png
+  chatgpt:                   # 備選，平常不用
+    model: gpt-image-2-2026-04-21
+    quality: high
+    size: same_as_input
+  prompt: "Remove the smile lines around her mouth. Keep her natural skin texture, freckles and pores. Keep the same smile and the same face."
+  resize_back: {method: INTER_AREA, ecc_if_aspect_diff_ge: 0.01}
+  budget: {project_cap_usd: null, run_cap_usd: null, tool_cap_usd: null}   # 每次由 Jacky 填，未填不送
+  max_consecutive_errors: 3
+```
+
+- **ChatGPT API（備選）：** gpt-image-2-2026-04-21、quality high、尺寸與輸入相同。
+  - 第 3 輪實測每張約 $0.151。這是 usage token 的計算值，後台金額待 Jacky 核對。
+  - 臉部以外改動比例平均 48%。
+- **同一資料集只能用一個工具：** 程式在開跑時檢查 run 資料夾裡已經存在的清理紀錄。工具不同就停止，不混用。
+- **紀錄：** `tool` 與完整參數寫進該 run 的 `luna.yaml` 快照與 manifest。
+
+## 5. 送出前檢查、預算與憑證
+
+### 5.1 預算：三層上限（沿用 web_edit_api.py 第 3 輪的機制）
+
+每張送出前檢查「目前累計＋這張的實測單價」，超過任一上限就不送，並停止：
+1. 專案累計上限（所有 run 的 cost_ledger 合計）。
+2. 這一個 run 的上限。
+3. 這一個 run 裡單一工具的上限。
+
+另外：
+- **Seedream 餘額：** 每張送出前呼叫 `/balance`。不足一張就停止並回報，**不自動儲值**；查不到餘額也停止。錯誤訊息提到 balance 也停止。
+- **連續失敗：** 連續 3 張技術失敗（不含被拒絕）就停止。
+- **對帳：** 每個工具跑完對一次帳，以後台實際扣款為準。
+  - Seedream：比較 WaveSpeed 餘額差和帳本。
+  - ChatGPT：比較 Jacky 提供的後台金額和帳本，有差額就在帳本記錄。
+- **重送：** calls.jsonl 有紀錄就不重送。
+
+### 5.2 憑證（Norton Web Shield）
+
+- **第 3 輪發生的事：** 第一次啟動時，送出前的查餘額出現 `SSLError`，所以沒有送出任何圖。原因是 Norton 用自己的根憑證重新簽署 HTTPS，而 webapi 環境的 requests 沒有讀到 `.env` 指定的憑證檔。
+- **規定：**
+  - 程式啟動時必須先把 `SSL_CERT_FILE`、`REQUESTS_CA_BUNDLE` 設成 `L:\LumenData\cache\certs\ca-bundle.pem`。可以從 `.env` 讀，或在執行器裡設定。
+  - 檔案不存在就停止。
+  - 不得用 `verify=False` 繞過。
+- **重裝 Norton 之後：** 根憑證會變，要重新產生 ca-bundle.pem（CLAUDE.md 第 3 節）。重新產生之前，第一次查餘額會出現 SSLError 並停止，不會送出任何圖。
+- **金鑰：** 只從環境變數讀取（`WAVESPEED_API_KEY`、`OPENAI_API_KEY`），不寫入檔案或 log，也不印出。
+
+## 6. 條款確認：進訓練資料前的必經關卡
+
+清理後的圖要進訓練資料集之前，必須由 Jacky 確認條款，並在本節記下確認日期與版本。確認之前，清理後的圖只能用於測試與量測。
+
+### 查核結果
+
+查核日期 2026-11-12，只讀網頁，未登入、未呼叫 API。引文是原文，每段最多 125 字元，較長的條文分段引用。
+
+**讀過的頁面：**
+- 首頁：https://wavespeed.ai
+- 服務條款：https://wavespeed.ai/static/terms（"Last Updated: November 1, 2026"）
+- 可接受使用政策：https://wavespeed.ai/static/acceptable-use（"Last Updated: September 28, 2026"）
+- 隱私政策：https://wavespeed.ai/static/privacy（"Last Updated: September 25, 2026"）
+- 第三方授權：https://wavespeed.ai/static/third-party-licenses（只讀了一部分，是開源元件清單，沒有 Seedream 或 ByteDance 的項目）
+- 模型頁：https://wavespeed.ai/models/bytedance/seedream-v5.5/edit（沒有日期）
+
+**沒有讀到的部分：**
+- 服務條款第 15.2～17 節（擔保、責任限制、準據法、仲裁）頁面截斷，沒有逐字讀到。
+- 模型頁連到的 `llms.txt` 沒有讀。
+- 模型頁沒有連到任何 ByteDance 條款或模型授權，所以也沒有讀到。
+
+**輸出所有權**（https://wavespeed.ai/static/terms）
+
+| 條文 | 原文 |
+|---|---|
+| 1.5 | "Customer Data" means Customer Inputs and Outputs. |
+| 1.16 | "Output" means the Content generated by the Services based on Customer's Inputs. |
+| 11.1 | "Customer owns and will continue to own all rights, title, and interest, including all Intellectual Property Rights," / "in and to its applicable Customer Data." |
+| 11.2（客戶授權給 WaveSpeed） | "solely to the extent necessary to provide the Output and associated Services under these Terms." |
+| 13.5 | "WaveSpeedAI does not represent or warrant that any Output:" / "is eligible for copyright, patent, trademark, or any other intellectual property protection;" |
+| 13.5 | "Similar or identical Outputs may be generated for other customers or users." |
+
+**商業使用**
+
+- 模型頁 FAQ（https://wavespeed.ai/models/bytedance/seedream-v5.5/edit）：
+  - "Commercial usage rights depend on the model's license, set by its provider (ByteDance)."
+  - "Check the provider's applicable terms and WaveSpeedAI's Terms of Service before commercial use."
+- 服務條款 6.1："You are responsible for complying with all Third-Party Terms"
+- 服務條款裡逐字讀到的部分，**未找到**明確准許或禁止「輸出」商業使用的條文。
+- **ByteDance 對 Seedream 的模型授權：未找到**。模型頁沒有連結。
+
+**用輸出訓練或開發模型（train、develop models、competing 等字眼）**
+
+- 服務條款 8.5（對象是 Site Materials，包括 models、model weights）："use any Site Materials, or anything derived from them, to build, train, or operate any product, service, website" / "or application that replicates or competes with any part of the Website or the Services;"
+- 服務條款 8.2："reverse engineer, disassemble, decompile, decode, adapt, or otherwise attempt to derive or gain access to the source code of the Services, in whole or in part;"
+- 服務條款 8.3："systematic or automated scraping, mining, extraction, or harvesting of personally identifiable data, or similar activity, from the output of any part of the Services"
+- **「禁止用 Output 訓練或開發 AI 模型」的明文：未找到**。在讀到的服務條款、可接受使用政策、隱私政策、模型頁中都沒有。
+- 待 Jacky 判斷：8.5 的 "anything derived from them" 是否涵蓋 Output。這一條的對象寫的是 Site Materials，而 Output 在 1.5 被歸為 Customer Data。
+- 第 15.2～17 節、ByteDance 條款未讀，所以這一項還不能結案。
+
+**真人肖像**（記錄用；本專案不使用真人照片，規則 10）
+
+- 服務條款 8.3："to create, request, or distribute deepfakes of a real person without that person's consent or in order to deceive others;"
+
+### 關卡要確認的事（Jacky）
+
+1. 服務條款第 15.2～17 節的原文。
+2. ByteDance 對 Seedream 5.5 的授權條款，在哪裡、內容是什麼。
+3. 用 Output 訓練 LoRA 是否落在 8.5 的禁止範圍。
+4. 確認日期，以及條款的 Last Updated 日期。條款更新後要重新確認。
+
+## 7. 規則修訂：待 Jacky 決定（CLAUDE.md 未修改）
+
+- **規則 10（資料來源）：** 現行文字是「只使用由 Luna 參考圖生成的圖片……不混入任何真實人物照片」。外部工具編輯過的生成圖是否符合「由參考圖生成」，需要明文。
+  - 草案：「生成圖經階段 2.5 的外部工具清理一次後仍屬由參考圖生成的圖片；工具與參數依 luna.yaml，每張可追溯到原始候選圖。」
+- **規則 11（年齡）：** 草案是把第 3 輪的硬規則寫成正式規則：
+  - 處理後估計年齡 < Ref1（24）就一律淘汰，不論目視結果。
+  - Ref1 實測年齡不是 24 時停止，不自行改基準。
+  - 判定在清理之後、階段 3 之前執行。
+  - 第 3 輪實測：ChatGPT 有 2 張剛好 24（B074、B057，原圖都是 25），Seedream 最低 25。
+- **另外列出：規則 13（模型一致）。** 現行文字是「生成資料集的模型與訓練 LoRA 的模型必須相同」。外部工具屬於不同的模型家族，可能與本條衝突。已有先例：Qwen 正面修正直接進資料集（progress.md「FLUX／Qwen 分工」），但 CLAUDE.md 沒有寫入例外。請一併決定。
+- **manifest 欄位（CLAUDE.md 第 6 節）：** 需要新增 `edit_tool`、`edit_model`、`edit_prompt`、`edit_call_id`、`edit_cost_usd`、`edit_output_size`、`resize_method`、`source_image_id`。改格式需要 Jacky 決定。
+
+## 8. 驗證實驗：原圖版 vs Seedream 清理版 小 LoRA（草案，判定規則事先定好）
+
+### 8.1 條件（一次只改一個變數：訓練圖是否經過清理）
+
+| 條件 | 訓練資料 | 說明 |
+|---|---|---|
+| O | 同一批約 30 張原始候選圖 | 對照 |
+| S | 同一批 30 張的 Seedream 清理版（縮回原尺寸） | 處理 |
+| v0.1 | 現有 v0.1 ck1750（45 張資料集） | 參考，不重訓 |
+
+- **30 張的來源：** 從 v0.1 資料集 45 張中取。
+  - 先排除 S 版處理後被規則 11 淘汰的圖，O 版同步排除，兩邊張數保持相同。
+  - 最終張數照實記錄。
+  - 取哪 30 張的規則（例如依 image_id 排序取前 30，或依角度分層）在送出前寫進設定檔，跑完不改。
+- **訓練參數：** O、S 完全相同，沿用 v0.1：rank 32、alpha 32、lr 1e-4 constant、768、convrot8。
+  - 步數待 Jacky 決定：沿用 2000 步，或依 30／45 的張數比例改成約 1350 步。O、S 必須相同。
+  - 每版約 1.5 小時（2000 步 × 約 2.65 秒），本機，開訓前做 VRAM／RAM 檢查與 `check_text_cond.py`。
+- **標註：** O、S 用同一份標註文字（清理不改變標註內容）。
+- **評估：**
+  - 三個條件都用 age2x2 的 orig 題目（10 題 × 2 seed，20261101、20261102），Distilled、強度 1.0、不掛參考圖。
+  - 每個條件 20 張；v0.1 沿用 `age2x2_d` 的 D-orig 圖，不重新生成。
+
+### 8.2 盲測
+
+- 60 張臉部裁切全部打亂，隱藏條件，只放 Ref1。
+- 判定選項是「是／不是／不確定」，加 too young 勾選與備註。
+- old 的計算：備註**包含** old 就算（`common.note_flags`）。
+
+### 8.3 判定規則（寫進設定檔，跑完不改）
+
+- **S 有效**的條件：
+  - old 比例 ≤ O 的 old 比例 − 20 個百分點，也就是 20 張中至少少 4 張；
+  - **而且**「不是」比例 ≤ O 的「不是」比例。
+- **特別標出**（不影響判定）：old 下降，但「是」比例 ≤ O − 10 個百分點。
+- **另外列出**（不影響判定）：
+  - S、O 各自與 v0.1 的 old 比例差、「是」比例差；
+  - 估計年齡（< 24 標示，規則 11）、對 Ref1 相似度、角度正確率；
+  - 依角度組與原表情分列。
+- **注意**（只列出）：
+  - 每個條件 20 張，1 張等於 5 個百分點。
+  - 同一批圖兩次盲測的一致性約 71%（M1b）。
+  - progress.md 已決定「之後版本之間的年齡比較改用成對比較」。是否另外加做 S vs O 的成對比較（兩邊的圖混在同一頁），待 Jacky 決定。
+
+### 8.4 費用與前置
+
+- 30 張 × $0.04085，約 $1.23。
+- WaveSpeed 目前餘額約 $0.17，不足，需要 Jacky 儲值；不會自動儲值。
+- 預算的三層上限每次由 Jacky 指定。
+- 開始之前必須先通過第 6 節的條款關卡。
+
+## 9. 尚未做的事（本文件不包含）
+
+- 流水線程式：階段 2.5 執行器、luna.yaml 的 `external_edit` 段、manifest 欄位都還沒有寫。
+- 驗證實驗的設定檔與執行器還沒有寫。

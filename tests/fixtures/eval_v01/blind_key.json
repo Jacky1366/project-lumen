@@ -1,0 +1,1453 @@
+{
+ "conditions": [
+  "ck1750",
+  "ck1000",
+  "base"
+ ],
+ "exploratory": [
+  "ck2000"
+ ],
+ "key": {
+  "b105374": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03_s1_ck1000",
+   "prompt_id": "E03",
+   "seen": true
+  },
+  "b109980": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05_s1_base",
+   "prompt_id": "N05",
+   "seen": true
+  },
+  "b117390": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E06_s1_base",
+   "prompt_id": "E06",
+   "seen": false
+  },
+  "b124117": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E06_s1_ck1000",
+   "prompt_id": "E06",
+   "seen": false
+  },
+  "b127948": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N01_s2_ck2000",
+   "prompt_id": "N01",
+   "seen": true
+  },
+  "b130645": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10_s1_base",
+   "prompt_id": "E10",
+   "seen": false
+  },
+  "b133811": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05_s2_ck2000",
+   "prompt_id": "N05",
+   "seen": true
+  },
+  "b134492": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N08_s2_ck2000",
+   "prompt_id": "N08",
+   "seen": false
+  },
+  "b136532": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "N10_s2_base",
+   "prompt_id": "N10",
+   "seen": false
+  },
+  "b137832": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "N09_s2_ck1000",
+   "prompt_id": "N09",
+   "seen": true
+  },
+  "b138486": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N03_s2_ck1000",
+   "prompt_id": "N03",
+   "seen": false
+  },
+  "b138540": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05_s1_ck2000",
+   "prompt_id": "N05",
+   "seen": true
+  },
+  "b139917": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N08_s2_base",
+   "prompt_id": "N08",
+   "seen": false
+  },
+  "b140499": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03_s1_base",
+   "prompt_id": "E03",
+   "seen": true
+  },
+  "b154525": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N03_s1_ck1750",
+   "prompt_id": "N03",
+   "seen": false
+  },
+  "b158868": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-right",
+   "image_id": "E09_s2_ck1750",
+   "prompt_id": "E09",
+   "seen": false
+  },
+  "b159763": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02_s1_base",
+   "prompt_id": "N02",
+   "seen": true
+  },
+  "b161518": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "N09_s1_ck1750",
+   "prompt_id": "N09",
+   "seen": true
+  },
+  "b167435": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "E04_s1_ck1750",
+   "prompt_id": "E04",
+   "seen": true
+  },
+  "b167757": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N01_s1_ck1000",
+   "prompt_id": "N01",
+   "seen": true
+  },
+  "b171005": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02_s1_ck1000",
+   "prompt_id": "N02",
+   "seen": true
+  },
+  "b177049": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "E04_s1_ck1000",
+   "prompt_id": "E04",
+   "seen": true
+  },
+  "b179401": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05_s2_ck2000",
+   "prompt_id": "E05",
+   "seen": true
+  },
+  "b199287": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10_s1_ck2000",
+   "prompt_id": "E10",
+   "seen": false
+  },
+  "b216853": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01_s2_ck1000",
+   "prompt_id": "E01",
+   "seen": true
+  },
+  "b228756": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05_s1_ck2000",
+   "prompt_id": "E05",
+   "seen": true
+  },
+  "b232376": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E06_s1_ck2000",
+   "prompt_id": "E06",
+   "seen": false
+  },
+  "b249268": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04_s1_ck1000",
+   "prompt_id": "N04",
+   "seen": false
+  },
+  "b254039": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "N10_s1_ck1750",
+   "prompt_id": "N10",
+   "seen": false
+  },
+  "b254279": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07_s1_ck1000",
+   "prompt_id": "E07",
+   "seen": false
+  },
+  "b256574": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04_s2_base",
+   "prompt_id": "N04",
+   "seen": false
+  },
+  "b266968": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05_s2_base",
+   "prompt_id": "E05",
+   "seen": true
+  },
+  "b267194": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "N09_s1_ck2000",
+   "prompt_id": "N09",
+   "seen": true
+  },
+  "b273483": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N03_s1_ck2000",
+   "prompt_id": "N03",
+   "seen": false
+  },
+  "b275583": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N01_s2_base",
+   "prompt_id": "N01",
+   "seen": true
+  },
+  "b276206": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03_s2_ck1000",
+   "prompt_id": "E03",
+   "seen": true
+  },
+  "b277285": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01_s2_base",
+   "prompt_id": "E01",
+   "seen": true
+  },
+  "b282578": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07_s2_ck2000",
+   "prompt_id": "E07",
+   "seen": false
+  },
+  "b290312": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07_s2_ck2000",
+   "prompt_id": "N07",
+   "seen": true
+  },
+  "b310648": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05_s2_ck1750",
+   "prompt_id": "N05",
+   "seen": true
+  },
+  "b321519": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01_s2_ck2000",
+   "prompt_id": "E01",
+   "seen": true
+  },
+  "b323856": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "N09_s1_base",
+   "prompt_id": "N09",
+   "seen": true
+  },
+  "b338173": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "profile-right",
+   "image_id": "E09_s2_ck2000",
+   "prompt_id": "E09",
+   "seen": false
+  },
+  "b340970": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05_s1_ck1000",
+   "prompt_id": "E05",
+   "seen": true
+  },
+  "b370282": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "N09_s1_ck1000",
+   "prompt_id": "N09",
+   "seen": true
+  },
+  "b385056": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "E08_s2_ck1750",
+   "prompt_id": "E08",
+   "seen": false
+  },
+  "b392832": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04_s2_ck2000",
+   "prompt_id": "N04",
+   "seen": false
+  },
+  "b393517": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10_s1_ck1000",
+   "prompt_id": "E10",
+   "seen": false
+  },
+  "b394448": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06_s1_ck2000",
+   "prompt_id": "N06",
+   "seen": false
+  },
+  "b402661": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N08_s1_ck1000",
+   "prompt_id": "N08",
+   "seen": false
+  },
+  "b421515": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07_s2_ck1000",
+   "prompt_id": "E07",
+   "seen": false
+  },
+  "b425566": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03_s2_ck2000",
+   "prompt_id": "E03",
+   "seen": true
+  },
+  "b425892": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05_s2_ck1000",
+   "prompt_id": "N05",
+   "seen": true
+  },
+  "b428232": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E06_s2_ck1750",
+   "prompt_id": "E06",
+   "seen": false
+  },
+  "b428409": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06_s2_ck1750",
+   "prompt_id": "N06",
+   "seen": false
+  },
+  "b430651": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E02_s2_base",
+   "prompt_id": "E02",
+   "seen": true
+  },
+  "b433240": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06_s1_ck1750",
+   "prompt_id": "N06",
+   "seen": false
+  },
+  "b442767": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "E04_s2_ck1000",
+   "prompt_id": "E04",
+   "seen": true
+  },
+  "b445502": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01_s1_ck1000",
+   "prompt_id": "E01",
+   "seen": true
+  },
+  "b449991": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10_s2_ck1750",
+   "prompt_id": "E10",
+   "seen": false
+  },
+  "b451190": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05_s1_base",
+   "prompt_id": "E05",
+   "seen": true
+  },
+  "b462387": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E02_s2_ck2000",
+   "prompt_id": "E02",
+   "seen": true
+  },
+  "b471187": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N01_s2_ck1750",
+   "prompt_id": "N01",
+   "seen": true
+  },
+  "b479766": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07_s1_ck1750",
+   "prompt_id": "N07",
+   "seen": true
+  },
+  "b483195": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07_s2_ck1750",
+   "prompt_id": "N07",
+   "seen": true
+  },
+  "b496879": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05_s2_base",
+   "prompt_id": "N05",
+   "seen": true
+  },
+  "b501405": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07_s2_ck1750",
+   "prompt_id": "E07",
+   "seen": false
+  },
+  "b504365": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "N10_s1_ck1000",
+   "prompt_id": "N10",
+   "seen": false
+  },
+  "b504961": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E02_s1_ck1750",
+   "prompt_id": "E02",
+   "seen": true
+  },
+  "b505001": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06_s1_base",
+   "prompt_id": "N06",
+   "seen": false
+  },
+  "b510880": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04_s1_ck2000",
+   "prompt_id": "N04",
+   "seen": false
+  },
+  "b511571": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "E08_s1_base",
+   "prompt_id": "E08",
+   "seen": false
+  },
+  "b512585": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N08_s1_ck2000",
+   "prompt_id": "N08",
+   "seen": false
+  },
+  "b526779": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "E04_s1_ck2000",
+   "prompt_id": "E04",
+   "seen": true
+  },
+  "b528494": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N08_s1_base",
+   "prompt_id": "N08",
+   "seen": false
+  },
+  "b534675": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E06_s1_ck1750",
+   "prompt_id": "E06",
+   "seen": false
+  },
+  "b536702": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10_s2_base",
+   "prompt_id": "E10",
+   "seen": false
+  },
+  "b540355": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "E04_s2_ck2000",
+   "prompt_id": "E04",
+   "seen": true
+  },
+  "b559083": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07_s1_base",
+   "prompt_id": "E07",
+   "seen": false
+  },
+  "b564274": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07_s1_base",
+   "prompt_id": "N07",
+   "seen": true
+  },
+  "b586089": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N01_s2_ck1000",
+   "prompt_id": "N01",
+   "seen": true
+  },
+  "b588679": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02_s2_ck1000",
+   "prompt_id": "N02",
+   "seen": true
+  },
+  "b590474": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07_s1_ck2000",
+   "prompt_id": "E07",
+   "seen": false
+  },
+  "b596573": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04_s2_ck1000",
+   "prompt_id": "N04",
+   "seen": false
+  },
+  "b599492": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N01_s1_base",
+   "prompt_id": "N01",
+   "seen": true
+  },
+  "b607161": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "N10_s1_base",
+   "prompt_id": "N10",
+   "seen": false
+  },
+  "b609221": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "E04_s2_base",
+   "prompt_id": "E04",
+   "seen": true
+  },
+  "b609351": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-right",
+   "image_id": "E09_s2_base",
+   "prompt_id": "E09",
+   "seen": false
+  },
+  "b611625": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "E04_s1_base",
+   "prompt_id": "E04",
+   "seen": true
+  },
+  "b620828": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "E08_s2_ck2000",
+   "prompt_id": "E08",
+   "seen": false
+  },
+  "b624674": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04_s2_ck1750",
+   "prompt_id": "N04",
+   "seen": false
+  },
+  "b631671": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04_s1_ck1750",
+   "prompt_id": "N04",
+   "seen": false
+  },
+  "b631724": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N08_s2_ck1750",
+   "prompt_id": "N08",
+   "seen": false
+  },
+  "b643852": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "N09_s2_base",
+   "prompt_id": "N09",
+   "seen": true
+  },
+  "b648540": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01_s2_ck1750",
+   "prompt_id": "E01",
+   "seen": true
+  },
+  "b649167": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N08_s1_ck1750",
+   "prompt_id": "N08",
+   "seen": false
+  },
+  "b652435": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "N10_s1_ck2000",
+   "prompt_id": "N10",
+   "seen": false
+  },
+  "b658408": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07_s1_ck2000",
+   "prompt_id": "N07",
+   "seen": true
+  },
+  "b659919": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E06_s2_base",
+   "prompt_id": "E06",
+   "seen": false
+  },
+  "b666380": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05_s1_ck1000",
+   "prompt_id": "N05",
+   "seen": true
+  },
+  "b666408": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03_s1_ck2000",
+   "prompt_id": "E03",
+   "seen": true
+  },
+  "b677707": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07_s2_base",
+   "prompt_id": "N07",
+   "seen": true
+  },
+  "b677732": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "N10_s2_ck2000",
+   "prompt_id": "N10",
+   "seen": false
+  },
+  "b693963": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "E08_s1_ck2000",
+   "prompt_id": "E08",
+   "seen": false
+  },
+  "b695034": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E02_s1_ck2000",
+   "prompt_id": "E02",
+   "seen": true
+  },
+  "b700591": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03_s2_ck1750",
+   "prompt_id": "E03",
+   "seen": true
+  },
+  "b705317": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N03_s2_ck1750",
+   "prompt_id": "N03",
+   "seen": false
+  },
+  "b727657": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E02_s2_ck1750",
+   "prompt_id": "E02",
+   "seen": true
+  },
+  "b727696": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "E08_s2_base",
+   "prompt_id": "E08",
+   "seen": false
+  },
+  "b728533": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-right",
+   "image_id": "E09_s1_base",
+   "prompt_id": "E09",
+   "seen": false
+  },
+  "b751450": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07_s1_ck1000",
+   "prompt_id": "N07",
+   "seen": true
+  },
+  "b755773": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05_s1_ck1750",
+   "prompt_id": "E05",
+   "seen": true
+  },
+  "b759475": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01_s1_ck2000",
+   "prompt_id": "E01",
+   "seen": true
+  },
+  "b760984": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N05_s1_ck1750",
+   "prompt_id": "N05",
+   "seen": true
+  },
+  "b764157": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10_s2_ck1000",
+   "prompt_id": "E10",
+   "seen": false
+  },
+  "b768051": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E02_s1_base",
+   "prompt_id": "E02",
+   "seen": true
+  },
+  "b774288": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10_s1_ck1750",
+   "prompt_id": "E10",
+   "seen": false
+  },
+  "b776398": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03_s1_ck1750",
+   "prompt_id": "E03",
+   "seen": true
+  },
+  "b778482": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "N10_s2_ck1750",
+   "prompt_id": "N10",
+   "seen": false
+  },
+  "b780984": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "E08_s2_ck1000",
+   "prompt_id": "E08",
+   "seen": false
+  },
+  "b781238": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06_s1_ck1000",
+   "prompt_id": "N06",
+   "seen": false
+  },
+  "b781646": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N04_s1_base",
+   "prompt_id": "N04",
+   "seen": false
+  },
+  "b784972": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E02_s1_ck1000",
+   "prompt_id": "E02",
+   "seen": true
+  },
+  "b789732": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "E04_s2_ck1750",
+   "prompt_id": "E04",
+   "seen": true
+  },
+  "b805474": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01_s1_base",
+   "prompt_id": "E01",
+   "seen": true
+  },
+  "b809219": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02_s1_ck2000",
+   "prompt_id": "N02",
+   "seen": true
+  },
+  "b823035": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N01_s1_ck1750",
+   "prompt_id": "N01",
+   "seen": true
+  },
+  "b831562": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "N09_s2_ck2000",
+   "prompt_id": "N09",
+   "seen": true
+  },
+  "b838886": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N03_s1_base",
+   "prompt_id": "N03",
+   "seen": false
+  },
+  "b840179": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "E08_s1_ck1000",
+   "prompt_id": "E08",
+   "seen": false
+  },
+  "b851378": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N03_s1_ck1000",
+   "prompt_id": "N03",
+   "seen": false
+  },
+  "b855313": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "profile-right",
+   "image_id": "E09_s1_ck2000",
+   "prompt_id": "E09",
+   "seen": false
+  },
+  "b865570": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02_s1_ck1750",
+   "prompt_id": "N02",
+   "seen": true
+  },
+  "b871758": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "E08_s1_ck1750",
+   "prompt_id": "E08",
+   "seen": false
+  },
+  "b876687": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N03_s2_ck2000",
+   "prompt_id": "N03",
+   "seen": false
+  },
+  "b878165": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-right",
+   "image_id": "E09_s1_ck1000",
+   "prompt_id": "E09",
+   "seen": false
+  },
+  "b882045": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07_s1_ck1750",
+   "prompt_id": "E07",
+   "seen": false
+  },
+  "b883130": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05_s2_ck1000",
+   "prompt_id": "E05",
+   "seen": true
+  },
+  "b907678": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N08_s2_ck1000",
+   "prompt_id": "N08",
+   "seen": false
+  },
+  "b917333": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E02_s2_ck1000",
+   "prompt_id": "E02",
+   "seen": true
+  },
+  "b922597": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06_s2_ck2000",
+   "prompt_id": "N06",
+   "seen": false
+  },
+  "b925461": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02_s2_ck2000",
+   "prompt_id": "N02",
+   "seen": true
+  },
+  "b927055": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06_s2_base",
+   "prompt_id": "N06",
+   "seen": false
+  },
+  "b928692": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N03_s2_base",
+   "prompt_id": "N03",
+   "seen": false
+  },
+  "b929605": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N01_s1_ck2000",
+   "prompt_id": "N01",
+   "seen": true
+  },
+  "b930157": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02_s2_ck1750",
+   "prompt_id": "N02",
+   "seen": true
+  },
+  "b936978": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "N02_s2_base",
+   "prompt_id": "N02",
+   "seen": true
+  },
+  "b937412": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-right",
+   "image_id": "E09_s1_ck1750",
+   "prompt_id": "E09",
+   "seen": false
+  },
+  "b941820": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "E03_s2_base",
+   "prompt_id": "E03",
+   "seen": true
+  },
+  "b941983": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E06_s2_ck1000",
+   "prompt_id": "E06",
+   "seen": false
+  },
+  "b942426": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "E05_s2_ck1750",
+   "prompt_id": "E05",
+   "seen": true
+  },
+  "b944617": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-left",
+   "image_id": "N09_s2_ck1750",
+   "prompt_id": "N09",
+   "seen": true
+  },
+  "b957662": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter right",
+   "image_id": "N07_s2_ck1000",
+   "prompt_id": "N07",
+   "seen": true
+  },
+  "b959667": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "profile-right",
+   "image_id": "E09_s2_ck1000",
+   "prompt_id": "E09",
+   "seen": false
+  },
+  "b961028": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "three-quarter left",
+   "image_id": "N06_s2_ck1000",
+   "prompt_id": "N06",
+   "seen": false
+  },
+  "b973930": {
+   "cond": "ck1750",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E01_s1_ck1750",
+   "prompt_id": "E01",
+   "seen": true
+  },
+  "b978067": {
+   "cond": "base",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E07_s2_base",
+   "prompt_id": "E07",
+   "seen": false
+  },
+  "b981744": {
+   "cond": "ck1000",
+   "exploratory": false,
+   "face_detected": true,
+   "group": "looking down",
+   "image_id": "N10_s2_ck1000",
+   "prompt_id": "N10",
+   "seen": false
+  },
+  "b993611": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "over shoulder",
+   "image_id": "E10_s2_ck2000",
+   "prompt_id": "E10",
+   "seen": false
+  },
+  "b995748": {
+   "cond": "ck2000",
+   "exploratory": true,
+   "face_detected": true,
+   "group": "front",
+   "image_id": "E06_s2_ck2000",
+   "prompt_id": "E06",
+   "seen": false
+  }
+ },
+ "note_rule": "old = 備註含 old（common.note_flags）"
+}

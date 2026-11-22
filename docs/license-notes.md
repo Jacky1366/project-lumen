@@ -36,3 +36,53 @@
 > f. violate any applicable U.S. and non-U.S. export control and trade sanctions laws (“Export Laws”) in connection with your use or Distribution of any FLUX Model;
 >
 > g. directly or indirectly Distribute, export, or otherwise transfer FLUX Model (i) to any individual, entity, or country prohibited by Export Laws; (ii) to anyone on U.S. or non-U.S. government restricted parties lists; (iii) for any purpose prohibited by Export Laws, including nuclear, chemical or biological weapons, or missile technology applications; (iv) use or download FLUX Model if you or they are (a) located in a comprehensively sanctioned jurisdiction, (b) currently listed on any U.S. or non-U.S. restricted parties list, or (c) for any purpose prohibited by Export Laws; and (v) will not disguise your location through IP proxying or other methods.
+
+---
+
+# 元件授權標記（issue #2 步驟 9，2026-11-22）
+
+> **只標記，不處理**（docs/architecture.md 第 10 節）：發布或商用前再逐項查證。
+> 「依據」欄只寫本機查得到的來源；查不到的標「待查」，不憑記憶填寫。
+
+## 模型與權重
+
+| 元件 | 用途 | 授權 | 可否商用 | 依據 |
+| --- | --- | --- | --- | --- |
+| FLUX 3 Image Klein（Distilled、Base、comfy int8） | 生成、訓練 | FLUX Kommunity License v1.0 | **否**（第 4.a.(i)；第 2.a 例外另查） | 本檔上方摘錄（klein-comfy 的 LICENSE.md） |
+| Luna LoRA（v0、v0.1、v0.2…） | 生成 | 屬 FLUX Model 的 Derivative（第 1.a） | **否**（同上） | 本檔上方第 1.a、4.a |
+| 生成圖（含資料集） | 資料集、評估 | 屬 Output；第 4.a 限制「any data produced by the FLUX Model」的商業用途 | **否**（同上） | 本檔上方第 1.d、4.a |
+| prompt upsampler（qwen3.5_9b_flux3_prompt_upsampler int8） | 擴寫 | 隨 klein-comfy repo 發布；是否另受 Qwen 授權約束待查 | 待查 | 待查 |
+| 文字編碼器 qwen3vl_4b（int8／bf16） | 生成、訓練 | 待查 | 待查 | 待查 |
+| VAE（flux2-vae） | 生成、訓練 | 待查 | 待查 | 待查 |
+| InsightFace buffalo_l（ArcFace、年齡、姿態） | 相似度、年齡、角度 | 非商業 | **否** | architecture.md 第 10 節（Jacky） |
+| ArcFace 用於身份比對 vs FLUX 第 4.a.(iv)「biometric processing」 | 品質關卡 | 條文未定義 biometric processing | 待查 | 本檔上方「定義」；CLAUDE.md 第 10 節待決 |
+| OpenCLIP ViT-L/14（OpenAI 權重） | 場景、重複、服裝 | 程式庫 MIT；權重授權待查 | 待查 | open_clip_torch 3.3.0 套件 metadata（MIT） |
+| FFHQ-Wrinkle（stage2_unet）、BiSeNet（79999_iter） | 嘴角皺紋量測 | 非商業 | **否** | architecture.md 第 10 節（Jacky） |
+
+## 程式與工具
+
+| 元件 | 授權 | 依據 |
+| --- | --- | --- |
+| ComfyUI | GPL-3.0 | `C:\Lumen\ComfyUI\LICENSE` |
+| AI Toolkit（ostris）＋本地 patch | MIT | `C:\Lumen\ai-toolkit\LICENSE` |
+| PyTorch | Apache-2.0 等（BSD、BSL、MIT 組合） | torch 套件 metadata |
+| insightface（Python 程式庫） | 待查（套件 metadata 無授權欄位） | insightface 2.1 metadata |
+| open_clip_torch | MIT | 套件 metadata |
+| b2sdk | MIT | 套件 metadata |
+| PyYAML、pytest | MIT | 套件 metadata |
+
+## 已不使用（只記錄）
+
+| 元件 | 狀態 | 授權 |
+| --- | --- | --- |
+| FLUX.2 klein 4B、qwen_3_4b | M1 後移除 | 待查 |
+| Qwen-Image-Edit-2511、Lightning LoRA、Multiple-Angles LoRA | m5_angle 實驗 | 待查 |
+| Pony／lucentxl、Polaroid、AmateurStyle LoRA | m5_pony 實驗 | 待查 |
+| DreamSim | 評審特徵篩選（不採用） | 待查（`models\dreamsim\hub\dino_*\LICENSE` 為 DINO 的授權檔） |
+
+## 外部服務
+
+| 服務 | 用途 | 條款 |
+| --- | --- | --- |
+| Seedream（WaveSpeed）、gpt-image-2（OpenAI）、Nano Banana Pro（Google） | 精修試點（階段 9） | 待查；architecture.md 第 11 節：修過的圖在條款確認前只做實驗，不進正式資料集 |
+| Backblaze B2、RunPod | 備份、雲端 GPU | 服務條款，帳號申請時確認 |

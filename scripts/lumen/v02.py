@@ -45,6 +45,10 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 from m1_common import (append_jsonl, images_on_c_drive, jobs, load_config, read_json, read_jsonl, ref_items,  # noqa: E402
                        upsample_key, write_json)
 from m1_common import run_dir as exp_run_dir  # noqa: E402
+sys.path.append(str(Path(__file__).resolve().parents[2]))   # repo 根目錄：lumen 套件（放最後，不遮住既有模組）
+from lumen.gate.eyes import eye_closed_reason  # noqa: E402
+from lumen.review.blind import brate, merge_rows  # noqa: E402
+from lumen.review.decisions import v02_criteria  # noqa: E402
 
 DEFAULT_CONFIG = "configs/v02_dataset/plan.yaml"
 DECISION = APP_DIR / "configs" / "v02_dataset" / "decision.yaml"
@@ -258,21 +262,6 @@ def eye_down_exception(cfg):
     return {**ex, "labels": doc["labels"]}
 
 
-def eye_closed_reason(r, eo, dex, ex_log):
-    """回傳排除原因或 None。低頭圖（r['down']）有例外時用目視；其他用長寬比 ≥ eo。ex_log 記錄例外改變結果的圖。"""
-    by_ear = r["ear_mean"] is None or r["ear_mean"] < eo
-    if dex is None or not r["down"]:
-        return "eye_closed" if by_ear else None
-    lab = dex["labels"].get(r["name"])
-    if lab is None:
-        sys.exit(f"{r['name']} 是低頭圖但目視檔沒有標記；停止")
-    closed = lab == dex["closed_label"]
-    if closed != by_ear:
-        ex_log.append({"name": r["name"], "ear_mean": r["ear_mean"], "head_pitch": r["head_pitch"], "visual": lab,
-                       "by_ear": "eye_closed" if by_ear else "open", "by_rule": "eye_closed_visual" if closed else "open"})
-    return "eye_closed_visual" if closed else None
-
-
 def copy_info(row):
     flagged = {r: v for r, v in (row.get("copy_flags") or {}).items() if v.get("flag")}
     is_copy = bool(row.get("pose_copy")) or "copy_flag" in (row.get("reasons") or [])
@@ -415,26 +404,9 @@ def merged(bd, key_path):
     key, res = read_json(key_path, None), read_json(bd / "results.json", None)
     if not key or not res:
         sys.exit("缺少 blind_key.json 或 results.json")
-    rows = []
-    for bid, k in key["key"].items():
-        got = res["results"].get(bid) or {}
-        rows.append({**k, "blind_id": bid, "label": got.get("label") if k["face_detected"] else None,
-                     "note": got.get("note", ""), **note_flags(got.get("note")), "too_young": bool(got.get("too_young")),
-                     "reasons_ticked": got.get("reasons"), "ms": got.get("ms")})
+    rows = merge_rows(key, res, page_fields=True)   # lumen/review/blind.py（#2）
     unl = [r["blind_id"] for r in rows if r["face_detected"] and r["label"] not in ("yes", "unsure", "no")]
     return key, rows, unl
-
-
-def brate(rows):
-    n = len(rows)
-    c = {k: sum(r["label"] == k for r in rows) for k in ("yes", "unsure", "no")}
-    out = {"n": n, **c, "no_face": sum(not r["face_detected"] for r in rows)}
-    for k in ("yes", "no", "unsure"):
-        out[f"{k}_rate"] = round(c[k] / n, 4) if n else None
-    for k in ("old", "lines", "same", "too_young"):
-        out[k] = sum(bool(r[k]) for r in rows)
-        out[f"{k}_rate"] = round(out[k] / n, 4) if n else None
-    return out
 
 
 def serve(port, rd, folder):
@@ -1178,21 +1150,8 @@ def do_decide(cfg, rd, args):
         sys.exit("缺少第 2 場 blind_summary.json 或還有沒標記的圖")
     imgs = list(b["images"].values())
 
-    def stats(sel):
-        rs = [r for r in imgs if sel(r)]
-        n = len(rs)
-        return {"n": n, "yes": sum(r["label"] == "yes" for r in rs), "old": sum(bool(r["old"]) for r in rs)}
-
-    def criteria(gen_sel):
-        v2, v1 = stats(lambda r: r["version"] == "v02" and gen_sel(r)), stats(lambda r: r["version"] == "v01" and gen_sel(r))
-        old2, old1 = Fraction(v2["old"], v2["n"]), Fraction(v1["old"], v1["n"])
-        yes2, yes1 = Fraction(v2["yes"], v2["n"]), Fraction(v1["yes"], v1["n"])
-        c1 = old2 <= old1 + Fraction(dc["criteria"]["old_rate_max_vs_v01"]).limit_denominator(1000)
-        c2 = yes2 >= yes1 + Fraction(dc["criteria"]["yes_rate_min_vs_v01"]).limit_denominator(1000)
-        return {"v02": {**v2, "old_rate": round(float(old2), 4), "yes_rate": round(float(yes2), 4)},
-                "v01": {**v1, "old_rate": round(float(old1), 4), "yes_rate": round(float(yes1), 4)},
-                "1_old_rate_v02_le_v01_minus_20pp": bool(c1), "2_yes_rate_v02_ge_v01": bool(c2),
-                "1_possible": old1 >= Fraction(1, 5), "valid": bool(c1 and c2)}
+    def criteria(gen_sel):   # 計算 2026-11-22 搬到 lumen/review/decisions.v02_criteria（#2），內容不變
+        return v02_criteria(imgs, dc, gen_sel)
     comb = criteria(lambda r: True)
     d_only = criteria(lambda r: r["generator"] == "D")
     b_only = criteria(lambda r: r["generator"] == "B")

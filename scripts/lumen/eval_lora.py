@@ -52,6 +52,9 @@ from common import (APP_DIR, SCRIPTS_DIR, add_common_args, append_jsonl, images_
                     now_iso, preflight, read_json, read_jsonl, ref_path, run_dir, sha256, templates, write_json)
 from captions import check_caption, describe  # noqa: E402
 import curve_report  # noqa: E402
+sys.path.append(str(Path(__file__).resolve().parents[2]))   # repo 根目錄：lumen 套件（放最後，不遮住既有模組）
+from lumen.review.blind import blind_rate, merge_rows  # noqa: E402
+from lumen.review.decisions import compare, eval_rule_ab, rank, rate  # noqa: E402,F401
 
 GRAPH_NODES = {"UNETLoader", "CLIPLoader", "VAELoader", "CLIPTextEncode", "ConditioningZeroOut",
                "EmptyFlux2LatentImage", "KSampler", "VAEDecode", "SaveImage", "LoraLoaderModelOnly"}
@@ -366,10 +369,6 @@ def outfits_in(caps):
     return sorted({m.group(1) for c in caps for m in re.finditer(r"wearing (.+?), ", c)})
 
 
-def rate(rows, key):
-    return round(sum(bool(r.get(key)) for r in rows) / len(rows), 4) if rows else None
-
-
 def mean(vals):
     vals = [v for v in vals if v is not None]
     return round(st.mean(vals), 4) if vals else None
@@ -395,23 +394,6 @@ def agg(rows, ref_age, flag_years):
     return a
 
 
-def compare(a, b, rule, key):
-    """a、b 為條件摘要；回傳 <0 表示 a 較好。平手看相似度，再平手選步數較少的。"""
-    d = round(a[key] - b[key], 4)
-    tie = (abs(d) <= rule["tie_if_diff_at_most"]) if "tie_if_diff_at_most" in rule else (abs(d) < rule["tie_if_diff_below"])
-    if not tie:
-        return -1 if d > 0 else 1
-    ds = round((a["sim_mean"] or 0) - (b["sim_mean"] or 0), 4)
-    if abs(ds) >= rule["sim_tie_below"]:
-        return -1 if ds > 0 else 1
-    return -1 if a["step"] < b["step"] else 1
-
-
-def rank(summ, rule, key):
-    cands = [c for c in summ if c["cond"] != BASE]
-    excluded = [c["cond"] for c in cands if c["memorized_rate"] > rule["exclude_memorized_rate_above"]]
-    ok = sorted([c for c in cands if c["cond"] not in excluded], key=cmp_to_key(lambda a, b: compare(a, b, rule, key)))
-    return {"order": [c["cond"] for c in ok], "excluded_memorized": excluded}
 
 
 def do_score(char, pipe, rd, args):
@@ -723,20 +705,6 @@ def do_blind_serve(char, pipe, rd, args):
               folder=bd)
 
 
-def blind_rate(rows):
-    n = len(rows)
-    c = {k: sum(r["label"] == k for r in rows) for k in ("yes", "unsure", "no")}
-    decided = c["yes"] + c["no"]
-    return {"n": n, **c, "no_face": sum(not r["face_detected"] for r in rows),
-            "unlabeled": n - sum(c.values()) - sum(not r["face_detected"] for r in rows),
-            "yes_rate": round(c["yes"] / n, 4) if n else None,                       # 不確定、偵測不到臉都算「非是」
-            "yes_rate_excl_unsure": round(c["yes"] / decided, 4) if decided else None,
-            # 備註旗標（old = 備註含 old）與 too young：只記錄；舊的結果沒有這些欄位時為 0
-            **{k: sum(bool(r.get(k)) for r in rows) for k in ("old", "lines", "same", "too_young")},
-            **{f"{k}_rate": round(sum(bool(r.get(k)) for r in rows) / n, 4) if n else None
-               for k in ("old", "lines", "same", "too_young")}}
-
-
 def do_blind_merge(char, pipe, rd, args):
     es = eval_set(pipe, args.set)
     od, bd, key_path = blind_dirs(eval_root(rd, args), es)
@@ -744,11 +712,7 @@ def do_blind_merge(char, pipe, rd, args):
     res = read_json(bd / "results.json", None)
     if not key or not res:
         sys.exit("缺少 blind_key.json 或 results.json")
-    rows = []
-    for bid, k in key["key"].items():
-        got = res["results"].get(bid) or {}
-        rows.append({**k, "blind_id": bid, "label": got.get("label") if k["face_detected"] else None,
-                     "note": got.get("note", ""), **note_flags(got.get("note")), "too_young": bool(got.get("too_young"))})
+    rows = merge_rows(key, res)   # lumen/review/blind.py（#2）
     unl = [r["blind_id"] for r in rows if r["face_detected"] and r["label"] not in ("yes", "unsure", "no")]
     groups = list(dict.fromkeys(r["group"] for r in sorted(rows, key=lambda r: r["prompt_id"])))
     expl = key.get("exploratory", [])
@@ -776,37 +740,11 @@ def do_decide(char, pipe, rd, args):
     if not summ or not blind or blind["unlabeled"]:
         sys.exit("缺少 summary.json／blind_summary.json，或盲測未標完")
     dec = pipe["evaluation"]["decision"]
-    ra, rb = dec["rule_a"], dec["rule_b"]
-    auto = {c["cond"]: c for c in summ["conditions"]}
-    expl = blind.get("exploratory", [])   # 探索性條件只記錄，判定時排除
-    cands = [{**auto[c], "blind_yes_rate": blind["by_cond"][c]["yes_rate"]} for c in blind["by_cond"]
-             if c != BASE and c not in expl]
-    rk = rank(cands, ra, "blind_yes_rate")
-    out = {"decided_at": now_iso(), "rules": dec, "excluded_exploratory": expl, "rule_a": {"order": rk["order"],
-                                                              "excluded_memorized": rk["excluded_memorized"]}}
-    if not rk["order"]:
-        out["rule_a"]["result"] = "no_candidate"
+    # 規則 a／b 的計算 2026-11-22 搬到 lumen/review/decisions.eval_rule_ab（#2），內容不變
+    out = {"decided_at": now_iso(), **eval_rule_ab(summ, blind, dec, BASE)}
+    if out["rule_a"].get("result") == "no_candidate":
         write_json(od / "decision.json", out)
         sys.exit("規則 a：沒有可選的 checkpoint（全部死背率過高）；暫停")
-    best = rk["order"][0]
-    base_yes = blind["by_cond"][BASE]["yes_rate"]
-    gain = round(blind["by_cond"][best]["yes_rate"] - base_yes, 4)
-    out["rule_a"].update({"selected": best, "yes_rate": blind["by_cond"][best]["yes_rate"], "base_yes_rate": base_yes,
-                          "gain_over_base": gain, "gain_ok": gain >= ra["min_gain_over_base"]})
-    a = auto[best]
-    front_yes = blind["by_cond"][best]["by_group"]["front"]["yes_rate"]
-    trained = [r for r in summ["images"].values() if r["cond"] == best and r["group"] in rb["trained_angles"]]
-    checks = {
-        "front_blind_yes": {"value": front_yes, "min": rb["front_blind_yes_min"]},
-        "front_angle_ok": {"value": a["by_group"]["front"]["angle_dir_ok_rate"], "min": rb["front_angle_ok_min"]},
-        "trained_angle_ok": {"value": rate(trained, "angle_dir_ok"), "min": rb["trained_angle_ok_min"],
-                             "n": len(trained)},
-        "memorized_rate": {"value": a["memorized_rate"], "max": rb["memorized_rate_max"]}}
-    for k, c in checks.items():
-        c["ok"] = c["value"] >= c["min"] if "min" in c else c["value"] <= c["max"]
-        c["gap"] = round(c["value"] - (c["min"] if "min" in c else c["max"]), 4)
-    out["rule_b"] = {"checks": checks, "record_only": {g: a["by_group"].get(g) for g in rb["record_only_angles"]},
-                     "start_bootstrap": out["rule_a"]["gain_ok"] and all(c["ok"] for c in checks.values())}
     write_json(od / "decision.json", out)
     print(json.dumps({"rule_a": out["rule_a"], "rule_b": {k: v for k, v in out["rule_b"].items()
                                                          if k != "record_only"}}, ensure_ascii=False, indent=1))
