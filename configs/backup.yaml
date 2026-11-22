@@ -1,0 +1,138 @@
+# 備份分類設定（issue #1；docs/architecture.md 第 9 節；Jacky 2026-11-22 決定）
+# 由 scripts/lumen/backup.py 使用（ops 環境：C:\Lumen\envs\ops）。
+#
+# 分類規則：rules 由上到下比對，第一條「include 符合且 exclude 不符合」的規則決定類別。
+# 路徑一律相對於 data_root、用 / 分隔、不分大小寫。樣式：* = 不跨資料夾、** = 任意層、? = 單一字元。
+# 任何檔案都沒有規則符合 → 列為錯誤（plan 的 exit code 為 1），不默默略過。
+#
+# 上傳順序依 classes 的順序：irreplaceable → cloud_required → backup_only；skip 不上傳。
+
+data_root: L:\LumenData
+
+classes:
+  irreplaceable:
+    label: 不可重建
+    upload: true
+    note: 最優先上傳。盲測與成對比較結果、judge 資料、各 run 的 dataset、被選中的 LoRA、設定與紀錄、參考圖、之後的 lumen.db
+  cloud_required:
+    label: 雲端必需
+    upload: true
+    note: 雲端生成、訓練、評估需要的模型（公開模型也上傳，Jacky 2026-11-22）
+  backup_only:
+    label: 只要備份
+    upload: true
+    note: 過去的 run、實驗、評審資料、comfy 輸出等（可重建或只供查閱）
+  skip:
+    label: 不上傳
+    upload: false
+    note: 舊實驗模型、重複 LoRA、未完成下載、pip 快取、訓練快取、optimizer 狀態
+
+# 被選中的 LoRA（依據：v0 = ck2000 最終檔，docs/m5-plan.md 第 10 節；v0.1 = ck1750，docs/progress.md 第 4 節；
+# v0.2 = ck1750，docs/v02-results.md 第 5 節）。階段 3 的 models 表建立後改由資料庫產生。
+selected_loras:
+  - characters/luna/runs/20261021_v0full001/lora/lumen_luna_20261021_v0full001/lumen_luna_20261021_v0full001.safetensors
+  - characters/luna/runs/20261026_v01full001/lora/lumen_luna_20261026_v01full001/lumen_luna_20261026_v01full001_000001750.safetensors
+  - characters/luna/runs/20261115_v02full001/lora/lumen_luna_20261115_v02full001/lumen_luna_20261115_v02full001_000001750.safetensors
+
+rules:
+  # ---------- 不上傳（先排除快取，避免被後面的寬鬆規則收進去） ----------
+  - name: training_caches
+    class: skip
+    include: ["**/_latent_cache/**", "**/_t_e_cache/**"]
+  - name: optimizer_state
+    class: skip
+    include: ["**/optimizer.pt"]
+  - name: incomplete_downloads
+    class: skip
+    include: ["models/**/.cache/**", "**/*.incomplete"]
+  - name: tool_caches
+    class: skip
+    include: ["cache/**", "comfy/temp/**", "experiments/**/forge_data/cache/**"]
+
+  # ---------- 不可重建 ----------
+  - name: reference_images
+    class: irreplaceable
+    include: ["characters/*/reference/**", "characters/*/reference_derived/**"]
+  - name: selected_loras
+    class: irreplaceable
+    include_from: selected_loras
+  - name: lumen_db
+    class: irreplaceable
+    include: ["**/lumen*.db", "**/lumen*.db-wal", "**/lumen*.db-shm"]
+  - name: judge_data
+    class: irreplaceable
+    include: ["judge/**"]
+  - name: run_datasets
+    class: irreplaceable
+    include: ["characters/*/runs/**/dataset/**"]
+  - name: records_and_configs
+    class: irreplaceable
+    # 盲測／成對結果（results.json、blind_key.json、labels.csv、pairs.json、answers*.json）、manifest、
+    # 設定快照（luna.yaml、pipeline.yaml、train_config.yaml）、git_commit.txt、摘要 JSON、標註 .txt
+    include: ["**/*.json", "**/*.jsonl", "**/*.json.gz", "**/*.csv", "**/*.yaml", "**/*.yml", "**/*.txt", "**/*.md"]
+    exclude: ["models/**", "cache/**"]
+
+  # ---------- 不上傳：模型 ----------
+  - name: duplicate_loras
+    class: skip
+    include: ["models/loras/lumen/**"]
+  - name: old_qwen_image_edit
+    class: skip
+    include: ["models/diffusion_models/qwen_image_edit*", "models/text_encoders/qwen_2.5_vl*",
+              "models/vae/qwen_image_vae*", "models/loras/qwen/**"]
+  - name: old_flux2_klein_4b
+    class: skip
+    include: ["models/diffusion_models/flux-2-klein-4b*", "models/text_encoders/qwen_3_4b.safetensors"]
+  - name: old_experiment_models
+    class: skip
+    include: ["models/pony/**", "models/dreamsim/**", "models/wrinkle/**"]
+  - name: insightface_zip
+    class: skip
+    include: ["models/insightface/models/buffalo_l.zip"]
+
+  # ---------- 雲端必需：模型 ----------
+  - name: train_models
+    class: cloud_required
+    include: ["models/aitk/**", "models/vae/flux2-vae.safetensors"]
+  - name: generate_models
+    class: cloud_required
+    include: ["models/diffusion_models/flux3-image-klein-int8*", "models/text_encoders/qwen3vl_4b_int8*",
+              "models/text_encoders/qwen3.5_9b_flux3_prompt_upsampler*", "models/workflows/**"]
+  - name: eval_models
+    class: cloud_required
+    include: ["models/insightface/**", "models/clip/**"]
+
+  # ---------- 只要備份 ----------
+  - name: runs_other
+    class: backup_only
+    include: ["characters/**"]
+  - name: experiments
+    class: backup_only
+    include: ["experiments/**"]
+  - name: analysis
+    class: backup_only
+    include: ["analysis/**"]
+  - name: comfy_io
+    class: backup_only
+    include: ["comfy/**"]
+  - name: logs
+    class: backup_only
+    include: ["logs/**"]
+
+# 掃描時跳過（不分類、不列入）：backup.py 自己的輸出
+ignore: ["logs/backup/**"]
+
+# backup.py 的輸出位置（相對 data_root）
+output_dir: logs/backup
+# SHA-256 快取（路徑＋大小＋修改時間不變就不重算）
+sha_cache: logs/backup/sha_cache.json
+
+b2:
+  bucket: lumen-data          # B2 帳號到位後由 Jacky 確認 bucket 名稱
+  prefix: LumenData           # B2 上的路徑 = <prefix>/<相對路徑>
+  key_env: [B2_KEY_ID, B2_APPLICATION_KEY]
+
+# 素材庫每日快照（lumen.db 在階段 3 建立；位置在階段 3 決定後更新這裡）
+db:
+  path: null                  # 例如 L:\LumenData\db\lumen.db；null = 尚未建立，daily 只提醒
+  snapshot_dir: null          # 例如 L:\LumenData\db\snapshots；快照檔名 lumen_<YYYYMMDD>.db

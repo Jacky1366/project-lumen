@@ -127,6 +127,22 @@ powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\run_pipeline.ps1 -
 
 4. 修好後重新執行同一個指令即可續跑；不刪除任何結果（淘汰圖在 `rejected\`）
 
+## 5a. 備份（issue #1；`docs/architecture.md` 第 9 節）
+
+環境：`C:\Lumen\envs\ops`（b2sdk；重建用 `scripts\setup_ops_env.ps1`）。設定：`configs\backup.yaml`。
+
+| 指令 | 做什麼 |
+|---|---|
+| `backup.py plan [--hash]` | 只讀：把 `L:\LumenData` 每個檔案分成 不可重建／雲端必需／只要備份／不上傳，摘要寫到 `logs\backup\<時間>\summary.md`。有未分類的檔案就 exit 1，先補 `backup.yaml` 的規則 |
+| `backup.py upload [--class irreplaceable] [--dry-run]` | 依「不可重建 → 雲端必需 → 只要備份」順序上傳；B2 上已有相同 SHA-256 的跳過，中斷後重跑即續傳 |
+| `backup.py restore --to <空資料夾>` | 從 B2 下載並以 SHA-256 驗證；目的地不能在 C 槽 |
+| `backup.py verify --to <資料夾>` | 還原結果與原檔逐檔比對 |
+| `backup.py daily` | lumen.db 快照（階段 3 起）＋上傳「不可重建」；由 `scripts\register_backup_task.ps1` 註冊的每日排程呼叫（Jacky 執行） |
+
+- 執行方式：`C:\Lumen\envs\ops\Scripts\python.exe scripts\lumen\backup.py plan`
+- 金鑰（`B2_KEY_ID`、`B2_APPLICATION_KEY`）放 Windows 使用者環境變數；沒有時只提醒並跳過（`secrets_check.py` 可查各服務是否就緒，不印出金鑰）
+- 新增資料夾或檔案類型後先跑 `plan`：未分類必須為 0
+
 ## 6. 給代理（Claude Code）的注意事項
 
 - 長時間工作一律用 `run_pipeline.ps1`（或各 `run_stageN.ps1`）以獨立程序執行，不用 Claude Code 的背景工作

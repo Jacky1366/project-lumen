@@ -44,3 +44,6 @@ logs/
 # 系統檔
 Thumbs.db
 desktop.ini
+
+# pytest
+.pytest_cache/
