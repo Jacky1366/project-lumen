@@ -1,0 +1,48 @@
+# 審核 App 設定（issue #4；docs/architecture.md 第 6 節；Jacky 2026-11-22 決定）
+
+host: 127.0.0.1          # 只在本機
+port: 8780
+
+# 理由勾選（key：鍵盤快捷鍵）。沿用加速頁（m1_blind_page.REASONS）的 12 個與快捷鍵。
+# old、紋路、too young、same 只看勾選（labels.old_rule = tag）；自由備註不解析（Jacky 2026-11-22）
+reasons:
+  - {k: eyes, t: 眼睛, key: a}
+  - {k: nose, t: 鼻子, key: s}
+  - {k: mouth, t: 嘴巴, key: d}
+  - {k: chin, t: 下巴, key: f}
+  - {k: round, t: 臉太圓, key: g}
+  - {k: long, t: 臉太長, key: h}
+  - {k: hair, t: 髮型, key: j}
+  - {k: old, t: old, key: k}
+  - {k: lines, t: 紋路, key: l}
+  - {k: too_young, t: too young, key: z}
+  - {k: same, t: same, key: x}
+  - {k: blur, t: 糊, key: c}
+
+# 任務類型 → 頁面與寫入的表
+tasks:
+  yes_no:        {page: single, question: 是不是她, buttons: [["yes", 是, "1"], ["no", 不是, "2"], ["unsure", 不確定, "3"]]}
+  canon_approve: {page: single, question: 核准為正典候選, buttons: [["yes", 核准, "1"], ["no", 不核准, "2"], ["unsure", 不確定, "3"]]}
+  like:          {page: pair, question: 哪張比較像她}
+  old:           {page: pair, question: 哪張比較老}
+  retouch:       {page: pair, question: 原圖 vs 修正版：哪張比較好}
+
+# 建場次（Jacky 2026-11-22）
+build:
+  anchors_per_part: {"yes": 2, "no": 2}   # 錨點題（yes／no 要加引號：YAML 會把裸的 yes／no 讀成布林）：不計入統計，報告單獨列「錨點一致率」
+  anchor_min_labels: 2                 # 優先挑標過兩次以上且一致的圖；不夠時退而用標過一次的
+  repeat_fraction: 0.10                # 每段 10% 的正式題在後面再出一次
+  repeat_min_gap: 10                   # 重複題與原題至少相隔幾題
+  part_minutes: 15                     # 預估超過就拆段
+  part_max_items: 120                  # 每段最多幾張（含錨點與重複題）
+  time_percentile: 75                  # 用歷史每張秒數的第 75 百分位估時間
+  time_min_samples: 20                 # 歷史樣本少於此數時用 default_seconds
+  default_seconds: 5
+idle_seconds: 120                      # 單張超過此秒數視為閒置：不算進耗時與估時
+
+# 試用（Jacky 2026-11-22：試用結果不寫入正式 lumen.db）
+trial:
+  db_path: L:\LumenData\db\trial\lumen_trial.db
+  from_session: v02_eval
+  n_items: 20
+  seed: 20261122

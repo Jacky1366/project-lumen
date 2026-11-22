@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>Lumen 審核 __SID__</title>
+<style>
+body{font-family:system-ui,"Microsoft JhengHei",sans-serif;margin:0;background:#111;color:#eee}
+#badge{position:sticky;top:0;padding:8px 14px;font-size:15px;z-index:9}
+#badge.ok{background:#1b5e20}#badge.bad{background:#b71c1c}#badge.wait{background:#555}
+#badge button{margin-left:10px}
+#notice{padding:4px 14px;color:#ffcc80;font-size:13px;min-height:1em}
+main{display:flex;flex-direction:column;align-items:center;padding:8px}
+.q{font-size:18px;margin:6px}
+.imgs{display:flex;gap:16px;justify-content:center}
+.imgs img{max-height:56vh;max-width:45vw;border:3px solid #333}
+.single img{max-width:80vw}
+.btns{margin:10px}.btns button{font-size:18px;padding:8px 18px;margin:0 6px;background:#333;color:#eee;border:2px solid #666;border-radius:6px}
+.btns button.on{background:#1565c0;border-color:#90caf9}
+#rs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:900px}
+#rs label{padding:4px 8px;border:1px solid #666;border-radius:4px;cursor:pointer;user-select:none}
+#rs label.on{background:#6a1b9a;border-color:#ce93d8}
+kbd{background:#444;padding:0 4px;border-radius:3px;font-size:12px}
+#note{width:420px;margin:8px;font-size:14px}
+.nav{margin:6px}.hint{color:#999;font-size:13px;margin:6px;max-width:900px;text-align:center}
+</style></head><body>
+<div id="badge" class="wait">連線中…</div>
+<div id="notice"></div>
+<main>
+  <div class="q">__QUESTION__　<span id="pos">1</span>／<span class="tot"></span>（已作答 <span id="done">0</span>）</div>
+  <div id="imgs" class="imgs"></div>
+  <div id="btns" class="btns"></div>
+  <div id="rs"></div>
+  <input id="note" placeholder="附註（只是文字，不會被當成標記；old 等請用上面的勾選）">
+  <div class="nav"><button id="prev">← 上一張（Backspace）</button> <button id="next">下一張 →</button></div>
+  <div class="hint" id="hint"></div>
+</main>
+<script>__CORE__</script>
+<script>
+"use strict";
+const SID = __SID_JSON__, BUILD = __BUILD__, MODE = __MODE__, ITEMS = __ITEMS__, REASONS = __REASONS__, BUTTONS = __BUTTONS__;
+const KEY_PREFIX = "lumen:" + SID + ":", KEY = KEY_PREFIX + BUILD;
+const C = LumenCore, $ = id => document.getElementById(id);
+let state = {}, cur = 0, shownAt = performance.now(), shownId = null, dirty = 0, saving = false, timer = null, dead = false;
+document.querySelectorAll(".tot").forEach(e => e.textContent = ITEMS.length);
+
+function badge(kind, html) { const b = $("badge"); b.className = kind; b.innerHTML = html; }
+function warn(why) {
+  badge("bad", `⚠ 未存到伺服器：${why}。${dirty} 筆變更暫存在這個瀏覽器 <button onclick="saveNow()">重試儲存</button>`);
+}
+function persistLocal() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+function doneCount() {
+  return ITEMS.filter(it => state[it.id] && (MODE === "pair" ? state[it.id].choice : state[it.id].label)).length;
+}
+function touch() {
+  dirty += 1; persistLocal(); $("done").textContent = doneCount();
+  clearTimeout(timer); timer = setTimeout(saveNow, 300);
+}
+async function saveNow() {
+  if (dead) return;
+  if (location.protocol === "file:") { warn("用 file:// 開啟，沒有伺服器"); return; }
+  if (saving) { clearTimeout(timer); timer = setTimeout(saveNow, 300); return; }
+  saving = true; const n = dirty;
+  try {
+    const r = await fetch("save", {method: "POST", cache: "no-store", headers: {"Content-Type": "application/json"},
+                                   body: JSON.stringify({build_id: BUILD, results: state})});
+    if (r.status === 409) {
+      dead = true;
+      badge("bad", "⚠ 這個頁面已過期（建頁 ID 和伺服器不同），不能存檔。請重新整理；你的標記仍暫存在瀏覽器。");
+      saving = false; return;
+    }
+    const j = r.ok ? await r.json() : null;
+    if (!j || !j.ok) throw new Error("bad response");
+    dirty = Math.max(0, dirty - n);
+    if (dirty === 0) badge("ok", `已存到伺服器 ✓　${new Date().toLocaleTimeString()}（${j.labeled}／${ITEMS.length}）`);
+  } catch (e) { warn("伺服器沒有回應"); }
+  saving = false;
+}
+async function ping() {
+  if (dead) return;
+  if (location.protocol === "file:") { warn("用 file:// 開啟，沒有伺服器"); return; }
+  try {
+    const r = await fetch("/ping", {cache: "no-store"}); if (!r.ok) throw new Error();
+    if (dirty > 0) saveNow();
+    else if ($("badge").className !== "ok") badge("ok", "已存到伺服器 ✓（伺服器連線中，無未存變更）");
+  } catch (e) { warn("伺服器沒有回應"); }
+}
+window.addEventListener("beforeunload", e => { if (dirty > 0) { e.preventDefault(); e.returnValue = ""; } });
+
+async function loadState() {
+  let server = {}, local = {}, storage = {};
+  try { const r = await fetch("state", {cache: "no-store"}); if (r.ok) server = (await r.json()).results || {}; }
+  catch (e) { warn("伺服器沒有回應（先用瀏覽器暫存）"); }
+  try { local = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); storage[k] = localStorage.getItem(k); } } catch (e) {}
+  const m = C.mergeStates(server, local, ITEMS.map(it => it.id));
+  const skipped = C.countOtherBuilds(storage, KEY_PREFIX, KEY);
+  state = m.state;
+  const msgs = [];
+  if (m.restored) {
+    dirty += m.restored; msgs.push(`從瀏覽器暫存補存 ${m.restored} 筆到伺服器`);
+    try { await fetch("event", {method: "POST", headers: {"Content-Type": "application/json"},
+                                body: JSON.stringify({kind: "restore", restored: m.restored, skipped: skipped, build_id: BUILD})}); } catch (e) {}
+    saveNow();
+  }
+  if (skipped) msgs.push(`略過 ${skipped} 筆不屬於這個頁面（其他建頁）的暫存`);
+  $("notice").textContent = msgs.join("；");
+  const first = ITEMS.findIndex(it => !(state[it.id] && (MODE === "pair" ? state[it.id].choice : state[it.id].label)));
+  cur = first < 0 ? 0 : first;
+}
+
+function render() {
+  const it = ITEMS[cur]; if (!it) return;
+  const s = state[it.id] || {};
+  $("pos").textContent = cur + 1;
+  if (MODE === "pair") {
+    $("imgs").className = "imgs";
+    $("imgs").innerHTML = `<img src="img/${it.id}_L.png" alt="左"><img src="img/${it.id}_R.png" alt="右">`;
+  } else {
+    $("imgs").className = "imgs single";
+    $("imgs").innerHTML = `<img src="img/${it.id}.png" alt="">`;
+    document.querySelectorAll("#rs label").forEach(l => l.classList.toggle("on", (s.reasons || []).includes(l.dataset.k)));
+    $("note").value = s.note_free || "";
+  }
+  const v = MODE === "pair" ? s.choice : s.label;
+  document.querySelectorAll("#btns button").forEach(b => b.classList.toggle("on", v === b.dataset.v));
+  $("done").textContent = doneCount();
+  if (shownId !== it.id) { shownId = it.id; shownAt = performance.now(); }   // 只在換題時重新計時（勾理由不重設）
+}
+function go(i) { cur = Math.max(0, Math.min(ITEMS.length - 1, i)); render(); }
+function pick(v) {
+  const it = ITEMS[cur];
+  state[it.id] = C.answer(state[it.id], MODE === "pair" ? {choice: v} : {label: v}, shownAt, performance.now(), new Date().toISOString());
+  touch(); go(cur + 1);
+}
+function toggle(k) {
+  const it = ITEMS[cur];
+  state[it.id] = Object.assign(C.toggleReason(state[it.id], k, REASONS.map(r => r.k)), {mt: new Date().toISOString()});
+  touch(); render();
+}
+
+$("btns").innerHTML = BUTTONS.map(([v, t, key]) => `<button data-v="${v}" onclick="pick('${v}')">${t}（${key}）</button>`).join("");
+if (MODE === "pair") { $("rs").style.display = "none"; $("note").style.display = "none"; }
+else $("rs").innerHTML = REASONS.map(r => `<label data-k="${r.k}" onclick="toggle('${r.k}')"><kbd>${r.key.toUpperCase()}</kbd> ${r.t}</label>`).join("");
+$("hint").textContent = (MODE === "pair" ? "鍵盤：1 左、2 差不多、3 右" : "鍵盤：" + BUTTONS.map(b => b[2] + " " + b[1]).join("、") + "；字母鍵勾選理由")
+  + "（標完自動跳下一張）；Backspace 回上一張；← → 移動。存檔是自動的，看最上面的橫幅。";
+$("note").addEventListener("input", () => {
+  const it = ITEMS[cur]; state[it.id] = Object.assign({}, state[it.id] || {}, {note_free: $("note").value, mt: new Date().toISOString()}); touch();
+});
+$("prev").onclick = () => go(cur - 1); $("next").onclick = () => go(cur + 1);
+const KEYMAP = Object.fromEntries(REASONS.map(r => [r.key, r.k]));
+const BTNMAP = Object.fromEntries(BUTTONS.map(b => [b[2], b[0]]));
+document.addEventListener("keydown", e => {
+  if (e.target && e.target.id === "note") return;     // 打字時不觸發快捷鍵
+  if (e.key in BTNMAP) pick(BTNMAP[e.key]);
+  else if (e.key === "Backspace") { e.preventDefault(); go(cur - 1); }
+  else if (e.key === "ArrowLeft") go(cur - 1);
+  else if (e.key === "ArrowRight") go(cur + 1);
+  else if (MODE !== "pair" && e.key.toLowerCase() in KEYMAP) toggle(KEYMAP[e.key.toLowerCase()]);
+});
+loadState().then(() => { render(); ping(); setInterval(ping, 10000); });
+</script></body></html>
