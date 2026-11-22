@@ -141,3 +141,14 @@ powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\run_pipeline.ps1 -
   （成功或失敗、退出碼、最後 20 行 log），監看程式讀狀態檔；程序已結束卻沒有狀態檔也要回報。
   試點佇列：`run_pilots.ps1` 寫 `queue_<時間>.launch.json`／`.exit.json`，
   以 `scripts\lumen\watch_job.py --launch <launch.json>` 監看
+
+## 7. 測試與 git 規範（issue #2）
+
+- 測試：`C:\Lumen\envs\qc\Scripts\python.exe -m pytest`（設定在 `pytest.ini`；不需要 GPU、L:）。push 與 PR 時 GitHub Actions 自動跑（`.github/workflows/tests.yml`）
+  - `tests/test_rules.py`：關卡、年齡下限 24、note_flags、閉眼與低頭例外、預算上限、判定規則
+  - `tests/test_regression.py`：用過去的真實結果重算（v0／v0.1 關卡 193＋130 張、v0／v0.1 評估規則 a／b、age2x2、m6_base run002、v0.2），必須和當初記錄的完全一致
+  - 回歸資料在 `tests/fixtures/`（`make_fixtures.py` 從 L: 擷取，不含圖片）
+- 判定與關卡的計算在 `lumen/` 套件；改了判定邏輯，回歸測試會失敗——那代表過去的判定會變，必須先由 Jacky 決定
+- pre-commit：新 clone 後執行一次 `git config core.hooksPath .githooks`；擋下金鑰、圖片、模型、大於 1 MB 的檔案（`configs/precommit.yaml`）。不要用 `--no-verify`
+- 新功能開分支 `phase-N-<名稱>`，commit 訊息帶 issue 編號，PR 寫 `Closes #N`
+- 刪掉的舊程式可從 tag `pre-cleanup` 找回；`scripts/lumen/find_unused.py` 列出沒被現行流程呼叫的程式
