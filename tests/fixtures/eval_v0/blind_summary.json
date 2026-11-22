@@ -1,0 +1,312 @@
+{
+ "by_cond": {
+  "base": {
+   "by_group": {
+    "front": {
+     "n": 8,
+     "no": 8,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "looking down": {
+     "n": 2,
+     "no": 2,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "over shoulder": {
+     "n": 2,
+     "no": 2,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "profile-left": {
+     "n": 2,
+     "no": 2,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "profile-right": {
+     "n": 2,
+     "no": 2,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "three-quarter left": {
+     "n": 2,
+     "no": 2,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "three-quarter right": {
+     "n": 2,
+     "no": 2,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    }
+   },
+   "n": 20,
+   "no": 20,
+   "no_face": 0,
+   "seen": {
+    "n": 10,
+    "no": 10,
+    "no_face": 0,
+    "unlabeled": 0,
+    "unsure": 0,
+    "yes": 0,
+    "yes_rate": 0.0,
+    "yes_rate_excl_unsure": 0.0
+   },
+   "unlabeled": 0,
+   "unseen": {
+    "n": 10,
+    "no": 10,
+    "no_face": 0,
+    "unlabeled": 0,
+    "unsure": 0,
+    "yes": 0,
+    "yes_rate": 0.0,
+    "yes_rate_excl_unsure": 0.0
+   },
+   "unsure": 0,
+   "yes": 0,
+   "yes_rate": 0.0,
+   "yes_rate_excl_unsure": 0.0
+  },
+  "ck1000": {
+   "by_group": {
+    "front": {
+     "n": 8,
+     "no": 8,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "looking down": {
+     "n": 2,
+     "no": 0,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 1,
+     "yes": 1,
+     "yes_rate": 0.5,
+     "yes_rate_excl_unsure": 1.0
+    },
+    "over shoulder": {
+     "n": 2,
+     "no": 2,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "profile-left": {
+     "n": 2,
+     "no": 2,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "profile-right": {
+     "n": 2,
+     "no": 2,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "three-quarter left": {
+     "n": 2,
+     "no": 2,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "three-quarter right": {
+     "n": 2,
+     "no": 0,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 1,
+     "yes": 1,
+     "yes_rate": 0.5,
+     "yes_rate_excl_unsure": 1.0
+    }
+   },
+   "n": 20,
+   "no": 16,
+   "no_face": 0,
+   "seen": {
+    "n": 10,
+    "no": 6,
+    "no_face": 0,
+    "unlabeled": 0,
+    "unsure": 2,
+    "yes": 2,
+    "yes_rate": 0.2,
+    "yes_rate_excl_unsure": 0.25
+   },
+   "unlabeled": 0,
+   "unseen": {
+    "n": 10,
+    "no": 10,
+    "no_face": 0,
+    "unlabeled": 0,
+    "unsure": 0,
+    "yes": 0,
+    "yes_rate": 0.0,
+    "yes_rate_excl_unsure": 0.0
+   },
+   "unsure": 2,
+   "yes": 2,
+   "yes_rate": 0.1,
+   "yes_rate_excl_unsure": 0.1111
+  },
+  "ck2000": {
+   "by_group": {
+    "front": {
+     "n": 8,
+     "no": 7,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 1,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "looking down": {
+     "n": 2,
+     "no": 0,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 2,
+     "yes_rate": 1.0,
+     "yes_rate_excl_unsure": 1.0
+    },
+    "over shoulder": {
+     "n": 2,
+     "no": 1,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 1,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "profile-left": {
+     "n": 2,
+     "no": 1,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 1,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "profile-right": {
+     "n": 2,
+     "no": 2,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "three-quarter left": {
+     "n": 2,
+     "no": 2,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 0,
+     "yes_rate": 0.0,
+     "yes_rate_excl_unsure": 0.0
+    },
+    "three-quarter right": {
+     "n": 2,
+     "no": 0,
+     "no_face": 0,
+     "unlabeled": 0,
+     "unsure": 0,
+     "yes": 2,
+     "yes_rate": 1.0,
+     "yes_rate_excl_unsure": 1.0
+    }
+   },
+   "n": 20,
+   "no": 13,
+   "no_face": 0,
+   "seen": {
+    "n": 10,
+    "no": 4,
+    "no_face": 0,
+    "unlabeled": 0,
+    "unsure": 2,
+    "yes": 4,
+    "yes_rate": 0.4,
+    "yes_rate_excl_unsure": 0.5
+   },
+   "unlabeled": 0,
+   "unseen": {
+    "n": 10,
+    "no": 9,
+    "no_face": 0,
+    "unlabeled": 0,
+    "unsure": 1,
+    "yes": 0,
+    "yes_rate": 0.0,
+    "yes_rate_excl_unsure": 0.0
+   },
+   "unsure": 3,
+   "yes": 4,
+   "yes_rate": 0.2,
+   "yes_rate_excl_unsure": 0.2353
+  }
+ },
+ "merged_at": "2026-10-22T17:41:04-07:00",
+ "unlabeled": []
+}

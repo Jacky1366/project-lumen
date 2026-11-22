@@ -1,0 +1,443 @@
+{
+ "conditions": [
+  "D",
+  "B",
+  "Bp"
+ ],
+ "exploratory": [],
+ "key": {
+  "b103932": {
+   "angle": "three-quarter left",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_C119_s0"
+  },
+  "b119459": {
+   "angle": "looking down",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_B061_s0"
+  },
+  "b123889": {
+   "angle": "three-quarter left",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_A009_s0"
+  },
+  "b124664": {
+   "angle": "profile",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_B094_s0"
+  },
+  "b130607": {
+   "angle": "looking down",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_B075_s0"
+  },
+  "b149700": {
+   "angle": "three-quarter right",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_A048_s0"
+  },
+  "b172557": {
+   "angle": "three-quarter right",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_A042_s0"
+  },
+  "b177265": {
+   "angle": "three-quarter right",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_A040_s0"
+  },
+  "b183286": {
+   "angle": "profile",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_B098_s0"
+  },
+  "b196217": {
+   "angle": "three-quarter right",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_A046_s0"
+  },
+  "b216991": {
+   "angle": "three-quarter left",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_A027_s0"
+  },
+  "b233969": {
+   "angle": "three-quarter right",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_A038_s0"
+  },
+  "b298897": {
+   "angle": "profile",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_B096_s0"
+  },
+  "b311228": {
+   "angle": "three-quarter right",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_A038_s0"
+  },
+  "b314183": {
+   "angle": "looking down",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_B061_s0"
+  },
+  "b314830": {
+   "angle": "profile",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_B078_s0"
+  },
+  "b315086": {
+   "angle": "looking down",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_B070_s0"
+  },
+  "b323526": {
+   "angle": "looking down",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_B072_s0"
+  },
+  "b333576": {
+   "angle": "profile",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_B098_s0"
+  },
+  "b339652": {
+   "angle": "looking down",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_B065_s0"
+  },
+  "b342091": {
+   "angle": "three-quarter left",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_A027_s0"
+  },
+  "b347319": {
+   "angle": "three-quarter left",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_A009_s0"
+  },
+  "b349944": {
+   "angle": "three-quarter left",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_C124_s0"
+  },
+  "b356332": {
+   "angle": "profile",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_B088_s0"
+  },
+  "b358806": {
+   "angle": "three-quarter right",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_A038_s0"
+  },
+  "b382556": {
+   "angle": "profile",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_B087_s0"
+  },
+  "b407173": {
+   "angle": "looking down",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_B072_s0"
+  },
+  "b424290": {
+   "angle": "looking down",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_B072_s0"
+  },
+  "b435184": {
+   "angle": "three-quarter left",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_C119_s0"
+  },
+  "b440913": {
+   "angle": "three-quarter left",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_A010_s0"
+  },
+  "b441450": {
+   "angle": "profile",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_B096_s0"
+  },
+  "b442374": {
+   "angle": "three-quarter right",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_A042_s0"
+  },
+  "b447449": {
+   "angle": "profile",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_B094_s0"
+  },
+  "b470273": {
+   "angle": "three-quarter left",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_A007_s0"
+  },
+  "b477508": {
+   "angle": "three-quarter left",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_A007_s0"
+  },
+  "b486892": {
+   "angle": "three-quarter right",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_A048_s0"
+  },
+  "b500357": {
+   "angle": "looking down",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_B074_s0"
+  },
+  "b509453": {
+   "angle": "three-quarter left",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_A010_s0"
+  },
+  "b526016": {
+   "angle": "three-quarter right",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_A040_s0"
+  },
+  "b535741": {
+   "angle": "looking down",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_B074_s0"
+  },
+  "b549780": {
+   "angle": "looking down",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_B074_s0"
+  },
+  "b576485": {
+   "angle": "profile",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_B087_s0"
+  },
+  "b582628": {
+   "angle": "three-quarter left",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_C124_s0"
+  },
+  "b583521": {
+   "angle": "three-quarter left",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_A007_s0"
+  },
+  "b586520": {
+   "angle": "three-quarter right",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_A040_s0"
+  },
+  "b587537": {
+   "angle": "three-quarter left",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_A010_s0"
+  },
+  "b588097": {
+   "angle": "three-quarter right",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_A045_s0"
+  },
+  "b600872": {
+   "angle": "three-quarter right",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_A046_s0"
+  },
+  "b616624": {
+   "angle": "three-quarter right",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_A048_s0"
+  },
+  "b653745": {
+   "angle": "profile",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_B078_s0"
+  },
+  "b668898": {
+   "angle": "three-quarter left",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_C119_s0"
+  },
+  "b672406": {
+   "angle": "three-quarter right",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_A046_s0"
+  },
+  "b707772": {
+   "angle": "profile",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_B098_s0"
+  },
+  "b709105": {
+   "angle": "three-quarter left",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_A027_s0"
+  },
+  "b711393": {
+   "angle": "looking down",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_B061_s0"
+  },
+  "b742135": {
+   "angle": "profile",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_B088_s0"
+  },
+  "b780072": {
+   "angle": "three-quarter right",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_A045_s0"
+  },
+  "b788686": {
+   "angle": "three-quarter right",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_A045_s0"
+  },
+  "b788873": {
+   "angle": "profile",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_B087_s0"
+  },
+  "b792464": {
+   "angle": "three-quarter left",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_C124_s0"
+  },
+  "b792841": {
+   "angle": "looking down",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_B075_s0"
+  },
+  "b809671": {
+   "angle": "looking down",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_B075_s0"
+  },
+  "b846185": {
+   "angle": "looking down",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_B070_s0"
+  },
+  "b848489": {
+   "angle": "profile",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_B078_s0"
+  },
+  "b852582": {
+   "angle": "looking down",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_B065_s0"
+  },
+  "b863582": {
+   "angle": "three-quarter right",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_A042_s0"
+  },
+  "b881167": {
+   "angle": "looking down",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_B070_s0"
+  },
+  "b929626": {
+   "angle": "looking down",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_B065_s0"
+  },
+  "b946221": {
+   "angle": "three-quarter left",
+   "condition": "B",
+   "face_detected": true,
+   "image_id": "B_A009_s0"
+  },
+  "b965426": {
+   "angle": "profile",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_B088_s0"
+  },
+  "b981514": {
+   "angle": "profile",
+   "condition": "Bp",
+   "face_detected": true,
+   "image_id": "Bp_B094_s0"
+  },
+  "b981520": {
+   "angle": "profile",
+   "condition": "D",
+   "face_detected": true,
+   "image_id": "D_B096_s0"
+  }
+ },
+ "note_rule": "old = 備註含 old（common.note_flags）"
+}
