@@ -31,6 +31,9 @@ from pathlib import Path
 
 import requests
 
+sys.path.append(str(Path(__file__).resolve().parents[2]))   # repo 根目錄：lumen 套件（放最後，不遮住既有模組）
+from lumen.external.budget import over_budget  # noqa: E402
+
 BASE = Path(r"L:\LumenData\experiments\web_edit_test")
 ROUNDS = {
     "20261109_run001": {
@@ -396,13 +399,8 @@ def do_run(args):
         t_cum = cumulative_usd()
         cap = TOOL_BUDGET_STOP_USD.get(tool)
         t_cum, t_all, t_tool = t_cum + sim, t_all + sim, t_tool + sim
-        if t_cum + u > CUMULATIVE_CAP_USD:
-            return f"web_edit_test 累計 ${t_cum:.4f}＋這張約 ${u:.3f} > ${CUMULATIVE_CAP_USD}，停止"
-        if t_all + u > BUDGET_STOP_USD:
-            return f"此 run 累計 ${t_all:.4f}＋這張約 ${u:.3f} > ${BUDGET_STOP_USD}，停止"
-        if cap is not None and t_tool + u > cap:
-            return f"{tool} 此 run 累計 ${t_tool:.4f}＋這張約 ${u:.3f} > ${cap}，停止"
-        return None
+        # 判斷 2026-11-22 搬到 lumen/external/budget.over_budget（#2），內容不變
+        return over_budget(t_cum, t_all, t_tool, u, CUMULATIVE_CAP_USD, BUDGET_STOP_USD, cap, tool)
 
     errors = 0
     for i in ([args.only] if args.only else IDS):
