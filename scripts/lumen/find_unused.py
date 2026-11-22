@@ -36,7 +36,6 @@ ROOTS = [
     "scripts/lumen/web_edit_api.py",       # 外部工具介接層的基礎（architecture.md 第 11 節）
     "scripts/lumen/v02.py", "scripts/run_v02.ps1",  # 最近一輪；v1.0 前仍是範本
     "scripts/lumen/backup.py", "scripts/lumen/secrets_check.py", "scripts/lumen/precommit_check.py",
-    "scripts/lumen/find_unused.py",
     "scripts/setup_ops_env.ps1", "scripts/register_backup_task.ps1",
 ]
 
@@ -158,7 +157,8 @@ def main(argv=None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
 
     code = git_files(CODE_GLOBS)
-    scan = git_files(SCAN_GLOBS)
+    # 本檔的設定常數列有其他程式的路徑，不能當成引用
+    scan = [s for s in git_files(SCAN_GLOBS) if s != "scripts/lumen/find_unused.py"]
     edges = build_graph(code, scan)
     live = reachable([r for r in ROOTS if r in code], edges)
     referenced_by: dict[str, set[str]] = defaultdict(set)
