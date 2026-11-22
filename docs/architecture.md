@@ -195,17 +195,20 @@ Claude Code 把任務送進雲端佇列，雲端依序生成、量測、訓練�
 
 | 項目 | 數量 | 單價 | 每月 |
 | --- | --- | --- | --- |
-| B2 儲存 | 約 65 GB（前 10 GB 免費） | $0.00695/GB | 約 $0.40 |
-| B2 下載 | 每次開機約 40 GB | 存放量 3 倍內免費，之後 $0.01/GB | 多為 $0 |
+| B2 儲存 | 約 60 GB（前 10 GB 免費，計費約 50 GB） | $0.00695/GB | 約 $0.35 |
+| B2 下載 | 每次開機約 40 GB | 存放量 3 倍（約 180 GB）內免費，之後 $0.01/GB；每月約 4 次開機內為 $0 | 多為 $0 |
 | GPU | 約 16–17 小時（含開機下載） | $0.34/小時 | 約 $5.5–6 |
 
 價格來源：[RunPod RTX 4090](https://www.runpod.io/gpu-models/rtx-4090)、[Backblaze B2 價格](https://upstash.com/blog/backblaze-b2-pricing-explained-2026)。修圖 API 費用另計。
 
-**上雲端的內容（依 2026-11-22 量測）**
+**上雲端的內容（依 2026-11-22 `backup.py plan` 實際分類，設定 `configs/backup.yaml`）**
 
-- 雲端必需約 40 GB：Klein Base、訓練用文字編碼器、VAE、Klein int8、生成用文字編碼器、upsampler、InsightFace、CLIP、資料集、參考圖、最新 LoRA；公開模型優先從 Hugging Face 直接下載
-- 只備份約 25 GB：過去的 run、實驗、評審資料、comfy 輸出、pony\_pool
-- 不上傳約 67 GB：舊實驗模型 54 GB、重複 LoRA、未完成下載、pip 快取、訓練快取
+上傳總量約 60 GB，依下列順序上傳：
+
+- 不可重建約 1.8 GB（最優先；B2 免費額度內）：所有盲測與成對比較結果、judge 資料、各 run 的 dataset、被選中的 LoRA（v0、v0.1、v0.2）、設定與紀錄、參考圖、之後的 lumen.db
+- 雲端必需約 39.8 GB：Klein Base、訓練用文字編碼器、VAE、Klein int8、生成用文字編碼器、upsampler、InsightFace、CLIP。公開模型也上傳 B2（Jacky 2026-11-22）；每次開機需要的約 40 GB ＝ 這一類加上不可重建中的資料集、參考圖、最新 LoRA
+- 只備份約 18.3 GB：過去的 run（其餘部分）、實驗、comfy 輸出、pony\_pool、analysis、logs
+- 不上傳約 68.7 GB：舊實驗模型 54 GB、重複 LoRA、未完成下載、pip 快取、訓練快取、optimizer 狀態
 
 **環境**：一個 Docker 映像包含 ComfyUI、打過 patch 的 AI Toolkit、三個 Python 環境；映像不含任何金鑰。
 
