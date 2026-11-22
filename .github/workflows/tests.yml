@@ -1,0 +1,25 @@
+# 自動測試（issue #2 步驟 8；docs/architecture.md 第 10 節）
+# 每次 push 與 PR 在 Ubuntu 跑 pytest。不含 GPU、不需要 L:\LumenData（回歸資料在 tests/fixtures/）。
+# 套件版本與本機 qc 環境相同（docs/env/qc_after_pytest.txt）。
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install PyYAML==6.0.3 pytest==9.2.0
+      - name: Run tests
+        run: python -m pytest -q -m "not needs_l"
