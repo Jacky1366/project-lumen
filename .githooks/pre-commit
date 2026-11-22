@@ -1,0 +1,10 @@
+#!/bin/sh
+# Lumen pre-commit：擋下金鑰、圖片、大檔案（設定：configs/precommit.yaml）
+# 啟用：git config core.hooksPath .githooks
+# Python 預設用 qc 環境；可用環境變數 LUMEN_HOOK_PYTHON 覆寫
+PY="${LUMEN_HOOK_PYTHON:-C:/Lumen/envs/qc/Scripts/python.exe}"
+if [ ! -x "$PY" ] && [ ! -f "$PY" ]; then
+    echo "pre-commit: 找不到 Python（$PY）；請設定 LUMEN_HOOK_PYTHON" >&2
+    exit 1
+fi
+exec "$PY" "$(git rev-parse --show-toplevel)/scripts/lumen/precommit_check.py"
