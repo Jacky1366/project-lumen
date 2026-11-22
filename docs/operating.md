@@ -159,3 +159,9 @@ powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\run_pipeline.ps1 -
 - 更新：`C:\Lumen\envs\qc\Scripts\python.exe -X utf8 scripts\lumen\db_import.py all`（雜湊 → 匯入 → 對帳；只新增）
 - 查詢：`C:\Lumen\envs\qc\Scripts\python.exe -m lumen.db query base_yes`（`list` 列出全部）
 - 對帳不一致會 exit 1：看 `db\reports\reconcile_<時間>.md`，回報 Jacky；不要改資料去湊數字
+
+## 9. 審核 App（issue #4）
+
+- 開服務：`C:\Lumen\envs\qc\Scripts\python.exe -X utf8 -m lumen.review serve` → http://127.0.0.1:8780/；說明見 `docs/review.md`
+- 結果直接寫進 lumen.db；看最上面的存檔橫幅（綠＝已存）。紅色時不要關頁，伺服器恢復後會自動補存
+- old 等只看勾選的理由，附註不解析
