@@ -152,3 +152,10 @@ powershell -ExecutionPolicy Bypass -File C:\Lumen\app\scripts\run_pipeline.ps1 -
 - pre-commit：新 clone 後執行一次 `git config core.hooksPath .githooks`；擋下金鑰、圖片、模型、大於 1 MB 的檔案（`configs/precommit.yaml`）。不要用 `--no-verify`
 - 新功能開分支 `phase-N-<名稱>`，commit 訊息帶 issue 編號，PR 寫 `Closes #N`
 - 刪掉的舊程式可從 tag `pre-cleanup` 找回；`scripts/lumen/find_unused.py` 列出沒被現行流程呼叫的程式
+
+## 8. 素材庫 lumen.db（issue #3）
+
+- 位置 `L:\LumenData\db\lumen.db`；說明、常用查詢見 `docs/db.md`
+- 更新：`C:\Lumen\envs\qc\Scripts\python.exe -X utf8 scripts\lumen\db_import.py all`（雜湊 → 匯入 → 對帳；只新增）
+- 查詢：`C:\Lumen\envs\qc\Scripts\python.exe -m lumen.db query base_yes`（`list` 列出全部）
+- 對帳不一致會 exit 1：看 `db\reports\reconcile_<時間>.md`，回報 Jacky；不要改資料去湊數字

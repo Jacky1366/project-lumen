@@ -1,0 +1,192 @@
+# 素材庫 lumen.db 設定（issue #3；docs/architecture.md 第 4 節；Jacky 2026-11-22 決定）
+# 由 scripts/lumen/db_import.py 與 lumen/db 使用。路徑一律相對於 data_root（/ 分隔）。
+
+data_root: L:\LumenData
+db_path: L:\LumenData\db\lumen.db
+snapshot_dir: L:\LumenData\db\snapshots
+reports_dir: L:\LumenData\db\reports
+logs_dir: L:\LumenData\db\logs
+
+# ---------------------------------------------------------------- 圖片檔分類
+# images 只放原圖（Jacky 決定 4）；其他位置都進 image_files 並指向原圖。
+# 由上到下第一個符合的規則決定角色；沒有規則符合 = original。
+# crop：盲測頁的臉部裁切（由各場 blind_key 對回原圖）；derived：遮罩、縮圖、對照頁等（不雜湊，能對回才對）
+# copy：資料集、ComfyUI 輸出與輸入等複本（雜湊；像素相同就指向同一張原圖）
+image_exts: [.png, .jpg, .jpeg, .webp]
+skip_dirs: [models, cache, db]
+file_roles:
+  - {role: crop, glob: "**/*blind/img/*"}
+  - {role: copy, glob: "**/*blind/ref1.png"}
+  - {role: derived, glob: "judge/**"}
+  - {role: derived, glob: "analysis/**"}
+  - {role: derived, glob: "**/masks/**"}
+  - {role: derived, glob: "**/mask/**"}
+  - {role: derived, glob: "**/pairwise/**"}
+  # v0.2 評估的生成圖直接存在 eval\v02eval\img\（generation.jsonl 指向這裡）→ 是原圖，必須排在下一條之前
+  - {role: original, glob: "characters/*/runs/*/eval/v02eval/img/*"}
+  - {role: derived, glob: "**/img/**"}
+  - {role: derived, glob: "**/compare/**"}
+  - {role: derived, glob: "**/preview/**"}
+  - {role: derived, glob: "**/expr_review/**"}
+  - {role: derived, glob: "**/down_eyes/**"}
+  - {role: derived, glob: "**/ref_candidates/**"}
+  - {role: derived, glob: "**/*side_by_side*"}
+  - {role: derived, glob: "**/*review_sheet*"}
+  - {role: derived, glob: "**/overlay/**"}
+  - {role: derived, glob: "logs/**"}
+  - {role: copy, glob: "characters/*/runs/**/dataset/**"}
+  - {role: copy, glob: "experiments/**/dataset/**"}
+  - {role: copy, glob: "comfy/**"}
+  - {role: copy, glob: "**/input/**"}
+  - {role: copy, glob: "**/original/**"}
+  - {role: copy, glob: "**/for_web_test/**"}
+
+# 經過編輯／後處理的原圖（images.edited = 1）；generation.jsonl 有紀錄的生成圖為 0；其餘 NULL（不猜）
+edited_globs:
+  - "experiments/v01_frontfix/*/W/**"
+  - "experiments/v01_frontfix/*/Y/**"
+  - "experiments/v01_frontfix/*/WY/**"
+  - "experiments/v01_skinfix/*/S/**"
+  - "experiments/v01_skinfix/*/W4S/**"
+  - "experiments/v01_skinfix/*/W6S/**"
+  - "experiments/v01_skinfix/*/D65/**"
+  - "experiments/v01_skinfix/*/D90/**"
+  - "experiments/v01_skinfix/*/W4/**"
+  - "experiments/v01_skinfix/*/W4D65/**"
+  - "experiments/v01_skinfix/*/W4D90/**"
+  - "experiments/web_edit_test/**/*_api/**"
+  - "experiments/web_edit_test/**/chatgpt/**"
+  - "experiments/web_edit_test/**/gemini/**"
+  - "experiments/web_edit_test/**/seedream/**"
+  - "experiments/retouch_spike/**/retouched/**"
+  - "experiments/retouch_spike/**/raw/**"
+  - "experiments/skin_retouch/**"
+
+# 生成器：依 generation.jsonl 的 unet／model 欄位「完全相等」判斷（取檔名、不分大小寫；先比 unet 再比 model）
+# 依據：pipeline.yaml klein_base（unet: model.safetensors，SHA 5c921759…＝Klein Base）、configs/m1、configs/m6_base 的 model 鍵
+generator_rules:
+  unet:
+    model.safetensors: "FLUX 3 Klein Base"
+    flux3-image-klein-int8-convrot.safetensors: "FLUX 3 Klein Distilled"
+    flux-2-klein-4b.safetensors: "FLUX.2 klein 4B"
+  model:
+    flux3: "FLUX 3 Klein Distilled"
+    flux3-image-klein-int8-convrot.safetensors: "FLUX 3 Klein Distilled"
+    flux2: "FLUX.2 klein 4B"
+    flux3base: "FLUX 3 Klein Base"
+    flux3base_posref: "FLUX 3 Klein Base"
+# generation.jsonl 沒有紀錄時，依資料夾補生成器（只放確定的）
+generator_by_path:
+  - {glob: "characters/*/pony_pool/**", generator: "Pony（Forge，Jacky 舊圖）"}
+  - {glob: "experiments/m5_pony/**/candidates/**", generator: "Pony（Forge）"}
+  - {glob: "characters/*/reference/**", generator: "參考圖"}
+  - {glob: "characters/*/reference_derived/**", generator: "參考圖衍生（水平翻轉）"}
+
+# 編輯紀錄（edits 表）：輸入資料夾 → 各處理資料夾同名檔
+edit_dirs:
+  - {root: "experiments/v01_frontfix/20261026_run001", source: input, edited: [W, Y, WY]}
+  - {root: "experiments/v01_skinfix/20261031_run001", source: input, edited: [S, W4S, W6S]}
+  - {root: "experiments/v01_skinfix/20261031_run002", source: input, edited: [D65, D90, W4D65, W4D90, W4]}
+# web_edit_test 的 calls.jsonl（input → output、工具、指令、費用）
+edit_call_logs: ["experiments/web_edit_test/*/*_api/calls.jsonl"]
+
+# ---------------------------------------------------------------- 盲測場次（27 場；Jacky 決定 3）
+# old_rule：exact = 備註完全等於 old／a bit old（2026-10-31 前；v0_review.note_set）
+#           contains = 備註含 old（2026-10-31 起；lumen.review.notes.note_flags）
+# 依各場當時記錄的 note_rule／decision.old_match；沒有記錄的早期場次 = exact（git 5474d97 的說明）
+# recorded：當時記錄的結果（對帳用）。format 見 db_import.recorded_totals
+# key 沒有 file 欄位的場次（流水線 run 的盲測）由 image_id 在 run 資料夾內找原圖
+sessions:
+  - {id: m1_pilot001, date: "2026-10-20", key: experiments/m1/20261020_pilot001/eval/blind_key.json, old_rule: exact,
+     recorded: {file: experiments/m1/20261020_pilot001/eval/blind_summary.json, format: conditions}}
+  - {id: m1_pilot002, date: "2026-10-20", key: experiments/m1/20261020_pilot002/eval/blind_key.json, old_rule: exact,
+     recorded: {file: experiments/m1/20261020_pilot002/eval/blind_summary.json, format: conditions}}
+  - {id: m1_run001, date: "2026-10-20", key: experiments/m1/20261020_run001/eval/blind_key.json, old_rule: exact,
+     recorded: {file: experiments/m1/20261020_run001/eval/blind_summary.json, format: conditions}}
+  - {id: m1b_run004, date: "2026-10-20", key: experiments/m1b/20261020_run004/eval/blind_key.json, old_rule: exact,
+     recorded: {file: experiments/m1b/20261020_run004/eval/blind_summary.json, format: conditions}}
+  - {id: m3a_run001, date: "2026-10-21", key: experiments/m3a/20261021_run001/eval/blind_key.json, old_rule: exact,
+     recorded: {file: experiments/m3a/20261021_run001/eval/blind_summary.json, format: conditions}}
+  - {id: v0_pilot001, date: "2026-10-21", key: characters/luna/runs/20261021_v0pilot001/eval/blind_key.json, old_rule: exact,
+     run: characters/luna/runs/20261021_v0pilot001,
+     recorded: {file: characters/luna/runs/20261021_v0pilot001/eval/blind_summary.json, format: all}}
+  - {id: m3b_run001, date: "2026-10-21", key: experiments/m3b/20261021_run001/eval/blind_key.json, old_rule: exact,
+     recorded: {file: experiments/m3b/20261021_run001/eval/blind_summary.json, format: conditions}}
+  - {id: v0_full001, date: "2026-10-22", key: characters/luna/runs/20261021_v0full001/eval/blind_key.json, old_rule: exact,
+     run: characters/luna/runs/20261021_v0full001,
+     recorded: {file: characters/luna/runs/20261021_v0full001/eval/blind_summary.json, format: all}}
+  - {id: v0_eval, date: "2026-10-22", key: characters/luna/runs/20261021_v0full001/eval/v0eval/blind_key.json, old_rule: exact,
+     recorded: {file: characters/luna/runs/20261021_v0full001/eval/v0eval/blind_summary.json, format: by_cond}}
+  - {id: m5_front_run001, date: "2026-10-23", key: experiments/m5_front/20261023_run001/eval/blind_key.json, old_rule: exact,
+     recorded: {file: experiments/m5_front/20261023_run001/eval/blind_summary.json, format: by_condition}}
+  - {id: m5_pony_run001, date: "2026-10-23", key: experiments/m5_pony/20261023_run001/eval/blind_key.json, old_rule: exact,
+     recorded: null}
+  - {id: m5_pony_run002_bulk, date: "2026-10-24", key: experiments/m5_pony/20261023_run002/eval/bulk_blind_key.json,
+     results: experiments/m5_pony/20261023_run002/eval/bulk_blind/results.json, old_rule: exact, recorded: null}
+  - {id: m5_pony_run002_explore, date: "2026-10-24", key: experiments/m5_pony/20261023_run002/eval/explore_blind_key.json,
+     results: experiments/m5_pony/20261023_run002/eval/explore_blind/results.json, old_rule: exact, recorded: null}
+  - {id: m5_angle_run001, date: "2026-10-24", key: experiments/m5_angle/20261024_run001/eval/blind_key.json, old_rule: exact,
+     recorded: {file: experiments/m5_angle/20261024_run001/eval/decision.json, format: m5_angle}}
+  - {id: v01_front_run001, date: "2026-10-25", key: experiments/v01_front/20261025_run001/eval/blind_key.json, old_rule: exact,
+     recorded: {file: experiments/v01_front/20261025_run001/eval/blind_summary.json, format: by_condition}}
+  - {id: v01_pilot001, date: "2026-10-26", key: characters/luna/runs/20261026_v01pilot001/eval/blind_key.json, old_rule: exact,
+     run: characters/luna/runs/20261026_v01pilot001, recorded: null}
+  - {id: v01_frontfix_run001, date: "2026-10-26", key: experiments/v01_frontfix/20261026_run001/eval/blind_key.json, old_rule: exact,
+     recorded: {file: experiments/v01_frontfix/20261026_run001/eval/decision.json, format: by_treatment}}
+  - {id: v01_skinfix_run001, date: "2026-10-31", key: experiments/v01_skinfix/20261031_run001/eval/blind_key.json, old_rule: exact,
+     recorded: null}
+  - {id: v01_skinfix_run002, date: "2026-10-31", key: experiments/v01_skinfix/20261031_run002/eval/blind_key.json, old_rule: exact,
+     recorded: {file: experiments/v01_skinfix/20261031_run002/eval/decision.json, format: by_treatment}}
+  - {id: v01_full001, date: "2026-10-31", key: characters/luna/runs/20261026_v01full001/eval/blind_key.json, old_rule: contains,
+     run: characters/luna/runs/20261026_v01full001,
+     recorded: {file: characters/luna/runs/20261026_v01full001/eval/blind_summary.json, format: all}}
+  - {id: v01_pilot_eval, date: "2026-11-02", key: characters/luna/runs/20261026_v01full001/eval/pilot_eval/blind_key.json, old_rule: contains,
+     recorded: {file: characters/luna/runs/20261026_v01full001/eval/pilot_eval/blind_summary.json, format: by_cond}}
+  - {id: v01_age2x2, date: "2026-11-03", key: characters/luna/runs/20261026_v01full001/eval/age2x2/blind_key.json, old_rule: contains,
+     recorded: {file: characters/luna/runs/20261026_v01full001/eval/age2x2/blind_summary.json, format: by_cond}}
+  - {id: v01_basestr, date: "2026-11-04", key: characters/luna/runs/20261026_v01full001/eval/basestr/blind_key.json, old_rule: contains,
+     recorded: {file: characters/luna/runs/20261026_v01full001/eval/basestr/blind_summary.json, format: by_cond}}
+  - {id: m6_base_run001, date: "2026-11-05", key: experiments/m6_base/20261105_run001/eval/blind_key.json, old_rule: contains,
+     recorded: {file: experiments/m6_base/20261105_run001/eval/blind_summary.json, format: by_cond}}
+  - {id: m6_base_run002, date: "2026-11-14", key: experiments/m6_base/20261108_run002/eval/blind_key.json, old_rule: contains,
+     recorded: {file: experiments/m6_base/20261108_run002/eval/blind_summary.json, format: by_cond}}
+  - {id: v02_b001, date: "2026-11-15", key: experiments/v02/20261115_b001/eval/blind_key.json, old_rule: contains,
+     recorded: {file: experiments/v02/20261115_b001/eval/blind_summary.json, format: all}}
+  - {id: v02_eval, date: "2026-11-18", key: characters/luna/runs/20261115_v02full001/eval/v02eval/blind_key.json, old_rule: contains,
+     recorded: {file: characters/luna/runs/20261115_v02full001/eval/v02eval/blind_summary.json, format: by_cond}}
+
+# 不匯入的測試／冒煙場次（Jacky 決定 3）
+excluded_sessions:
+  - experiments/m1/20261019_smoke001
+  - experiments/blind_fast_test/20261114_test001
+  - experiments/blind_fast_test/20261114_test002
+  - experiments/test_paths/v01_blindfilter
+  - experiments/v01_front/test_paths
+  - experiments/m5_angle/test_paths
+
+# 評審資料表 v3：只用來交叉核對（18 場的「是／不是／不確定」張數與像素 SHA）
+judge_labels: judge/v3/labels.csv
+
+# 成對比較（圖片是某一場盲測的裁切 → 由 blind_id 對回原圖）
+pair_sessions:
+  - {id: pairwise_age_v01, date: "2026-11-05", dir: judge/v3/pairwise_age, from_session: v01_age2x2, question: old}
+  - {id: m6_base_run001_pairwise, date: "2026-11-06", dir: experiments/m6_base/20261105_run001/eval/pairwise, from_session: m6_base_run001, question: old}
+  - {id: v02_eval_pairwise, date: "2026-11-19", dir: characters/luna/runs/20261115_v02full001/eval/v02eval/pairwise, from_session: v02_eval, question: old}
+
+# 資料集版本
+datasets:
+  - {version: v0, dir: characters/luna/runs/20261021_v0full001/dataset}
+  - {version: v0.1, dir: characters/luna/runs/20261026_v01full001/dataset}
+  - {version: v0.2, dir: characters/luna/runs/20261115_v02full001/dataset}
+
+# LoRA：各 run 的 lora\ 資料夾；被選中的標 keep（同 configs/backup.yaml）
+lora_runs:
+  - {run: characters/luna/runs/20261020_smoke002, dataset: null}
+  - {run: characters/luna/runs/20261021_smoke003, dataset: null}
+  - {run: characters/luna/runs/20261021_v0full001, dataset: v0}
+  - {run: characters/luna/runs/20261026_v01full001, dataset: v0.1}
+  - {run: characters/luna/runs/20261115_v02full001, dataset: v0.2}
+selected_loras:
+  - characters/luna/runs/20261021_v0full001/lora/lumen_luna_20261021_v0full001/lumen_luna_20261021_v0full001.safetensors
+  - characters/luna/runs/20261026_v01full001/lora/lumen_luna_20261026_v01full001/lumen_luna_20261026_v01full001_000001750.safetensors
+  - characters/luna/runs/20261115_v02full001/lora/lumen_luna_20261115_v02full001/lumen_luna_20261115_v02full001_000001750.safetensors
