@@ -3,6 +3,7 @@
 不需要 L: 也不需要 B2：上傳端用 DirStorage（本機資料夾模擬 bucket）。
 """
 import copy
+import sys
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -180,13 +181,16 @@ def test_source_files_untouched(tmp_path):
     assert before == after
 
 
-def test_restore_target_guards(tmp_path):
+@pytest.mark.skipif(sys.platform != "win32", reason="C 槽規則只在 Windows 有意義（GitHub Actions 是 Linux）")
+def test_restore_target_refuses_c_drive():
     with pytest.raises(SystemExit):
         backup.check_restore_target(Path("C:/Lumen/tmp/restore_test"))
+
+
+def test_restore_target_must_be_empty(tmp_path):
     (tmp_path / "x").write_text("x")
-    if tmp_path.resolve().drive.upper() != "C:":
-        with pytest.raises(SystemExit):
-            backup.check_restore_target(tmp_path)
+    with pytest.raises(SystemExit):   # Windows 上 tmp_path 在 C 槽，也會因 C 槽被拒；兩種都要停
+        backup.check_restore_target(tmp_path)
 
 
 def test_upload_without_keys_skips(monkeypatch, capsys):
