@@ -211,6 +211,8 @@ def test_report_excludes_anchors_and_repeats(db):
     assert rep["anchors"]["agree"] == 0.0 and rep["anchors"]["n"] == 1
     assert rep["repeats"] == {"n": 1, "answered": 1, "agree": 0.0}
     assert rep["idle_items"] == 1 and rep["minutes"] == round((2 + 3 + 1) / 60, 1)
+    assert rep["seconds"]["n"] == 3 and rep["seconds"]["median"] == 2.0 and rep["seconds"]["max"] == 3.0
+    assert [x["kind"] for x in rep["seconds"]["per_item"]] == ["item", "anchor", "item", "repeat"]
 
 
 # ---------------------------------------------------------------- 前端暫存補存（Node）

@@ -340,6 +340,14 @@ def report(con, sid: str, idle: float) -> dict:
     secs = [r["seconds"] for r in by_item.values() if r is not None and r["seconds"] is not None]
     out["minutes"] = round(sum(x for x in secs if x <= idle) / 60, 1)
     out["idle_items"] = sum(x > idle for x in secs)
+    act = sorted(x for x in secs if x <= idle)
+    pct = lambda q: round(act[min(len(act) - 1, int(round((len(act) - 1) * q)))], 2) if act else None   # noqa: E731
+    out["seconds"] = {"n": len(act), "median": pct(0.5), "p75": pct(0.75), "max": act[-1] if act else None,
+                      "per_item": [{"position": it["position"], "item": iid,
+                                    "kind": "anchor" if it["is_anchor"] else "repeat" if it["is_repeat"] else "item",
+                                    "answer": val(by_item[iid]),
+                                    "seconds": by_item[iid]["seconds"] if by_item[iid] is not None else None}
+                                   for iid, it in sorted(its.items(), key=lambda x: x[1]["position"])]}
     return out
 
 
@@ -358,6 +366,12 @@ def write_report(rep: dict, out_dir: Path) -> Path:
         L.append(f"- **錨點一致率**（和該圖過去的標記比對；不計入統計）：{a['agree']}（{a['answered']}／{a['n']} 題）")
     r = rep["repeats"]
     L.append(f"- 重複一致率：{r['agree']}（{r['answered']}／{r['n']} 對）")
+    s = rep["seconds"]
+    L += [f"- 每張耗時（秒，閒置不計）：中位數 {s['median']}、第 75 百分位 {s['p75']}、最長 {s['max']}（{s['n']} 張）", "",
+          "| 題號 | 類型 | 答案 | 秒數 |", "| --- | --- | --- | --- |"]
+    kz = {"anchor": "錨點", "repeat": "重複", "item": "正式"}
+    L += [f"| {x['position']} | {kz[x['kind']]} | {x['answer'] or '-'} | {x['seconds'] if x['seconds'] is not None else '-'} |"
+          for x in s["per_item"]]
     p = out_dir / f"session_{rep['session']}.md"
     p.write_text("\n".join(L) + "\n", encoding="utf-8")
     return p
