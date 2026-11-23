@@ -42,13 +42,13 @@ def test_schema_tables(con):
     names = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"images", "image_files", "measurements", "sessions", "labels", "pairs", "edits", "canon", "datasets",
             "models", "runs", "decisions"} <= names
-    assert con.execute("SELECT version FROM schema_version").fetchone()[0] == 1
+    assert [r[0] for r in con.execute("SELECT version FROM schema_version ORDER BY version")] == [1, 2]
 
 
 def test_init_schema_is_idempotent(con):
     init_schema(con)
     init_schema(con)
-    assert con.execute("SELECT COUNT(*) FROM schema_version").fetchone()[0] == 1
+    assert con.execute("SELECT COUNT(*) FROM schema_version").fetchone()[0] == 2
 
 
 @pytest.mark.parametrize("sql", ["UPDATE images SET generator = 'x'", "DELETE FROM images",

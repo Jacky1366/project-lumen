@@ -15,13 +15,13 @@ from pathlib import Path
 
 import yaml
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2   # v2：session_items、session_events、sessions.batch（issue #4）
 SCHEMA_FILE = Path(__file__).with_name("schema.sql")
 REPO = Path(__file__).resolve().parents[2]
 CONFIG = REPO / "configs" / "db.yaml"
 
 APPEND_ONLY = ("images", "image_files", "measurements", "sessions", "labels", "pairs", "edits", "canon",
-               "datasets", "models", "runs", "decisions", "schema_version")
+               "datasets", "models", "runs", "decisions", "schema_version", "session_items", "session_events")
 
 
 def now_iso() -> str:
@@ -57,11 +57,19 @@ def connect(path: str | Path, create: bool = False) -> sqlite3.Connection:
     return con
 
 
+MIGRATION_NOTES = {1: "initial schema (#3)", 2: "session_items, session_events, sessions.batch (#4)"}
+
+
 def init_schema(con: sqlite3.Connection) -> None:
+    """建立或升級 schema（只新增表與欄位，不改既有資料）。"""
     con.executescript(SCHEMA_FILE.read_text(encoding="utf-8"))
+    cols = {r[1] for r in con.execute("PRAGMA table_info(sessions)")}
+    if "batch" not in cols:   # v2：同一批分段的場次
+        con.execute("ALTER TABLE sessions ADD COLUMN batch TEXT")
     con.executescript(_append_only_triggers())
-    if not con.execute("SELECT 1 FROM schema_version WHERE version = ?", (SCHEMA_VERSION,)).fetchone():
-        con.execute("INSERT INTO schema_version VALUES (?, ?, ?)", (SCHEMA_VERSION, now_iso(), "initial schema (#3)"))
+    for v in range(1, SCHEMA_VERSION + 1):
+        if not con.execute("SELECT 1 FROM schema_version WHERE version = ?", (v,)).fetchone():
+            con.execute("INSERT INTO schema_version VALUES (?, ?, ?)", (v, now_iso(), MIGRATION_NOTES[v]))
     con.commit()
 
 

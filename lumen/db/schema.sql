@@ -222,3 +222,36 @@ SELECT l.session_id, l.blind_id, l.image_sha, l.label, l.old, l.old_rule, l.line
 FROM v_labels_current l
 JOIN sessions s ON s.id = l.session_id
 LEFT JOIN images i ON i.sha = l.image_sha;
+
+-- ---------------------------------------------------------------- schema v2（issue #4 審核 App，Jacky 2026-11-22）
+
+-- 每場的題目（題號、順序、錨點、重複題、裁切位置）。一段 = 一個 session（同一批用 sessions.batch 串起來）
+CREATE TABLE IF NOT EXISTS session_items (
+    session_id     TEXT NOT NULL REFERENCES sessions(id),
+    item_id        TEXT NOT NULL,      -- 頁面上的亂數 ID（看不出條件）；也是 labels.blind_id
+    position       INTEGER NOT NULL,   -- 1 起算；成對比較的 pairs.n
+    image_sha      TEXT REFERENCES images(sha),
+    left_sha       TEXT REFERENCES images(sha),
+    right_sha      TEXT REFERENCES images(sha),
+    crop           TEXT,               -- 單張的裁切檔（相對 data_root）
+    left_crop      TEXT,
+    right_crop     TEXT,
+    is_anchor      INTEGER NOT NULL DEFAULT 0,
+    anchor_expected TEXT,              -- 錨點：過去的標記（比對用）
+    is_repeat      INTEGER NOT NULL DEFAULT 0,
+    repeat_of      TEXT,               -- 重複題：原題的 item_id
+    source_ref     TEXT,               -- 來源（例如重放時的原 blind_id）
+    imported_at    TEXT NOT NULL,
+    PRIMARY KEY (session_id, item_id),
+    UNIQUE (session_id, position)
+);
+
+-- 頁面事件：建頁、開頁、暫存補存、拒收（取代 results.json 的 restore_log）
+CREATE TABLE IF NOT EXISTS session_events (
+    id           INTEGER PRIMARY KEY,
+    session_id   TEXT NOT NULL REFERENCES sessions(id),
+    at           TEXT NOT NULL,
+    kind         TEXT NOT NULL,        -- build／open／restore／reject
+    detail       TEXT,                 -- JSON
+    imported_at  TEXT NOT NULL
+);

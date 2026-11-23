@@ -18,7 +18,7 @@ OUT = Path(__file__).resolve().parent
 # 盲測 key 保留的欄位（分組與 merge_rows／brate 需要的）
 KEY_FIELDS = ("image_id", "cond", "condition", "group", "seen", "face_detected", "version", "generator",
               "orig_expression", "exploratory", "angle", "prompt_id")
-RESULT_FIELDS = ("label", "note", "too_young", "reasons", "ms")
+RESULT_FIELDS = ("label", "note", "too_young", "reasons", "ms", "at", "mt", "note_free", "n_changes")
 
 # 逐張關卡的輸入與當時的輸出（gate_scores.json）
 GATE_INPUT = ("angle", "facing", "scene", "reference", "references", "face", "n_faces", "sims", "scene_check")
@@ -109,6 +109,14 @@ def main():
     blind_summary("v02", ev, image_fields=("version", "generator", "label", "old", "cond", "group"))
     blind_raw("v02", ev)
     shutil.copyfile(ev / "decision.json", OUT / "v02" / "decision.json")
+    # v0.2 第 2 場的成對比較（審核 App 重放驗收用，issue #4）
+    pk = rj(ev / "pairwise" / "key.json")
+    wj("v02", "pairwise_key.json", {"images": [{k: im[k] for k in ("idx", "blind_id")} for im in pk["images"]],
+                                    "sequence": pk["sequence"]})
+    wj("v02", "pairwise_answers.json", {n: {k: a.get(k) for k in ("choice", "ms", "answered_at")}
+                                        for n, a in rj(ev / "pairwise" / "page" / "results.json")["answers"].items()})
+    pa = rj(ev / "pairwise" / "analysis.json")
+    wj("v02", "pairwise_analysis.json", {k: pa[k] for k in ("n_pairs", "n_orig", "tie_rate_originals")})
 
     total = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file() and p.suffix in (".json", ".yaml"))
     print(f"fixtures：{total / 1024:.0f} KB")
