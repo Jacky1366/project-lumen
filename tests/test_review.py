@@ -70,6 +70,22 @@ def test_config_values_are_strings():
     assert not {r["key"] for r in RCFG["reasons"]} & {"1", "2", "3"}
 
 
+def test_canon_reasons_and_info(db):
+    """#5：正典候選的理由（濃妝、衣著、眼神、閉眼、不清楚、＋眼神溫柔）；核准頁的生成器與翻轉圖標示。"""
+    ks = {r["k"]: r for r in RCFG["reasons"]}
+    assert {"makeup", "outfit", "gaze", "closed_eyes", "unclear", "gentle_gaze"} <= set(ks)
+    assert [k for k, r in ks.items() if r.get("positive")] == ["gentle_gaze"]
+    assert RCFG["tasks"]["canon_approve"].get("show_info") and not RCFG["tasks"]["yes_no"].get("show_info")
+    _, con = db
+    con.execute("INSERT INTO images (sha, path, generator, params, imported_at) VALUES (?, 'a.png', 'FLUX.2 klein 4B', NULL, ?)",
+                (fake_sha("a"), NOW))
+    con.execute("""INSERT INTO images (sha, path, generator, params, imported_at)
+                   VALUES (?, 'b.png', 'FLUX 3 Klein Distilled', '{"derived": "hflip", "from": "x"}', ?)""", (fake_sha("b"), NOW))
+    assert store.item_info(con, fake_sha("a")) == {"generator": "FLUX.2 klein 4B", "flip": False}
+    assert store.item_info(con, fake_sha("b")) == {"generator": "FLUX 3 Klein Distilled", "flip": True}
+    assert store.item_info(con, None) == {"generator": None, "flip": False}
+
+
 # ---------------------------------------------------------------- 建場次
 
 def test_schema_v2_tables(db):

@@ -18,11 +18,20 @@ reasons:
   - {k: too_young, t: too young, key: z}
   - {k: same, t: same, key: x}
   - {k: blur, t: 糊, key: c}
+  # 正典候選（issue #5，Jacky 2026-11-24）：勾了任一項就不進下一步；「眼神溫柔」是正面的（positive）
+  - {k: makeup, t: 濃妝, key: q}
+  - {k: outfit, t: 衣著, key: w}
+  - {k: gaze, t: 眼神, key: e}
+  - {k: closed_eyes, t: 閉眼, key: r}
+  - {k: unclear, t: 不清楚, key: t}
+  - {k: gentle_gaze, t: 眼神溫柔, key: v, positive: true}
 
 # 任務類型 → 頁面與寫入的表
 tasks:
   yes_no:        {page: single, question: 是不是她, buttons: [["yes", 是, "1"], ["no", 不是, "2"], ["unsure", 不確定, "3"]]}
-  canon_approve: {page: single, question: 核准為正典候選, buttons: [["yes", 核准, "1"], ["no", 不核准, "2"], ["unsure", 不確定, "3"]]}
+  # 正典核准頁顯示生成器與「翻轉圖」（Jacky 2026-11-24）；粗篩「是不是她」維持盲測、不顯示
+  canon_approve: {page: single, question: 核准為正典候選, buttons: [["yes", 核准, "1"], ["no", 不核准, "2"], ["unsure", 不確定, "3"]],
+                  show_info: true}
   like:          {page: pair, question: 哪張比較像她}
   old:           {page: pair, question: 哪張比較老}
   retouch:       {page: pair, question: 原圖 vs 修正版：哪張比較好}

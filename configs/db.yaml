@@ -16,6 +16,8 @@ image_exts: [.png, .jpg, .jpeg, .webp]
 skip_dirs: [models, cache, db]
 file_roles:
   - {role: crop, glob: "**/*blind/img/*"}
+  # 正典候選的臉部裁切（#5；scripts/lumen/canon.py pool 登記，link = canon.py）
+  - {role: crop, glob: "experiments/canon_v1/crops/*"}
   - {role: copy, glob: "**/*blind/ref1.png"}
   - {role: derived, glob: "judge/**"}
   - {role: derived, glob: "analysis/**"}
