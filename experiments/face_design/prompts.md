@@ -222,3 +222,36 @@ calm: Calm, relaxed expression, lips gently closed.
 soft_smile: A soft, slight smile, lips closed.
 closed_smile: A warm, gentle closed-mouth smile.
 ```
+
+## 髮型對照實驗（Jacky 2026-11-28；探索實驗，不進正典、不寫規則）
+
+程式 `scripts/lumen/face_design_b_hair.py` 讀「### H 樣板」「### H 髮型」；角度、表情沿用「### B 角度」「### B 表情」。
+唯一參考圖 G3_03。只有頭髮是變數：服裝（淺灰色針織毛衣）、不戴耳環、妝（同試點 v2）、雀斑、素色牆面、柔和窗光、身形描述（同試點 v2）全部固定。
+HA～HC 寫明不沿用參考圖的髮型和挑染；HD 髮型同參考圖，只寫明不沿用挑染。
+
+### H 樣板
+
+```text
+Using the woman in the reference image as the same person, create a new photo of her.
+{ANGLE}
+{EXPRESSION}
+Keep her identity exactly: same face shape, eyes, eyebrows, nose, lips, full cheeks and jawline, same freckles.
+{HAIR}
+Light, fresh everyday makeup: natural feathered brows, no contouring, a soft rosy flush of blush,
+dewy glossy lips, natural lashes that are not heavy or dramatic.
+She is wearing a light gray knit sweater, with no earrings. Do not reuse the clothing or the earrings from the reference image.
+Soft window light, a plain light-colored wall in the background.
+Head-and-shoulders portrait. Realistic photograph, sharp focus on the face, natural skin texture.
+```
+
+### H 髮型
+
+每行「代號: 句子」。
+
+```text
+H0: Same hairstyle as in the reference image: long wavy brown hair with soft blonde highlights.
+HA: Give her a new hairstyle and do not reuse the hairstyle or the highlights from the reference image: shoulder-length hair with curtain bangs, in a natural solid brown color with no highlights.
+HB: Give her a new hairstyle and do not reuse the hairstyle or the highlights from the reference image: long hair with soft wispy bangs and loose, natural waves, in a natural solid brown color with no highlights.
+HC: Give her a new hairstyle and do not reuse the hairstyle or the highlights from the reference image: a collarbone-length textured lob with natural slight waves, in a natural solid brown color with no highlights.
+HD: Keep the same hairstyle, length and waves as in the reference image, but change the color to a natural solid chocolate brown with no highlights; do not reuse the blonde highlights from the reference image.
+```

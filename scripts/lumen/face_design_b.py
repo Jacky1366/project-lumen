@@ -132,6 +132,11 @@ def do_plan(cfg, args):
     print(f"plan：{len(items)} 題 → {od / 'plan.json'}；{dict(Counter(i['scale'] for i in items))}")
 
 
+def shared_spent(cfg):
+    """同一個階段 B 預算裡其他 run 的花費（b.yaml 的 shared_budget_runs，例如髮型對照實驗）。"""
+    return sum(fd.spent(read_jsonl(run_dir(dict(cfg, run=r)) / "calls.jsonl")) for r in cfg.get("shared_budget_runs", []))
+
+
 def unit_est(cfg, calls):
     return max([c["cost_usd"] for c in calls if c.get("cost_usd")] + [cfg["estimate_usd"]])
 
@@ -146,8 +151,8 @@ def do_estimate(cfg, args):
     plan = read_json(od / "plan.json", None) or sys.exit("缺少 plan.json（先 plan）")
     calls = read_jsonl(od / "calls.jsonl")
     todo = todo_items(cfg, plan, calls, args.scale or "full")
-    tot, u = fd.spent(calls), unit_est(cfg, calls)
-    print(f"已花費（B）：${tot:.4f}；到 {args.scale or 'full'} 為止剩 {len(todo)} 張 × ${u:.4f}；"
+    tot, u = fd.spent(calls) + shared_spent(cfg), unit_est(cfg, calls)
+    print(f"已花費（B，含 {cfg.get('shared_budget_runs', [])}）：${tot:.4f}；到 {args.scale or 'full'} 為止剩 {len(todo)} 張 × ${u:.4f}；"
           f"預估總額 ${tot + len(todo) * u:.2f}／上限 ${cfg['budget_usd']}（剩 ${cfg['budget_usd'] - tot:.2f}）")
     if tot + len(todo) * u > cfg["budget_usd"]:
         sys.exit("超過上限")
@@ -161,6 +166,7 @@ def do_generate(cfg, args):
     od = run_dir(cfg)
     plan = read_json(od / "plan.json", None) or sys.exit("缺少 plan.json（先 plan）")
     calls = read_jsonl(od / "calls.jsonl")
+    other = shared_spent(cfg)
     before_c = images_on_c_drive()
     for it in [i for i in plan["items"] if i["scale"] in SCALES[args.scale]]:
         mine = [c for c in calls if c["image_id"] == it["image_id"]]
@@ -169,7 +175,7 @@ def do_generate(cfg, args):
         if len(mine) >= cfg["max_attempts"]:
             print(f"{it['image_id']}：已送 {len(mine)} 次都失敗，不再送")
             continue
-        unit, tot = unit_est(cfg, calls), fd.spent(calls)
+        unit, tot = unit_est(cfg, calls), fd.spent(calls) + other
         if tot + unit > cfg["budget_usd"]:
             print(f"預算：已花 ${tot:.4f}＋這張約 ${unit:.3f} > ${cfg['budget_usd']}，停止")
             break
@@ -199,7 +205,7 @@ def do_generate(cfg, args):
             print("OpenAI 額度用完：不重試，停止")
             break
     new_c = sorted(set(images_on_c_drive()) - set(before_c))
-    print(f"B 累計花費 ${fd.spent(calls):.4f}／上限 ${cfg['budget_usd']}；C 槽新圖片：{new_c or '無'}")
+    print(f"本 run ${fd.spent(calls):.4f}；B 累計花費（含共用預算的 run）${fd.spent(calls) + other:.4f}／上限 ${cfg['budget_usd']}；C 槽新圖片：{new_c or '無'}")
 
 
 def angle_of(cfg, yaw, pitch):

@@ -5,6 +5,7 @@
 
 root: experiments/face_design
 run: 20261128_fdB01
+shared_budget_runs: [20261128_fdB01h]   # 髮型對照實驗（Jacky 2026-11-28）算在階段 B 預算內
 reference: L:\LumenData\characters\luna\reference_derived\canon_src_fd2_G_A_G3_03.png   # 唯一參考圖（唯讀）
 reference_sha256: 88e7c7c86efec961380d4b1d6078ef5ff958b8c2e87224ff27a0977a02160e3e      # 每次送出前比對
 reference_id: fd2_G_A_G3_03
@@ -73,3 +74,11 @@ v2:
     - small thin gold hoop earrings
     - tiny pearl stud earrings
     - small simple gold bar stud earrings
+
+# 髮型對照實驗（Jacky 2026-11-28；探索實驗，不進正典、不寫規則）：試點的臉穩，但太像 AI 網紅臉，主因是髮型（粗挑染＋大波浪）
+# 只有頭髮是變數；程式 scripts/lumen/face_design_b_hair.py；prompt 在 prompts.md「## 髮型對照實驗」
+hair:
+  run: 20261128_fdB01h
+  shared_budget_runs: [20261128_fdB01]  # 和階段 B 主 run 共用 $4.5
+  styles: [H0, HA, HB, HC, HD]          # 句子在 prompts.md「### H 髮型」
+  shots: [[front, calm], [three_quarter_left, soft_smile]]   # 角度、表情句子沿用「### B 角度」「### B 表情」
