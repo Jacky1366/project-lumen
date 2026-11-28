@@ -14,6 +14,7 @@ quota:                                  # 每個工具：Prompt A 張數、Promp
 smoke:                                  # 每個工具冒煙的那一張（Jacky 指定）
   gpt: A
   nano: E1
+  seedream: E1
 
 tools:
   gpt:
@@ -37,8 +38,25 @@ tools:
     image_size: 2K
     aspect_ratio: "2:3"
     price_per_1m: {in: 2.0, image_out: 120.0}   # aistudio.google.com/docs/pricing（2026-11-28 讀取；2K ≈ $0.134）
-    estimate_usd: 0.15
+    estimate_usd: 0.20                  # 冒煙實測 $0.1774（含思考 token）
     key_env: GEMINI_API_KEY
+  # Seedream（Jacky 2026-11-28 加入，三個工具各 15 張共 45 張）。WaveSpeed 文字生圖端點；
+  # 模型 ID 沒有日期或雜湊後綴，頁面沒說是否固定版本（WaveSpeed 條款 13.2：對方可修改模型）
+  seedream:
+    name: Seedream
+    generator: Seedream 5.5 (bytedance/seedream-v5.5, WaveSpeed)
+    model: bytedance/seedream-v5.5
+    base: https://api.wavespeed.ai/api/v3
+    model_path: bytedance/seedream-v5.5           # 文字生圖（Prompt B）
+    model_path_edit: bytedance/seedream-v5.5/edit # 掛 Ref1（Prompt A）
+    resolution: 2k
+    aspect_ratio: "2:3"
+    output_format: png
+    doc_price_usd: 0.035                # wavespeed.ai 模型頁 2k（2026-11-28 讀取；折扣後 $0.03325）
+    estimate_usd: 0.04
+    poll_seconds: 3
+    timeout_seconds: 600
+    key_env: WAVESPEED_API_KEY
 
 measure:
   crop_expand: 0.35                     # 臉部裁切 = 臉框長邊 ×1.35（同 #5 正典）

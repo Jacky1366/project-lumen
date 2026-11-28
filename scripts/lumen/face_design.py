@@ -32,7 +32,7 @@ sys.path.append(str(APP_DIR))
 from lumen.db import load_config, pixel_sha  # noqa: E402
 
 CONFIG = APP_DIR / "configs" / "face_design" / "a.yaml"
-TOOL_KEY = {"gpt": "G", "nano": "N"}
+TOOL_KEY = {"gpt": "G", "nano": "N", "seedream": "S"}
 
 
 def cfg_load():
@@ -92,12 +92,22 @@ def do_plan(cfg, args):
     out = {"prepared_at": now_iso(), "config": str(CONFIG.relative_to(APP_DIR)), "prompts": cfg["prompts"],
            "prompts_sha256": sha256(APP_DIR / cfg["prompts"]), "items": items}
     old = read_json(od / "plan.json", None)
-    key = lambda i: (i["image_id"], i["tool"], i["text"], i["reference"])
+    key = lambda i: (i["image_id"], i["tool"], i["text"], i["reference"], i["smoke"])
     if old:
-        if [key(i) for i in old["items"]] != [key(i) for i in items]:
-            sys.exit(f"既有 {od / 'plan.json'} 內容不同；不覆寫，停止")
-        print("plan.json 已存在且相同")
-        return
+        ok, nk = [key(i) for i in old["items"]], [key(i) for i in items]
+        if ok == nk:
+            print("plan.json 已存在且相同")
+            return
+        if set(ok) - set(nk):
+            sys.exit(f"既有 {od / 'plan.json'} 有題目被改或刪；不覆寫，停止")
+        # 只新增題目（例如加入新工具）：舊版另存，既有題目原封不動
+        rev = old.get("revision", 0) + 1
+        prev = od / f"plan_rev{rev - 1}.json"
+        if prev.exists():
+            sys.exit(f"{prev} 已存在；不覆寫，停止")
+        write_json(prev, old)
+        out["revision"], out["previous"] = rev, prev.name
+        print(f"plan 改版 {rev}：新增 {len(nk) - len(ok)} 題；舊版存為 {prev.name}")
     (od / "candidates").mkdir(parents=True, exist_ok=True)
     write_json(od / "plan.json", out)
     print(f"plan：{len(items)} 題 → {od / 'plan.json'}")
@@ -106,6 +116,10 @@ def do_plan(cfg, args):
 # ---------------------------------------------------------------- generate
 def spent(calls):
     return round(sum(c.get("cost_usd") or 0 for c in calls), 6)
+
+
+def quota_zero(c):
+    return c.get("http_status") == 429 and "limit: 0" in json.dumps(c.get("error"), ensure_ascii=False)
 
 
 def unit_est(cfg, tool, calls):
@@ -181,6 +195,63 @@ def call_nano(t, it, key):
     return dict(rec, status="ok" if img else "error", **({} if img else {"error": "回應沒有圖片"})), img, usd
 
 
+def ws_balance(t, key):
+    r = requests.get(f"{t['base']}/balance", headers={"Authorization": f"Bearer {key}"}, timeout=30)
+    r.raise_for_status()
+    return float(r.json()["data"]["balance"])
+
+
+def call_seedream(t, it, key):
+    """WaveSpeed：送出 → 輪詢結果 → 下載。費用 = 送出前後餘額差（同 web_edit_api）。"""
+    H = {"Authorization": f"Bearer {key}"}
+    params = {"prompt": it["text"], "aspect_ratio": t["aspect_ratio"], "resolution": t["resolution"],
+              "output_format": t["output_format"]}
+    path = t["model_path_edit"] if it["reference"] else t["model_path"]
+    rec = {"endpoint": f"{t['base']}/{path}", "params": dict(params)}
+    t0 = time.perf_counter()
+    bal0 = ws_balance(t, key)
+    if bal0 < t["estimate_usd"]:
+        return dict(rec, status="error", error=f"WaveSpeed 餘額 ${bal0:.4f} 不足一張；不儲值，請 Jacky 決定"), None, 0.0
+    if it["reference"]:
+        b = ref1_path().read_bytes()   # 唯讀
+        up = requests.post(f"{t['base']}/media/uploads", headers=H, timeout=60,
+                           json={"filename": "ref1.png", "size": len(b), "content_type": "image/png"})
+        up.raise_for_status()
+        ud = up.json()["data"]
+        requests.put(ud["upload"]["url"], data=b, headers=ud["upload"].get("headers") or {}, timeout=120).raise_for_status()
+        params["images"] = [ud["download_url"]]
+        rec["params"]["images"] = ["<uploaded ref1.png>"]
+    r = requests.post(rec["endpoint"], headers=H, json=params, timeout=60)
+    rec["http_status"] = r.status_code
+    body = r.json()
+    if r.status_code != 200:
+        return dict(rec, status="rejected" if r.status_code in (400, 403) else "error", error=body), None, 0.0
+    task = body["data"]
+    rec["task_id"] = task["id"]
+    res = None
+    while time.perf_counter() - t0 < t["timeout_seconds"]:
+        time.sleep(t["poll_seconds"])
+        g = requests.get(f"{t['base']}/predictions/{task['id']}/result", headers=H, timeout=60)
+        g.raise_for_status()
+        res = g.json()["data"]
+        if res.get("status") in ("completed", "failed", "cancelled", "timeout", "deleted"):
+            break
+    time.sleep(5)   # 讓扣款入帳後再查餘額
+    bal1 = ws_balance(t, key)
+    usd = max(0.0, bal0 - bal1)
+    rec.update({"response": {k: v for k, v in (res or {}).items() if k != "outputs"}, "balance_before": bal0,
+                "balance_after": bal1, "cost_basis": "WaveSpeed 餘額差（前後）", "doc_price_usd": t["doc_price_usd"]})
+    if not res or res.get("status") != "completed" or not res.get("outputs"):
+        return dict(rec, status="rejected" if res and res.get("status") == "failed" else "error",
+                    error=(res or {}).get("error") or f"狀態 {(res or {}).get('status')}"), None, usd
+    o = requests.get(res["outputs"][0], timeout=120)
+    o.raise_for_status()
+    return dict(rec, status="ok"), o.content, usd
+
+
+CALLS = {"gpt": call_gpt, "nano": call_nano, "seedream": call_seedream}
+
+
 def do_generate(cfg, args):
     t = cfg["tools"][args.tool]
     key = get_key(t["key_env"])
@@ -196,7 +267,8 @@ def do_generate(cfg, args):
         items = [i for i in items if i["image_id"] == args.only]
     before_c = images_on_c_drive()
     for it in items:
-        mine = [c for c in calls if c["image_id"] == it["image_id"]]
+        # 429 且 quota limit 0（付費方案還沒生效）不算嘗試次數（Jacky 2026-11-28）
+        mine = [c for c in calls if c["image_id"] == it["image_id"] and not quota_zero(c)]
         if any(c["status"] == "ok" for c in mine):
             continue
         if len(mine) >= cfg["max_attempts"]:
@@ -208,8 +280,8 @@ def do_generate(cfg, args):
             break
         t0 = time.perf_counter()
         try:
-            rec, img, usd = (call_gpt if args.tool == "gpt" else call_nano)(t, it, key)
-        except requests.RequestException as e:
+            rec, img, usd = CALLS[args.tool](t, it, key)
+        except (requests.RequestException, KeyError, ValueError) as e:
             rec, img, usd = {"status": "error", "error": f"{type(e).__name__}: {e}"}, None, 0.0
         rec = {"image_id": it["image_id"], "tool": args.tool, "model": t["model"], "attempt": len(mine) + 1,
                "started_at": now_iso(), "seconds": round(time.perf_counter() - t0, 1), **rec, "cost_usd": round(usd, 6)}
@@ -263,7 +335,7 @@ def do_keys(cfg, args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["keys", "plan", "generate", "score"])
-    ap.add_argument("--tool", choices=["gpt", "nano"])
+    ap.add_argument("--tool", choices=list(TOOL_KEY))
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--only")
     args = ap.parse_args()
