@@ -1,0 +1,45 @@
+# 臉部重新設計實驗 階段 A（issue #13；Jacky 2026-11-28 核准計畫與四項決定）
+# 程式：scripts/lumen/face_design.py；prompt 全文：experiments/face_design/prompts.md
+# 外部生成，商用條款確認前只當實驗（11-21 決定）；外部生成圖可當候選只限 #13
+
+root: experiments/face_design           # 相對於 data_root（L:\LumenData）
+run: 20261128_fd001
+prompts: experiments/face_design/prompts.md   # 相對於 repo
+budget_usd: 10.0                        # 總上限；送出前「已花費＋這張預估」超過就不送、停止
+max_attempts: 2                         # 同一張最多送 2 次（失敗重試 1 次），重試也計入預算
+
+quota:                                  # 每個工具：Prompt A 張數、Prompt B 每種眼睛張數
+  A: 6
+  B_per_eye: 3
+smoke:                                  # 每個工具冒煙的那一張（Jacky 指定）
+  gpt: A
+  nano: E1
+
+tools:
+  gpt:
+    name: gpt-image
+    generator: gpt-image-2.5-sunburst-2026-09-08
+    model: gpt-image-2.5-sunburst-2026-09-08
+    url_edit: https://api.openai.com/v1/images/edits          # Prompt A（掛 Ref1）
+    url_gen: https://api.openai.com/v1/images/generations     # Prompt B
+    size: 1024x1536
+    quality: high
+    output_format: png
+    # input_fidelity 不傳（官方：2.x 不允許改）
+    price_per_1m: {text_in: 5.0, image_in: 8.0, image_out: 30.0}   # developers.openai.com/api/docs/pricing（2026-11-28 讀取）
+    estimate_usd: 0.25                  # 冒煙前的預估；之後改用實測最大值
+    key_env: OPENAI_API_KEY
+  nano:
+    name: Nano Banana Pro
+    generator: Nano Banana Pro (gemini-3-pro-image)
+    model: gemini-3-pro-image
+    url: https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-image:generateContent
+    image_size: 2K
+    aspect_ratio: "2:3"
+    price_per_1m: {in: 2.0, image_out: 120.0}   # aistudio.google.com/docs/pricing（2026-11-28 讀取；2K ≈ $0.134）
+    estimate_usd: 0.15
+    key_env: GEMINI_API_KEY
+
+measure:
+  crop_expand: 0.35                     # 臉部裁切 = 臉框長邊 ×1.35（同 #5 正典）
+  crop_min_px: 512
