@@ -91,6 +91,8 @@ Almond-shaped eyes, relaxed lids, a quiet and kind gaze.
 
 ## 階段 A2：年輕化編輯（Jacky 2026-11-28 決定，取代恢復 #5）
 
+> **Y1／Y2 已停用**（Jacky 2026-11-28 看過冒煙：和原圖看不出差別；其餘 22 張不跑）。改試只改表情的 P1／P2（見下）。
+
 程式 `scripts/lumen/face_design_a2.py` 讀下面「### Y1」「### Y2」的第一個 ```text 區塊（不要改標題與區塊格式）。
 輸入圖＝ gpt-image Prompt A 在 `face_design_a_20261128_1122` 標「是」的那張圖本身（不掛 Ref1）；gpt-image edit 模式、同一固定版本。
 
@@ -114,4 +116,25 @@ Make this same woman look about four years younger, like a fresh-faced 23 to 24 
 same face shape, eyes, nose, lips, eyebrows, hair and highlights, makeup, expression, clothing, pose, lighting and background.
 Refine the signs of age: smoother skin under the eyes and around the mouth, no nasolabial folds,
 slightly fuller and softer cheeks, brighter youthful skin. Realistic photograph, natural skin texture.
+```
+
+### P1
+
+只改表情（Jacky 2026-11-28：顯老主因是整體氣質太成熟、太賢慧；改成靈動、古靈精怪、有點調皮；不露齒大笑）：
+
+```text
+Change only her expression. Bright, lively eyes with a playful, mischievous sparkle,
+and a small teasing smile with lips closed, one corner of her mouth lifted slightly higher,
+as if she is about to tell you a little secret.
+Keep the same person: same face shape, eyes, nose, lips, hair and highlights, makeup, clothing, pose, lighting and background.
+Realistic photograph, natural skin texture.
+```
+
+### P2
+
+```text
+Change only her expression. Wide-awake, curious eyes, eyebrows slightly raised,
+and a cheeky little smile with lips closed, full of youthful energy.
+Keep the same person: same face shape, eyes, nose, lips, hair and highlights, makeup, clothing, pose, lighting and background.
+Realistic photograph, natural skin texture.
 ```

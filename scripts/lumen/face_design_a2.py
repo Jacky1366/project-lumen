@@ -1,17 +1,19 @@
-"""臉部重新設計實驗 階段 A2：年輕化編輯（issue #13；設定 configs\\face_design\\a2.yaml；prompt 全文 experiments\\face_design\\prompts.md）。
+"""臉部重新設計實驗 階段 A2：編輯階段 A 的圖（issue #13；設定 configs\\face_design\\a2.yaml；prompt 全文 experiments\\face_design\\prompts.md）。
 
-輸入：階段 A 審核場標「是」的 gpt-image Prompt A 原圖（12 張）；每張 Y1（輕）、Y2（中）各 1 張，共 24 張。
+prompt 組（--set）：
+    Y  年輕化 Y1（輕）／Y2（中）；輸入＝階段 A 審核場標「是」的 gpt-image Prompt A 12 張。冒煙後停用（Jacky 2026-11-28）
+    P  只改表情 P1／P2（靈動、調皮，不露齒大笑）；輸入 2 張
 工具：只用 gpt-image（a.yaml 的 tools.gpt，同一固定版本），edit 模式，輸入圖就是原圖本身（不掛 Ref1）。
 資料：L:\\LumenData\\experiments\\face_design\\<run>\\（plan.json、candidates\\、calls.jsonl、scores.json、compare\\）。
 
-    plan       依階段 A 審核結果與 Y1／Y2 產生 24 題 → plan.json（已存在且內容不同就停止）
-    estimate   已花費（本 run）＋還沒完成的題目 × 每張預估，對照 A2 上限
-    generate   --scale smoke（smoke_source 的 Y1、Y2）| full（全部 24 張）；每張最多 max_attempts 次；calls.jsonl 只新增
-    score      （CPU）InsightFace：臉框、yaw／pitch、年齡、Ref1 相似度（只記錄）→ scores.json；
-               另做「原圖｜Y1｜Y2」對照圖到 compare\\（給 Jacky 看，不進審核）
+    plan       --set：輸入圖 × 該組 prompt → plan.json（已存在且內容不同就停止）
+    estimate   --set：已花費（A2 所有組合計）＋該組還沒完成的題目 × 每張預估，對照 A2 上限
+    generate   --set --scale smoke（smoke_sources）| full；停用的組不送；每張最多 max_attempts 次；calls.jsonl 只新增
+    score      --set（CPU）InsightFace：臉框、yaw／pitch、年齡、Ref1 相似度（只記錄）→ scores.json；
+               另做「原圖｜各 prompt」並排比較圖到 compare\\（給 Jacky 看，不進審核）
 
 金鑰只從環境變數讀，不寫檔、不印出。
-用法：C:\\Lumen\\envs\\qc\\Scripts\\python.exe -X utf8 scripts\\lumen\\face_design_a2.py generate --scale smoke
+用法：C:\\Lumen\\envs\\qc\\Scripts\\python.exe -X utf8 scripts\\lumen\\face_design_a2.py generate --set P --scale smoke
 """
 import argparse
 import re
@@ -38,58 +40,70 @@ def cfg_load():
     return cfg
 
 
-def run_dir(cfg, run=None):
-    return Path(load_config()["data_root"]) / cfg["root"] / (run or cfg["run"])
+def run_dir(cfg, run):
+    return Path(load_config()["data_root"]) / cfg["root"] / run
 
 
-def read_prompts(cfg):
+def all_calls(cfg):
+    """A2 所有組的 calls.jsonl（預算合計）。"""
+    return [c for st in cfg["sets"].values() for c in read_jsonl(run_dir(cfg, st["run"]) / "calls.jsonl")]
+
+
+def read_prompts(cfg, st):
     text = (APP_DIR / cfg["prompts"]).read_text(encoding="utf-8")
     out = {m.group(1): m.group(2).strip()
-           for m in re.finditer(r"^### (Y\d)\s*$.*?^```text\n(.*?)^```", text, re.M | re.S)}
-    if set(out) != set(cfg["strengths"]):
+           for m in re.finditer(r"^### ([YP]\d)\s*$.*?^```text\n(.*?)^```", text, re.M | re.S)}
+    if not set(st["strengths"]) <= set(out):
         sys.exit(f"prompts.md 解析失敗：找到 {sorted(out)}")
-    return out
+    return {k: out[k] for k in st["strengths"]}
 
 
-def sources(cfg):
-    """階段 A 審核場（正式題、目前標記）標「是」、且是指定工具與 Prompt 的原圖。"""
+def sources(cfg, st):
+    """review_yes：階段 A 審核場（正式題、目前標記）標「是」、且是指定工具與 Prompt 的原圖；或直接列出 image_id。"""
     from lumen.db import connect
     s = cfg["source"]
     acfg = dict(cfg["a"], run=s["run"])
     con = connect(load_config()["db_path"])
     rows, _ = fd.review_rows(acfg, con, s["session"])
-    return sorted((r for r in rows if r["label"] == "yes" and r["tool_key"] == s["tool"] and r["variant"][0] == s["prompt_variant"]),
-                  key=lambda r: r["image_id"])
+    if st["sources"] == "review_yes":
+        return sorted((r for r in rows if r["label"] == "yes" and r["tool_key"] == s["tool"] and r["variant"][0] == s["prompt_variant"]),
+                      key=lambda r: r["image_id"])
+    by = {r["image_id"]: r for r in rows}
+    miss = [i for i in st["sources"] if i not in by]
+    if miss:
+        sys.exit(f"輸入圖不在階段 A 審核場：{miss}")
+    return [by[i] for i in st["sources"]]
 
 
 def do_plan(cfg, args):
-    p = read_prompts(cfg)
-    od = run_dir(cfg)
-    src = sources(cfg)
-    if not any(r["image_id"] == cfg["smoke_source"] for r in src):
-        sys.exit(f"smoke_source {cfg['smoke_source']} 不在輸入圖裡")
+    st = cfg["sets"][args.set]
+    p = read_prompts(cfg, st)
+    od = run_dir(cfg, st["run"])
+    src = sources(cfg, st)
+    if set(st["smoke_sources"]) - {r["image_id"] for r in src}:
+        sys.exit(f"smoke_sources {st['smoke_sources']} 不全在輸入圖裡")
     items = []
     for r in src:
         f = Path(r["file"])
-        for y in cfg["strengths"]:
-            items.append({"image_id": f"fd3_{r['image_id'][4:]}_{y}", "tool": cfg["tool"], "strength": y,
-                          "source_image_id": r["image_id"], "source_sha": r["image_sha"], "input_file": str(f),
+        for y in st["strengths"]:
+            items.append({"image_id": f"{st['id_prefix']}_{r['image_id'][4:]}_{y}", "tool": cfg["tool"], "set": args.set,
+                          "strength": y, "source_image_id": r["image_id"], "source_sha": r["image_sha"], "input_file": str(f),
                           "input_sha256": sha256(f), "reference": None, "text": p[y],
-                          "smoke": r["image_id"] == cfg["smoke_source"],
+                          "smoke": r["image_id"] in st["smoke_sources"],
                           "source_label": {"label": r["label"], "K": r["K"], "V": r["V"]}})
-    out = {"prepared_at": now_iso(), "config": str(CONFIG.relative_to(APP_DIR)), "prompts": cfg["prompts"],
+    out = {"prepared_at": now_iso(), "config": str(CONFIG.relative_to(APP_DIR)), "set": args.set, "prompts": cfg["prompts"],
            "prompts_sha256": sha256(APP_DIR / cfg["prompts"]), "source_session": cfg["source"]["session"],
            "n_sources": len(src), "items": items}
     old = read_json(od / "plan.json", None)
     key = lambda i: (i["image_id"], i["text"], i["input_sha256"])   # noqa: E731
     if old:
         if [key(i) for i in old["items"]] == [key(i) for i in items]:
-            print("plan.json 已存在且相同")
+            print(f"plan（{args.set}）：plan.json 已存在且相同")
             return
         sys.exit(f"既有 {od / 'plan.json'} 內容不同；不覆寫，停止")
     (od / "candidates").mkdir(parents=True, exist_ok=True)
     write_json(od / "plan.json", out)
-    print(f"plan：輸入 {len(src)} 張 × {len(cfg['strengths'])} 種強度 = {len(items)} 題 → {od / 'plan.json'}")
+    print(f"plan（{args.set}）：輸入 {len(src)} 張 × {len(st['strengths'])} 種 = {len(items)} 題 → {od / 'plan.json'}")
 
 
 def unit_est(cfg, calls):
@@ -97,25 +111,29 @@ def unit_est(cfg, calls):
 
 
 def do_estimate(cfg, args):
-    od = run_dir(cfg)
+    od = run_dir(cfg, cfg["sets"][args.set]["run"])
     plan = read_json(od / "plan.json", None) or sys.exit("缺少 plan.json（先 plan）")
-    calls = read_jsonl(od / "calls.jsonl")
+    calls = all_calls(cfg)
     done = {c["image_id"] for c in calls if c["status"] == "ok"}
-    todo = [i for i in plan["items"] if i["image_id"] not in done]
+    todo = [i for i in plan["items"] if i["image_id"] not in done and (args.scale != "smoke" or i["smoke"])]
     tot, u = fd.spent(calls), unit_est(cfg, calls)
-    print(f"已花費（A2）：${tot:.4f}；剩 {len(todo)} 張 × ${u:.4f}；預估總額 ${tot + len(todo) * u:.2f}／上限 ${cfg['budget_usd']}")
+    print(f"已花費（A2 所有組）：${tot:.4f}；{args.set} 剩 {len(todo)} 張 × ${u:.4f}；"
+          f"預估總額 ${tot + len(todo) * u:.2f}／上限 ${cfg['budget_usd']}")
     if tot + len(todo) * u > cfg["budget_usd"]:
         sys.exit("超過上限，停止")
 
 
 def do_generate(cfg, args):
+    st = cfg["sets"][args.set]
+    if st.get("stopped"):
+        sys.exit(f"{args.set} 組已停用（a2.yaml），不送")
     t = cfg["a"]["tools"][cfg["tool"]]
     key = fd.get_key(t["key_env"])
     if not key:
         sys.exit(f"{t['key_env']}：沒有；停止")
-    od = run_dir(cfg)
+    od = run_dir(cfg, st["run"])
     plan = read_json(od / "plan.json", None) or sys.exit("缺少 plan.json（先 plan）")
-    calls = read_jsonl(od / "calls.jsonl")
+    calls = all_calls(cfg)   # 預算看 A2 所有組；image_id 各組不重複
     items = [i for i in plan["items"] if args.scale == "full" or i["smoke"]]
     before_c = images_on_c_drive()
     for it in items:
@@ -151,14 +169,15 @@ def do_generate(cfg, args):
         print(f"{it['image_id']}：{rec['status']} {rec['seconds']}s ${usd:.4f}"
               + (f" {rec.get('width')}×{rec.get('height')}" if img else f" {str(rec.get('error'))[:300]}"), flush=True)
     new_c = sorted(set(images_on_c_drive()) - set(before_c))
-    print(f"A2 累計花費 ${fd.spent(calls):.4f}／上限 ${cfg['budget_usd']}；C 槽新圖片：{new_c or '無'}")
+    print(f"A2 累計花費（所有組）${fd.spent(calls):.4f}／上限 ${cfg['budget_usd']}；C 槽新圖片：{new_c or '無'}")
 
 
 def do_score(cfg, args):
     from PIL import Image
-    acfg = dict(cfg["a"], root=cfg["root"], run=cfg["run"])
+    run = cfg["sets"][args.set]["run"]
+    acfg = dict(cfg["a"], root=cfg["root"], run=run)
     fd.do_score(acfg, argparse.Namespace(run=None))
-    od = run_dir(cfg)
+    od = run_dir(cfg, run)
     plan = read_json(od / "plan.json", None)
     calls = {c["image_id"]: c for c in read_jsonl(od / "calls.jsonl") if c["status"] == "ok"}
     out = od / "compare"
@@ -176,7 +195,7 @@ def do_score(cfg, args):
         for k, im in enumerate(ims):
             canvas.paste(im, (512 * k, 0))
         canvas.save(dest, quality=92)
-        print(f"對照圖（原圖｜{'｜'.join(i['strength'] for i in its)}）：{dest}")
+        print(f"並排比較圖（原圖｜{'｜'.join(i['strength'] for i in its)}）：{dest}")
 
 
 def main():
@@ -184,6 +203,7 @@ def main():
     modes = {"plan": do_plan, "estimate": do_estimate, "generate": do_generate, "score": do_score}
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=list(modes))
+    ap.add_argument("--set", choices=["Y", "P"], required=True)
     ap.add_argument("--scale", choices=["smoke", "full"])
     args = ap.parse_args()
     if args.mode == "generate" and not args.scale:
