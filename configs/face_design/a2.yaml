@@ -25,6 +25,9 @@ sets:
     strengths: [M1, M2]
     sources: [fd2_G_A_G2_02, fd2_G_A_G3_03]
     smoke_sources: [fd2_G_A_G2_02, fd2_G_A_G3_03]
+    stopped: true                       # Jacky 2026-11-28：沒有一張更年輕（卸妝反而更老）；fd5_G_A_G3_03_M2 因 OpenAI 額度用完沒產出，跳過
+# 停損規則定案（Jacky 2026-11-28）：接受目前的成熟溫柔版本，之後不再嘗試年輕化
+canon_source: fd2_G_A_G3_03             # 正典源頭（階段 B 參考圖；Jacky 2026-11-28 選定）
 source:                                 # 輸入圖來源：階段 A 審核場
   run: 20261128_fd002
   session: face_design_a_20261128_1122
