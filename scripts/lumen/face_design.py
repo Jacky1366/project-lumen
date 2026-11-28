@@ -166,9 +166,10 @@ def call_gpt(t, it, key):
     params = {"model": t["model"], "prompt": it["text"], "size": t["size"], "quality": t["quality"],
               "output_format": t["output_format"], "n": "1"}
     hdr = {"Authorization": f"Bearer {key}"}
-    if it["reference"]:
-        with open(ref1_path(), "rb") as fh:   # 唯讀
-            r = requests.post(t["url_edit"], headers=hdr, data=params, files={"image": ("ref1.png", fh, "image/png")}, timeout=600)
+    if it["reference"] or it.get("input_file"):
+        src = Path(it["input_file"]) if it.get("input_file") else ref1_path()   # 階段 A2：輸入圖＝原圖本身；兩者都唯讀
+        with open(src, "rb") as fh:
+            r = requests.post(t["url_edit"], headers=hdr, data=params, files={"image": (src.name, fh, "image/png")}, timeout=600)
         endpoint = t["url_edit"]
     else:
         body = dict(params, n=1)

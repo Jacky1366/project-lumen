@@ -1,0 +1,24 @@
+# 臉部重新設計實驗 階段 A2：年輕化編輯（issue #13；Jacky 2026-11-28 決定，不恢復 #5）
+# 程式：scripts/lumen/face_design_a2.py；prompt 全文：experiments/face_design/prompts.md（### Y1、### Y2）
+# 外部生成，商用條款確認前只當實驗（11-21 決定）
+
+root: experiments/face_design           # 相對於 data_root（L:\LumenData）
+run: 20261128_fd003                     # 冒煙 2 張與正式 24 張同一個 run（冒煙就是正式題的前 2 張）
+source:                                 # 輸入：階段 A 審核場標「是」的 gpt-image Prompt A 原圖
+  run: 20261128_fd002
+  session: face_design_a_20261128_1122
+  tool: gpt
+  prompt_variant: A
+smoke_source: fd2_G_A_G2_02             # 冒煙用的原圖（同一張的 Y1、Y2）：階段 A「是＋V＋K」，正是 A2 要解決的情況
+strengths: [Y1, Y2]
+prompts: experiments/face_design/prompts.md
+budget_usd: 5.0                         # A2 自己的上限（只算本 run 的 calls.jsonl）；送出前「已花費＋這張預估」超過就不送
+max_attempts: 2
+
+tool: gpt                               # 只用 gpt-image；參數沿用 a.yaml 的 tools.gpt（同一固定版本）
+estimate_usd: 0.06                      # 階段 A 掛 Ref1 實測 $0.0500；之後改用本 run 實測最大值
+
+review:
+  seed: 20261129
+  batch_prefix: face_design_a2
+  confirm_prefix: face_design_a2_confirm

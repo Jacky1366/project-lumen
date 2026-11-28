@@ -88,3 +88,30 @@ Almond-shaped eyes, relaxed lids, a quiet and kind gaze.
   - A、B 年齡改成 about 24 years old, fresh-faced；a faint soft smile 改成 the faintest hint of a smile
   - 理由：fd_G_A_01 像 Luna 但稍微老一點；過去資料顯示笑容越明顯越顯老
 - 冒煙（run `20261128_fd001`）用的是修改前的版本，全文在 git 歷史（commit 7bf5dfe）與 fd001 的 `plan.json`
+
+## 階段 A2：年輕化編輯（Jacky 2026-11-28 決定，取代恢復 #5）
+
+程式 `scripts/lumen/face_design_a2.py` 讀下面「### Y1」「### Y2」的第一個 ```text 區塊（不要改標題與區塊格式）。
+輸入圖＝ gpt-image Prompt A 在 `face_design_a_20261128_1122` 標「是」的那張圖本身（不掛 Ref1）；gpt-image edit 模式、同一固定版本。
+
+### Y1
+
+輕：
+
+```text
+Make this same woman look about two years younger. Keep everything else exactly the same:
+same face shape, eyes, nose, lips, eyebrows, hair and highlights, makeup, expression, clothing, pose, lighting and background.
+Only refine the signs of age: smoother skin under the eyes and around the mouth, no nasolabial folds.
+Realistic photograph, natural skin texture.
+```
+
+### Y2
+
+中：
+
+```text
+Make this same woman look about four years younger, like a fresh-faced 23 to 24 year old. Keep everything else exactly the same:
+same face shape, eyes, nose, lips, eyebrows, hair and highlights, makeup, expression, clothing, pose, lighting and background.
+Refine the signs of age: smoother skin under the eyes and around the mouth, no nasolabial folds,
+slightly fuller and softer cheeks, brighter youthful skin. Realistic photograph, natural skin texture.
+```
