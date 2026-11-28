@@ -32,6 +32,8 @@ tasks:
   # 正典核准頁顯示生成器與「翻轉圖」（Jacky 2026-11-24）；粗篩「是不是她」維持盲測、不顯示
   canon_approve: {page: single, question: 核准為正典候選, buttons: [["yes", 核准, "1"], ["no", 不核准, "2"], ["unsure", 不確定, "3"]],
                   show_info: true}
+  # 臉部重新設計實驗（#13，Jacky 2026-11-28）：不顯示 Ref1、工具與 prompt（盲測），不放錨點（問題不同）
+  face_design:   {page: single, question: 這是不是 Jacky 心中的 Luna？, buttons: [["yes", 是, "1"], ["no", 不是, "2"], ["unsure", 不確定, "3"]]}
   like:          {page: pair, question: 哪張比較像她}
   old:           {page: pair, question: 哪張比較老}
   retouch:       {page: pair, question: 原圖 vs 修正版：哪張比較好}

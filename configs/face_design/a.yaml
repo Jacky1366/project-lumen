@@ -3,18 +3,21 @@
 # 外部生成，商用條款確認前只當實驗（11-21 決定）；外部生成圖可當候選只限 #13
 
 root: experiments/face_design           # 相對於 data_root（L:\LumenData）
-run: 20261128_fd001
+# 冒煙在 20261128_fd001（舊版 prompt，3 張，不進審核場）；正式 45 張在 20261128_fd002（Jacky 2026-11-28 冒煙後修改）
+run: 20261128_fd002
+smoke_run: 20261128_fd001
+favorite: fd_G_A_01                     # Jacky 冒煙時看好的圖（fd001）；保留給之後比較，不進審核場
 prompts: experiments/face_design/prompts.md   # 相對於 repo
-budget_usd: 10.0                        # 總上限；送出前「已花費＋這張預估」超過就不送、停止
-max_attempts: 2                         # 同一張最多送 2 次（失敗重試 1 次），重試也計入預算
+budget_usd: 10.0                        # 總上限（root 底下所有 run 的 calls.jsonl 合計，含冒煙）；送出前「已花費＋這張預估」超過就不送、停止
+max_attempts: 2                         # 同一張最多送 2 次（失敗重試 1 次），重試也計入預算；429 且 quota limit 0 不算
 
-quota:                                  # 每個工具：Prompt A 張數、Prompt B 每種眼睛張數
-  A: 6
-  B_per_eye: 3
-smoke:                                  # 每個工具冒煙的那一張（Jacky 指定）
-  gpt: A
-  nano: E1
-  seedream: E1
+quota:                                  # 每個工具：Prompt A 每種眼神張數、Prompt B 每種眼睛張數
+  A_per_gaze: 4
+  B_per_eye: 1
+
+review:
+  seed: 20261128
+  batch_prefix: face_design_a
 
 tools:
   gpt:
@@ -28,7 +31,7 @@ tools:
     output_format: png
     # input_fidelity 不傳（官方：2.x 不允許改）
     price_per_1m: {text_in: 5.0, image_in: 8.0, image_out: 30.0}   # developers.openai.com/api/docs/pricing（2026-11-28 讀取）
-    estimate_usd: 0.25                  # 冒煙前的預估；之後改用實測最大值
+    estimate_usd: 0.06                  # 冒煙實測 $0.0500（A，掛 Ref1）；之後改用實測最大值
     key_env: OPENAI_API_KEY
   nano:
     name: Nano Banana Pro
@@ -53,7 +56,7 @@ tools:
     aspect_ratio: "2:3"
     output_format: png
     doc_price_usd: 0.035                # wavespeed.ai 模型頁 2k（2026-11-28 讀取；折扣後 $0.03325）
-    estimate_usd: 0.04
+    estimate_usd: 0.05                  # 冒煙實測 $0.0333（文字生圖）；edit 掛圖約 $0.043（web_edit 實測）
     poll_seconds: 3
     timeout_seconds: 600
     key_env: WAVESPEED_API_KEY
@@ -61,3 +64,4 @@ tools:
 measure:
   crop_expand: 0.35                     # 臉部裁切 = 臉框長邊 ×1.35（同 #5 正典）
   crop_min_px: 512
+  crop_size: 512                        # 審核頁用的裁切圖邊長

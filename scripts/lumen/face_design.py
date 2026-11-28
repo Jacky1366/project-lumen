@@ -1,13 +1,19 @@
 """臉部重新設計實驗 階段 A（issue #13；設定 configs\\face_design\\a.yaml；prompt 全文 experiments\\face_design\\prompts.md）。
 
-外部圖片模型設計臉：gpt-image（OpenAI）與 Nano Banana Pro（Google）各 15 張（Prompt A 掛 Ref1 6 張、Prompt B 三種眼睛各 3 張）。
-資料：L:\\LumenData\\experiments\\face_design\\<run>\\（plan.json、candidates\\、calls.jsonl、scores.json）。
+外部圖片模型設計臉：gpt-image（OpenAI）、Nano Banana Pro（Google）、Seedream（WaveSpeed）各 15 張
+（Prompt A 掛 Ref1：三種眼神各 4 張；Prompt B 不掛圖：三種眼睛各 1 張）。冒煙在 smoke_run（舊版 prompt），不進審核場。
+資料：L:\\LumenData\\experiments\\face_design\\<run>\\（plan.json、candidates\\、calls.jsonl、scores.json、crops\\）。
 
-    keys      只回報兩把金鑰「有／沒有」（不印出值）
-    plan      依 prompts.md 與配額產生 30 題 → plan.json（已存在且內容不同就停止）
-    generate  --tool gpt|nano（--smoke：只送冒煙那一張；--only <id>）。送出前檢查總預算；
-              每張最多送 max_attempts 次；calls.jsonl 只新增
-    score     （CPU）InsightFace：臉框、臉部裁切大小、yaw／pitch、年齡、Ref1 相似度（只記錄）→ scores.json
+    keys          只回報金鑰「有／沒有」（不印出值）
+    plan          依 prompts.md 與配額產生 45 題 → plan.json（已存在且內容不同就停止）
+    estimate      重新估算：已花費（root 底下所有 run）＋還沒完成的題目 × 每張預估，對照上限
+    generate      --tool gpt|nano|seedream（--only <id>）。送出前檢查總預算（所有 run 合計，含冒煙）；
+                  每張最多送 max_attempts 次（429 且 quota limit 0 不算）；calls.jsonl 只新增
+    score         （CPU）InsightFace：臉框、臉部裁切大小、yaw／pitch、年齡、Ref1 相似度（只記錄）→ scores.json
+                  --run 指定其他 run（例如冒煙）
+    import        冒煙 run 與正式 run 都匯入 lumen.db（generator＝模型名；params 標外部生成、實驗、商用僅實驗；
+                  冒煙圖標 smoke，fd_G_A_01 另標「Jacky 冒煙時看好的圖」）；正式圖做臉部裁切（×1.35、512 px）
+    build-review  審核場「這是不是 Jacky 心中的 Luna？」：只放正式 run、不放錨點、10% 重複、亂數排序；不顯示工具與 prompt
 
 金鑰只從環境變數讀（目前程序，沒有再讀 Windows 使用者環境變數），不寫檔、不印出。
 用法：C:\\Lumen\\envs\\qc\\Scripts\\python.exe -X utf8 scripts\\lumen\\face_design.py generate --tool gpt --smoke
@@ -40,8 +46,8 @@ def cfg_load():
         return yaml.safe_load(f)
 
 
-def run_dir(cfg):
-    return Path(load_config()["data_root"]) / cfg["root"] / cfg["run"]
+def run_dir(cfg, run=None):
+    return Path(load_config()["data_root"]) / cfg["root"] / (run or cfg["run"])
 
 
 def get_key(name):
@@ -57,13 +63,13 @@ def get_key(name):
 
 
 def read_prompts(cfg):
-    """prompts.md：「## Prompt A」「## Prompt B」「### E1..E3」下面的第一個 ```text 區塊。"""
+    """prompts.md：「## Prompt A」「## Prompt B」「### G1..G3」「### E1..E3」下面的第一個 ```text 區塊。"""
     text = (APP_DIR / cfg["prompts"]).read_text(encoding="utf-8")
     out = {}
-    for m in re.finditer(r"^#{2,3} (Prompt A|Prompt B|E\d)\s*$(.*?)^```text\n(.*?)^```", text, re.M | re.S):
+    for m in re.finditer(r"^#{2,3} (Prompt A|Prompt B|[EG]\d)\s*$(.*?)^```text\n(.*?)^```", text, re.M | re.S):
         out[m.group(1)] = m.group(3).strip()
-    need = {"Prompt A", "Prompt B", "E1", "E2", "E3"}
-    if set(out) != need or "{EYES}" not in out["Prompt B"]:
+    need = {"Prompt A", "Prompt B", "G1", "G2", "G3", "E1", "E2", "E3"}
+    if set(out) != need or "{EYES}" not in out["Prompt B"] or "{GAZE}" not in out["Prompt A"]:
         sys.exit(f"prompts.md 解析失敗：找到 {sorted(out)}")
     return out
 
@@ -80,15 +86,16 @@ def do_plan(cfg, args):
     od = run_dir(cfg)
     items = []
     for tool in cfg["tools"]:
-        variants = [("A", None)] * q["A"] + [(e, e) for e in ("E1", "E2", "E3") for _ in range(q["B_per_eye"])]
+        variants = [("A", g) for g in ("G1", "G2", "G3") for _ in range(q["A_per_gaze"])] + \
+                   [("B", e) for e in ("E1", "E2", "E3") for _ in range(q["B_per_eye"])]
         n = {}
-        for v, eye in variants:
-            n[v] = n.get(v, 0) + 1
-            iid = f"fd_{TOOL_KEY[tool]}_{v}_{n[v]:02d}"
-            text = p["Prompt A"] if v == "A" else p["Prompt B"].replace("{EYES}", p[eye])
-            items.append({"image_id": iid, "tool": tool, "prompt_variant": "A" if v == "A" else "B", "eyes": eye,
-                          "reference": "ref1.png" if v == "A" else None, "text": text,
-                          "smoke": v == cfg["smoke"][tool] and n[v] == 1})
+        for pv, var in variants:
+            n[var] = n.get(var, 0) + 1
+            iid = f"fd2_{TOOL_KEY[tool]}_{pv}_{var}_{n[var]:02d}"
+            text = p["Prompt A"].replace("{GAZE}", p[var]) if pv == "A" else p["Prompt B"].replace("{EYES}", p[var])
+            items.append({"image_id": iid, "tool": tool, "prompt_variant": pv, "variant": var,
+                          "gaze": var if pv == "A" else None, "eyes": var if pv == "B" else None,
+                          "reference": "ref1.png" if pv == "A" else None, "text": text, "smoke": False})
     out = {"prepared_at": now_iso(), "config": str(CONFIG.relative_to(APP_DIR)), "prompts": cfg["prompts"],
            "prompts_sha256": sha256(APP_DIR / cfg["prompts"]), "items": items}
     old = read_json(od / "plan.json", None)
@@ -118,13 +125,37 @@ def spent(calls):
     return round(sum(c.get("cost_usd") or 0 for c in calls), 6)
 
 
+def all_calls(cfg):
+    """root 底下所有 run 的 calls.jsonl（預算含冒煙）。"""
+    root = Path(load_config()["data_root"]) / cfg["root"]
+    return [c for f in sorted(root.glob("*/calls.jsonl")) for c in read_jsonl(f)]
+
+
+def do_estimate(cfg, args):
+    calls = all_calls(cfg)
+    od = run_dir(cfg)
+    plan = read_json(od / "plan.json", None) or sys.exit("缺少 plan.json（先 plan）")
+    done = {c["image_id"] for c in calls if c["status"] == "ok"}
+    tot = spent(calls)
+    print(f"已花費（所有 run）：${tot:.4f}")
+    rest = 0.0
+    for tool in cfg["tools"]:
+        todo = [i for i in plan["items"] if i["tool"] == tool and i["image_id"] not in done]
+        u = unit_est(cfg, tool, calls)
+        rest += len(todo) * u
+        print(f"{tool}：剩 {len(todo)} 張 × ${u:.4f} = ${len(todo) * u:.2f}")
+    print(f"預估總額 ${tot + rest:.2f}／上限 ${cfg['budget_usd']}：{'通過' if tot + rest <= cfg['budget_usd'] else '超過，停止'}")
+    if tot + rest > cfg["budget_usd"]:
+        sys.exit(1)
+
+
 def quota_zero(c):
     return c.get("http_status") == 429 and "limit: 0" in json.dumps(c.get("error"), ensure_ascii=False)
 
 
 def unit_est(cfg, tool, calls):
     m = [c["cost_usd"] for c in calls if c["tool"] == tool and c.get("cost_usd")]
-    return max(m) if m else cfg["tools"][tool]["estimate_usd"]
+    return max(m + [cfg["tools"][tool]["estimate_usd"]])
 
 
 def ext_of(b):
@@ -259,10 +290,8 @@ def do_generate(cfg, args):
         sys.exit(f"{t['key_env']}：沒有；停止")
     od = run_dir(cfg)
     plan = read_json(od / "plan.json", None) or sys.exit("缺少 plan.json（先 plan）")
-    calls = read_jsonl(od / "calls.jsonl") if (od / "calls.jsonl").exists() else []
+    calls = all_calls(cfg)   # 預算與嘗試次數都看所有 run（image_id 不重複）
     items = [i for i in plan["items"] if i["tool"] == args.tool]
-    if args.smoke:
-        items = [i for i in items if i["smoke"]]
     if args.only:
         items = [i for i in items if i["image_id"] == args.only]
     before_c = images_on_c_drive()
@@ -304,7 +333,7 @@ def do_generate(cfg, args):
 def do_score(cfg, args):
     from scoring import FaceScorer
     char, pipe = load("luna")
-    od = run_dir(cfg)
+    od = run_dir(cfg, args.run)
     calls = [c for c in read_jsonl(od / "calls.jsonl") if c["status"] == "ok"]
     scores = read_json(od / "scores.json", {"images": {}})
     scorer = None
@@ -332,17 +361,135 @@ def do_keys(cfg, args):
         print(f"{t['key_env']}：{'有' if get_key(t['key_env']) else '沒有'}")
 
 
+# ---------------------------------------------------------------- 素材庫與審核
+SCORE_TOOL = "InsightFace buffalo_l（CPU）"
+
+
+def snapshot_db(tag):
+    import sqlite3
+    from contextlib import closing
+    dbc = load_config()
+    src, out = Path(dbc["db_path"]), Path(dbc["snapshot_dir"])
+    out.mkdir(parents=True, exist_ok=True)
+    dst = out / f"lumen_{time.strftime('%Y%m%d_%H%M%S')}_before_{tag}.db"
+    with closing(sqlite3.connect(f"{src.resolve().as_uri()}?mode=ro", uri=True)) as s, closing(sqlite3.connect(dst)) as d:
+        s.backup(d)
+    print(f"資料庫備份：{dst}")
+
+
+def make_crop(cfg, src, bbox, dest):
+    from PIL import Image
+    x1, y1, x2, y2 = bbox
+    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+    half = max(x2 - x1, y2 - y1) * (1 + cfg["measure"]["crop_expand"]) / 2
+    box = tuple(round(v) for v in (cx - half, cy - half, cx + half, cy + half))
+    with open(src, "rb") as fh:
+        img = Image.open(fh).convert("RGB")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        img.crop(box).resize((cfg["measure"]["crop_size"],) * 2, Image.LANCZOS).save(dest)
+
+
+def do_import(cfg, args):
+    from lumen.db import connect, rel
+    root = Path(load_config()["data_root"])
+    con = connect(load_config()["db_path"])
+    have = {r[0] for r in con.execute("SELECT sha FROM images")}
+    have_files = {r[0] for r in con.execute("SELECT path FROM image_files")}
+    rows = []
+    for run, smoke in ((cfg["smoke_run"], True), (cfg["run"], False)):
+        od = run_dir(cfg, run)
+        plan = {i["image_id"]: i for i in read_json(od / "plan.json", None)["items"]}
+        calls = {c["image_id"]: c for c in read_jsonl(od / "calls.jsonl") if c["status"] == "ok"}
+        scores = read_json(od / "scores.json", {"images": {}})["images"]
+        missing = [k for k in calls if k not in scores]
+        if missing:
+            sys.exit(f"{run}：{missing} 還沒量測（先 score --run {run}）")
+        rows += [(od, run, smoke, plan[k], calls[k], scores[k]) for k in calls]
+    todo = [r for r in rows if r[4]["pixel_sha"] not in have]
+    crops = [r for r in rows if not r[2] and r[5]["bbox"]]
+    crop_todo = [r for r in crops if rel(r[0] / "crops" / f"{r[3]['image_id']}.png", root) not in have_files]
+    print(f"匯入：{len(rows)} 張，資料庫還沒有 {len(todo)} 張；要做的臉部裁切 {len(crop_todo)} 張", flush=True)
+    if not todo and not crop_todo:
+        return
+    snapshot_db("face_design_import")
+    now = now_iso()
+    for od, run, smoke, p, c, s in todo:
+        t = cfg["tools"][c["tool"]]
+        params = {"experiment": "#13 face_design", "external_generated": True, "commercial": "experiment_only",
+                  "tool": t["name"], "model": c["model"], "endpoint": c.get("endpoint"), "request": c.get("params"),
+                  "prompt_variant": p["prompt_variant"], "variant": p.get("variant") or p.get("eyes"),
+                  "reference": p["reference"], "image_id": p["image_id"], "smoke": smoke, "cost_usd": c.get("cost_usd"),
+                  "request_id": c.get("request_id") or c.get("response_id") or c.get("task_id")}
+        if p["image_id"] == cfg.get("favorite"):
+            params["jacky_note"] = "Jacky 冒煙時看好的圖"
+        path = rel(c["file"], root)
+        con.execute("""INSERT OR IGNORE INTO images (sha, width, height, path, generator, lora, checkpoint, prompt, seed, params,
+                       source_run, edited, provenance, imported_at) VALUES (?, ?, ?, ?, ?, NULL, NULL, ?, NULL, ?, ?, 0, ?, ?)""",
+                    (c["pixel_sha"], c["width"], c["height"], path, t["generator"], p["text"],
+                     json.dumps(params, ensure_ascii=False), rel(od, root), rel(od / "calls.jsonl", root), now))
+        con.execute("""INSERT OR IGNORE INTO image_files (path, image_sha, role, size, link, imported_at)
+                       VALUES (?, ?, 'original', ?, 'pixels', ?)""", (path, c["pixel_sha"], Path(c["file"]).stat().st_size, now))
+        bb = s["bbox"]
+        ms = [("est_age", None, s["est_age"]), ("head_yaw", None, s["yaw"]), ("head_pitch", None, s["pitch"]),
+              ("face_bbox_long", None, max(bb[2] - bb[0], bb[3] - bb[1]) if bb else None), ("similarity", "ref1.png", s["sim_ref1"])]
+        for metric, ref, v in ms:
+            if v is not None:
+                con.execute("""INSERT OR IGNORE INTO measurements (image_sha, metric, value, tool, tool_version, reference, source,
+                               measured_at, imported_at) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?)""",
+                            (c["pixel_sha"], metric, v, SCORE_TOOL, ref, rel(od / "scores.json", root), now, now))
+    for od, run, smoke, p, c, s in crop_todo:
+        dest = od / "crops" / f"{p['image_id']}.png"
+        if not dest.exists():
+            make_crop(cfg, c["file"], s["bbox"], dest)
+        con.execute("""INSERT OR IGNORE INTO image_files (path, image_sha, role, size, link, imported_at)
+                       VALUES (?, ?, 'crop', ?, 'face_design.py', ?)""", (rel(dest, root), c["pixel_sha"], dest.stat().st_size, now))
+    con.commit()
+    print(f"已匯入 {len(todo)} 張、臉部裁切 {len(crop_todo)} 張")
+
+
+def do_build_review(cfg, args):
+    from lumen.db import connect, init_schema, rel
+    from lumen.review.__main__ import review_config
+    from lumen.review.app import store
+    rcfg = review_config()
+    root = Path(load_config()["data_root"])
+    od = run_dir(cfg)
+    con = connect(load_config()["db_path"])
+    prefix = cfg["review"]["batch_prefix"]
+    if con.execute("SELECT COUNT(*) FROM sessions WHERE batch LIKE ?", (f"{prefix}%",)).fetchone()[0] and not args.force:
+        sys.exit(f"已有 {prefix} 場次；不重建（要另建請加 --force）")
+    calls = [c for c in read_jsonl(od / "calls.jsonl") if c["status"] == "ok"]
+    base = []
+    for c in calls:
+        crop = od / "crops" / f"{c['image_id']}.png"
+        if not crop.exists():
+            print(f"{c['image_id']}：沒有臉部裁切（量不到臉），不放進審核場")
+            continue
+        base.append({"image_sha": c["pixel_sha"], "crop": rel(crop, root), "source_ref": c["image_id"]})
+    snapshot_db("face_design_review")
+    init_schema(con)
+    batch = f"{prefix}_{time.strftime('%Y%m%d_%H%M')}"
+    sids = store.build_batch(con, rcfg, "face_design", base, batch, cfg["review"]["seed"], anchors=False)
+    for sid in sids:
+        n = con.execute("SELECT COUNT(*), SUM(is_repeat) FROM session_items WHERE session_id = ?", (sid,)).fetchone()
+        note = json.loads(con.execute("SELECT note FROM sessions WHERE id = ?", (sid,)).fetchone()[0])
+        print(f"{sid}：{n[0]} 題（正式 {n[0] - n[1]}、重複 {n[1]}），預估 {note['est_minutes']} 分；"
+              f"http://{rcfg['host']}:{rcfg['port']}/s/{sid}/")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["keys", "plan", "generate", "score"])
+    ap.add_argument("mode", choices=["keys", "plan", "estimate", "generate", "score", "import", "build-review"])
     ap.add_argument("--tool", choices=list(TOOL_KEY))
-    ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--only")
+    ap.add_argument("--run")
+    ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
     if args.mode == "generate" and not args.tool:
         sys.exit("generate 需要 --tool")
     cfg = cfg_load()
-    {"keys": do_keys, "plan": do_plan, "generate": do_generate, "score": do_score}[args.mode](cfg, args)
+    {"keys": do_keys, "plan": do_plan, "estimate": do_estimate, "generate": do_generate, "score": do_score,
+     "import": do_import, "build-review": do_build_review}[args.mode](cfg, args)
 
 
 if __name__ == "__main__":
