@@ -18,6 +18,7 @@ quota:                                  # 每個工具：Prompt A 每種眼神�
 review:
   seed: 20261128
   batch_prefix: face_design_a
+  confirm_prefix: face_design_a_confirm   # 隔天確認頁（判定成立時；只放符合的圖、問「是不是她」）
 
 tools:
   gpt:

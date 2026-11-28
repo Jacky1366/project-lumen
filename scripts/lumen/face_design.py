@@ -477,9 +477,115 @@ def do_build_review(cfg, args):
               f"http://{rcfg['host']}:{rcfg['port']}/s/{sid}/")
 
 
+VARIANTS = ["A-G1", "A-G2", "A-G3", "B-E1", "B-E2", "B-E3"]
+
+
+def review_rows(cfg, con, sid):
+    """審核場每張正式題（不含重複題）的目前標記，配上 plan 與 scores。"""
+    od = run_dir(cfg)
+    plan = {i["image_id"]: i for i in read_json(od / "plan.json", None)["items"]}
+    scores = read_json(od / "scores.json", {"images": {}})["images"]
+    its = {r["item_id"]: dict(r) for r in con.execute("SELECT * FROM session_items WHERE session_id = ?", (sid,))}
+    cur = {r["blind_id"]: dict(r) for r in con.execute("SELECT * FROM v_labels_current WHERE session_id = ?", (sid,))}
+    rows, reps = [], []
+    for iid, it in sorted(its.items(), key=lambda x: x[1]["position"]):
+        lab = cur.get(iid) or {}
+        rs = set(json.loads(lab.get("reasons") or "[]"))
+        r = {"item_id": iid, "position": it["position"], "image_id": it["source_ref"], "image_sha": it["image_sha"],
+             "crop": it["crop"], "label": lab.get("label"), "K": "old" in rs, "V": "gentle_gaze" in rs,
+             "reasons": sorted(rs), "note": lab.get("note") or ""}
+        if it["is_repeat"]:
+            reps.append({**r, "repeat_of": it["repeat_of"]})
+            continue
+        p, s = plan[r["image_id"]], scores[r["image_id"]]
+        r.update({"tool": cfg["tools"][p["tool"]]["name"], "tool_key": p["tool"], "variant": f"{p['prompt_variant']}-{p['variant']}",
+                  "file": s["file"], "est_age": s["est_age"], "sim_ref1": s["sim_ref1"], "yaw": s["yaw"], "pitch": s["pitch"]})
+        r["hit"] = r["label"] == "yes" and r["V"] and not r["K"]
+        rows.append(r)
+    return rows, reps
+
+
+def do_verdict(cfg, args):
+    """事先定好的判定（#13）：至少 1 張「是＋V（眼神溫柔）、沒有 K（old）」。只用正式題（重複題不計）的目前標記。
+    年齡、Ref1 相似度只列參考。結果 → <run>\\verdict.json、verdict.md（不覆寫既有檔）。"""
+    from lumen.db import connect
+    con = connect(load_config()["db_path"])
+    sid = args.session or con.execute("SELECT id FROM sessions WHERE batch LIKE ? ORDER BY id DESC",
+                                      (f"{cfg['review']['batch_prefix']}%",)).fetchone()[0]
+    rows, reps = review_rows(cfg, con, sid)
+    unanswered = [r["image_id"] for r in rows + reps if r["label"] is None]
+    if unanswered:
+        sys.exit(f"{sid}：還有 {len(unanswered)} 題沒作答，不判定")
+    byid = {r["item_id"]: r for r in rows}
+    rep = [{"image_id": byid[r["repeat_of"]]["image_id"], "first": byid[r["repeat_of"]]["label"], "second": r["label"],
+            "agree": byid[r["repeat_of"]]["label"] == r["label"],
+            "kv_first": [byid[r["repeat_of"]]["K"], byid[r["repeat_of"]]["V"]], "kv_second": [r["K"], r["V"]]} for r in reps]
+    tools = [t["name"] for t in cfg["tools"].values()]
+    stats = {}
+    for t in tools:
+        for v in VARIANTS + ["合計"]:
+            g = [r for r in rows if r["tool"] == t and (v == "合計" or r["variant"] == v)]
+            stats[f"{t}|{v}"] = {"n": len(g), **{k: sum(r["label"] == k for r in g) for k in ("yes", "no", "unsure")},
+                                 "K": sum(r["K"] for r in g), "V": sum(r["V"] for r in g), "hit": sum(r["hit"] for r in g),
+                                 "age_mean": round(sum(r["est_age"] for r in g) / len(g), 1) if g else None,
+                                 "sim_mean": round(sum(r["sim_ref1"] for r in g) / len(g), 3) if g else None}
+    hits = [r for r in rows if r["hit"]]
+    out = {"session": sid, "judged_at": now_iso(), "rule": "至少 1 張「是＋V、沒有 K」（正式題、目前標記；重複題不計）",
+           "result": "成立" if hits else "不成立", "n_hits": len(hits), "hits": hits, "stats": stats, "repeats": rep,
+           "rows": rows}
+    od = run_dir(cfg)
+    if (od / "verdict.json").exists() and not args.force:
+        sys.exit(f"{od / 'verdict.json'} 已存在；不覆寫（要另存請加 --force，舊檔會保留為 verdict_prev*.json）")
+    if (od / "verdict.json").exists():
+        n = len(list(od.glob("verdict_prev*.json")))
+        (od / "verdict.json").rename(od / f"verdict_prev{n}.json")
+    write_json(od / "verdict.json", out)
+    L = [f"# #13 階段 A 判定（{sid}）", "", f"規則：{out['rule']}", f"結果：**{out['result']}**（{len(hits)} 張）", ""]
+    if hits:
+        L += ["| 檔名 | 工具 | Prompt | 變化 | 估計年齡 | Ref1 相似度 |", "| --- | --- | --- | --- | --- | --- |"]
+        L += [f"| {h['image_id']} | {h['tool']} | {h['variant'][0]} | {h['variant'][2:]} | {h['est_age']} | {h['sim_ref1']:.3f} |"
+              for h in hits]
+    L += ["", "| 工具 | 變化 | 張數 | 是 | 不是 | 不確定 | K | V | 是＋V、沒有 K | 平均年齡 | 平均 Ref1 相似度 |",
+          "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for k, s in stats.items():
+        t, v = k.split("|")
+        L.append(f"| {t} | {v} | {s['n']} | {s['yes']} | {s['no']} | {s['unsure']} | {s['K']} | {s['V']} | {s['hit']} | "
+                 f"{s['age_mean']} | {s['sim_mean']} |")
+    L += ["", f"重複題：{sum(r['agree'] for r in rep)}／{len(rep)} 前後一致（是／不是／不確定）", ""]
+    L += [f"- {r['image_id']}：{r['first']} → {r['second']}；K/V {r['kv_first']} → {r['kv_second']}" for r in rep]
+    (od / "verdict.md").write_text("\n".join(L) + "\n", encoding="utf-8")
+    print("\n".join(L))
+
+
+def do_build_confirm(cfg, args):
+    """隔天確認頁：只放判定符合的圖（verdict.json 的 hits），逐張問「是不是她」（yes_no，盲測，可勾 K／V）；
+    不放錨點、不加重複題。"""
+    from lumen.db import connect, init_schema
+    from lumen.review.__main__ import review_config
+    from lumen.review.app import store
+    rcfg = review_config()
+    v = read_json(run_dir(cfg) / "verdict.json", None)
+    if not v or not v["hits"]:
+        sys.exit("verdict.json 沒有符合的圖，不建確認頁")
+    con = connect(load_config()["db_path"])
+    prefix = cfg["review"]["confirm_prefix"]
+    if con.execute("SELECT COUNT(*) FROM sessions WHERE batch LIKE ?", (f"{prefix}%",)).fetchone()[0] and not args.force:
+        sys.exit(f"已有 {prefix} 場次；不重建（要另建請加 --force）")
+    base = [{"image_sha": h["image_sha"], "crop": h["crop"], "source_ref": h["image_id"]} for h in v["hits"]]
+    snapshot_db("face_design_confirm")
+    init_schema(con)
+    batch = f"{prefix}_{time.strftime('%Y%m%d_%H%M')}"
+    sids = store.build_batch(con, rcfg, "yes_no", base, batch, cfg["review"]["seed"] + 1, anchors=False, repeats=False)
+    for sid in sids:
+        n = con.execute("SELECT COUNT(*) FROM session_items WHERE session_id = ?", (sid,)).fetchone()[0]
+        print(f"{sid}：{n} 題；http://{rcfg['host']}:{rcfg['port']}/s/{sid}/")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["keys", "plan", "estimate", "generate", "score", "import", "build-review"])
+    ap.add_argument("mode", choices=["keys", "plan", "estimate", "generate", "score", "import", "build-review",
+                                     "verdict", "build-confirm"])
+    ap.add_argument("--session")
     ap.add_argument("--tool", choices=list(TOOL_KEY))
     ap.add_argument("--only")
     ap.add_argument("--run")
@@ -489,7 +595,8 @@ def main():
         sys.exit("generate 需要 --tool")
     cfg = cfg_load()
     {"keys": do_keys, "plan": do_plan, "estimate": do_estimate, "generate": do_generate, "score": do_score,
-     "import": do_import, "build-review": do_build_review}[args.mode](cfg, args)
+     "import": do_import, "build-review": do_build_review, "verdict": do_verdict,
+     "build-confirm": do_build_confirm}[args.mode](cfg, args)
 
 
 if __name__ == "__main__":
