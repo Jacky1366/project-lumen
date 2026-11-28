@@ -69,6 +69,15 @@ generation:
   smoke: 3
   pilot: 20
   smoke_gate: {max_ram_peak_mib: 30720, size: [832, 1216]}
+  # 正式批次（剩下 200）的配額：試點後依 Jacky 事先定好的規則（2026-11-27，#5 留言）。
+  # 試點 20 張「是而且沒標 old」= 2（2～3 張：照樣生成，但側臉名額移一半給正面）；側臉 10 張「是」= 1（不觸發「不放側臉」）。
+  # 側臉名額 120（左 60＋右 60）移 60 給正面 → 總數 正面 120、側左 30、側右 30、低頭 40；扣掉試點各 5 張即下面的正式張數
+  full_alloc_rule: "pilot yes&not-old = 2 (2-3): move half of profile slots to front"
+  full_alloc:
+    front: 115
+    profile-left: 25
+    profile-right: 25
+    looking down: 35
 
 # ---------------------------------------------------------------- 審核場次
 review:

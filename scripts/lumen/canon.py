@@ -93,6 +93,43 @@ def snapshot_db(tag):
 
 # ---------------------------------------------------------------- 補生成
 
+def make_item(g, gname, i, expr, rng, tpl, cp, char, problems):
+    from captions import angle_phrase, check_caption
+    gs = g["groups"][gname]
+    facing = gs["facing"][i % 2] if isinstance(gs["facing"], list) else gs["facing"]
+    it = {"group": gname, "angle_class": gs["angle_class"], "facing": facing, "pose": gs.get("pose"),
+          "expression": expr, "outfit": rng.choice(g["outfits"]), "scene": rng.choice(g["scenes"]),
+          "lighting": rng.choice(g["lighting"]), "framing": g["framing"], "makeup": g["makeup"]}
+    desc = tpl["caption_description"].format(
+        angle=angle_phrase(cp, it["angle_class"], facing, it["pose"]), framing=cp["framing"][it["framing"]],
+        outfit=it["outfit"], expression=g["expressions"][it["expression"]], makeup=it["makeup"],
+        scene=cp["scene"][it["scene"]], lighting=cp["lighting"][it["lighting"]])
+    it["text"] = char["caption_template"].format(description=desc)
+    problems += [f"{gname} {i}：{x}" for x in check_caption(it["text"], char)]
+    return it
+
+
+def realloc_group(g, gname, done, rest, n_rest, tpl, cp, char, problems):
+    """正式批次改配額（full_alloc；試點後依事先定好的規則）：試點題不動，正式題截短或補題，表情維持各 1/3。
+    截短：依原順序保留表情還沒滿的題；補題：用另一個亂數序列（shuffle_seed + 1 + 組序）產生新題。"""
+    exprs = list(g["expressions"])
+    total = len(done) + n_rest
+    target = {e: total // len(exprs) + (1 if k < total % len(exprs) else 0) for k, e in enumerate(exprs)}
+    have = Counter(i["expression"] for i in done)
+    keep = []
+    for it in rest:
+        if len(keep) < n_rest and have[it["expression"]] < target[it["expression"]]:
+            keep.append(it)
+            have[it["expression"]] += 1
+    if len(keep) < n_rest:
+        need = [e for e in exprs for _ in range(max(0, target[e] - have[e]))]
+        rng = random.Random(g["shuffle_seed"] + 1 + list(g["groups"]).index(gname))
+        rng.shuffle(need)
+        base = len(done) + len(rest)
+        keep += [make_item(g, gname, base + j, e, rng, tpl, cp, char, problems) for j, e in enumerate(need[:n_rest - len(keep)])]
+    return keep
+
+
 def do_plan(cfg, args):
     from captions import angle_phrase, check_caption
     import re
@@ -109,20 +146,7 @@ def do_plan(cfg, args):
     for gname, gs in g["groups"].items():
         ex = [exprs[i % len(exprs)] for i in range(gs["n"])]
         rng.shuffle(ex)
-        items = []
-        for i in range(gs["n"]):
-            facing = gs["facing"][i % 2] if isinstance(gs["facing"], list) else gs["facing"]
-            it = {"group": gname, "angle_class": gs["angle_class"], "facing": facing, "pose": gs.get("pose"),
-                  "expression": ex[i], "outfit": rng.choice(g["outfits"]), "scene": rng.choice(g["scenes"]),
-                  "lighting": rng.choice(g["lighting"]), "framing": g["framing"], "makeup": g["makeup"]}
-            desc = tpl["caption_description"].format(
-                angle=angle_phrase(cp, it["angle_class"], facing, it["pose"]), framing=cp["framing"][it["framing"]],
-                outfit=it["outfit"], expression=g["expressions"][it["expression"]], makeup=it["makeup"],
-                scene=cp["scene"][it["scene"]], lighting=cp["lighting"][it["lighting"]])
-            it["text"] = char["caption_template"].format(description=desc)
-            problems += [f"{gname} {i}：{x}" for x in check_caption(it["text"], char)]
-            items.append(it)
-        per_group[gname] = items
+        per_group[gname] = [make_item(g, gname, i, ex[i], rng, tpl, cp, char, problems) for i in range(gs["n"])]
     # 順序：前 pilot 題各組輪流（試點每組 5 張；冒煙 = 前 3 題），其餘依組
     order, groups = [], list(per_group)
     idx = {k: 0 for k in groups}
@@ -131,9 +155,13 @@ def do_plan(cfg, args):
             if len(order) < g["pilot"] and idx[k] < len(per_group[k]):
                 order.append(per_group[k][idx[k]])
                 idx[k] += 1
+    alloc = g.get("full_alloc")
     for k in groups:
-        order += per_group[k][idx[k]:]
-    lrd = data_root() / "characters" / "luna" / "runs" / g["lora_run"]
+        rest = per_group[k][idx[k]:]
+        if alloc and k in alloc:
+            rest = realloc_group(g, k, per_group[k][:idx[k]], rest, alloc[k], tpl, cp, char, problems)
+        order += rest
+    lrd =data_root() / "characters" / "luna" / "runs" / g["lora_run"]
     s5 = read_json(lrd / "eval" / "stage5.json", None)
     lora = next(c["file"] for c in s5["checkpoints"]
                 if (c["step"] if c["step"] is not None else s5["steps_target"]) == g["checkpoint"])
@@ -153,10 +181,27 @@ def do_plan(cfg, args):
                       "by_group_expr": Counter(f"{i['group']}|{i['expression']}" for i in order),
                       "by_scale": Counter(i["scale"] for i in order)},
            "items": order}
+    if alloc:
+        out["full_alloc"] = {"alloc": alloc, "rule": g.get("full_alloc_rule")}
     old = read_json(od / "plan.json", None)
-    if old and [(i["image_id"], i["seed"], i["text"]) for i in old["items"]] != \
-            [(i["image_id"], i["seed"], i["text"]) for i in order]:
-        sys.exit(f"既有 {od / 'plan.json'} 與重新產生的題目不同；不覆寫，停止")
+    key = lambda i: (i["image_id"], i["seed"], i["text"])
+    if old and [key(i) for i in old["items"]] != [key(i) for i in order]:
+        # 已生成（候選檔存在）的題目必須原封不動；只有還沒生成的題目可以改（改配額），舊版另存
+        new = {i["image_id"]: key(i) for i in order}
+        made = [i for i in old["items"] if Path(i["file"]).exists()]
+        bad = [i["image_id"] for i in made if new.get(i["image_id"]) != key(i)]
+        if bad or not alloc:
+            sys.exit(f"既有 {od / 'plan.json'} 與重新產生的題目不同（已生成而不同：{bad or '無'}；"
+                     f"full_alloc：{'有' if alloc else '無'}）；不覆寫，停止")
+        rev = old.get("revision", 0) + 1
+        prev = od / f"plan_rev{rev - 1}.json"
+        if prev.exists():
+            sys.exit(f"{prev} 已存在；不覆寫，停止")
+        write_json(prev, old)
+        out["revision"], out["previous"] = rev, prev.name
+        print(f"plan 改版 {rev}：已生成 {len(made)} 題不變；舊版存為 {prev.name}")
+    elif old and old.get("revision"):
+        out["revision"], out["previous"] = old["revision"], old.get("previous")
     od.mkdir(parents=True, exist_ok=True)
     write_json(od / "plan.json", out)
     print(json.dumps(out["counts"], ensure_ascii=False, indent=1))
