@@ -167,7 +167,7 @@ Realistic photograph, natural skin texture.
 
 ## 階段 B：正典候選（Jacky 2026-11-28 核准計畫）
 
-程式 `scripts/lumen/face_design_b.py` 讀「### B 樣板」與「### B 角度」「### B 表情」底下的 ```text 區塊（不要改標題與區塊格式）。
+程式 `scripts/lumen/face_design_b.py` 讀「### B 樣板」（冒煙）、「### B 樣板 v2」（試點起）與「### B 角度」「### B 表情」底下的 ```text 區塊（不要改標題與區塊格式）。
 唯一參考圖：`reference_derived\canon_src_fd2_G_A_G3_03.png`（G3_03 原圖的唯讀複製）；階段 B 的產出絕不當參考圖。
 服裝、光線、場景的清單在 `configs/face_design/b.yaml`（依固定種子輪替）。不寫年齡、不寫年輕化字眼；妝以參考圖為準。
 
@@ -180,6 +180,25 @@ Using the woman in the reference image as the same person, create a new photo of
 Keep her identity exactly: same face shape, eyes, eyebrows, nose, lips, full cheeks and jawline,
 same everyday makeup as in the reference, same long wavy brown hair with soft blonde highlights.
 She is wearing {OUTFIT}. {LIGHTING}, {SCENE} in the softly blurred background.
+Head-and-shoulders portrait. Realistic photograph, sharp focus on the face, natural skin texture.
+```
+
+### B 樣板 v2
+
+試點起改用（Jacky 2026-11-28 看過冒煙：同一張臉，看起來更年輕）。冒煙 3 張維持上面的「B 樣板」原文不變。
+服裝改年輕、休閒的上衣（每張不同；不要風衣、西裝外套、緞面上衣），耳環輪替（一部分不戴、一部分戴不同小款式，不要 G3_03 那副），
+妝改年輕畫法，保留雀斑；髮型、髮色不變。清單在 `configs/face_design/b.yaml` 的 `v2`。仍不寫年齡與年輕化字眼。
+
+```text
+Using the woman in the reference image as the same person, create a new photo of her.
+{ANGLE}
+{EXPRESSION}
+Keep her identity exactly: same face shape, eyes, eyebrows, nose, lips, full cheeks and jawline,
+same freckles, same long wavy brown hair with soft blonde highlights.
+Light, fresh everyday makeup: natural feathered brows, no contouring, a soft rosy flush of blush,
+dewy glossy lips, natural lashes that are not heavy or dramatic.
+She is wearing {OUTFIT}, with {EARRINGS}. Do not reuse the clothing or the earrings from the reference image.
+{LIGHTING}, {SCENE} in the softly blurred background.
 Head-and-shoulders portrait. Realistic photograph, sharp focus on the face, natural skin texture.
 ```
 

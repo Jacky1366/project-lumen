@@ -5,7 +5,10 @@
 6 角度 × 3 表情；冒煙 3 → 試點 18（含冒煙）→ 正式 72；服裝、光線、場景依固定種子輪替。
 資料：L:\\LumenData\\experiments\\face_design\\<run>\\（plan.json、candidates\\、calls.jsonl、scores.json）。
 
-    plan       → plan.json（已存在且內容不同就停止）
+    plan       → plan.json（已存在且內容不同就停止；--replan：已送過的題目必須完全不變，舊檔存成 plan_v<n>.json 後改寫）
+               v2（b.yaml）：試點、正式改用「B 樣板 v2」＋ v2 的服裝與耳環；角度、表情、光線、場景分配不變
+    sheet      --scale：G3_03＋該規模的圖縮圖總覽 → compare\\<scale>.jpg
+    manifest   plan＋scores＋目視標記 leak_marks.json（服裝、配件是否仍有參考圖滲透；只標記、不淘汰）→ manifest.csv
     estimate   --scale：已花費（本 run）＋到該規模為止還沒完成的題目 × 每張預估，對照上限
     generate   --scale smoke | pilot（含冒煙）| full（全部）；每張最多 max_attempts 次；
                OpenAI 額度用完（stop_on）不重試、直接停止；calls.jsonl 只新增
@@ -53,14 +56,15 @@ def run_dir(cfg):
 def read_prompts(cfg):
     text = (APP_DIR / cfg["prompts"]).read_text(encoding="utf-8")
     blk = {m.group(1): m.group(2).strip()
-           for m in re.finditer(r"^### (B 樣板|B 角度|B 表情)\s*$.*?^```text\n(.*?)^```", text, re.M | re.S)}
-    if set(blk) != {"B 樣板", "B 角度", "B 表情"}:
+           for m in re.finditer(r"^### (B 樣板(?: v2)?|B 角度|B 表情)\s*$.*?^```text\n(.*?)^```", text, re.M | re.S)}
+    need = {"B 樣板", "B 角度", "B 表情"} | ({cfg["v2"]["template"]} if cfg.get("v2") else set())
+    if not need <= set(blk):
         sys.exit(f"prompts.md 解析失敗：找到 {sorted(blk)}")
     lines = lambda s: dict(ln.split(": ", 1) for ln in s.splitlines() if ln.strip())   # noqa: E731
     ang, exp = lines(blk["B 角度"]), lines(blk["B 表情"])
     if set(ang) != set(cfg["groups"]) or set(exp) != set(cfg["expressions"]):
         sys.exit(f"prompts.md 的角度／表情和 b.yaml 不一致：{sorted(ang)} {sorted(exp)}")
-    return blk["B 樣板"], ang, exp
+    return blk, ang, exp
 
 
 def cycler(rng, xs, n):
@@ -74,7 +78,8 @@ def cycler(rng, xs, n):
 
 
 def do_plan(cfg, args):
-    tpl, ang, exp = read_prompts(cfg)
+    blk, ang, exp = read_prompts(cfg)
+    v2 = cfg.get("v2")
     od = run_dir(cfg)
     smoke = {tuple(x) for x in cfg["smoke"]}
     cells = [(g, e) for g in cfg["groups"] for e in cfg["expressions"]]
@@ -82,13 +87,21 @@ def do_plan(cfg, args):
     slots += [(g, e, k, "full") for k in range(2, 2 + cfg["full_per_cell"]) for g, e in cells]
     rng = random.Random(cfg["shuffle_seed"])
     outs, lights, scenes = (cycler(rng, cfg[k], len(slots)) for k in ("outfits", "lighting", "scenes"))
+    ears = [None] * len(slots)
+    if v2:   # v2 只換服裝、耳環與樣板；試點排在正式前面，試點 15 張服裝各不相同
+        idx = [n for n, s in enumerate(slots) if s[3] in v2["scales"]]
+        rng2 = random.Random(v2["shuffle_seed"])
+        for n, o2, e2 in zip(idx, cycler(rng2, v2["outfits"], len(idx)), cycler(rng2, v2["earrings"], len(idx))):
+            outs[n], ears[n] = o2, e2
     items = []
-    for (g, e, k, scale), o, li, sc in zip(slots, outs, lights, scenes):
+    for (g, e, k, scale), o, ea, li, sc in zip(slots, outs, ears, lights, scenes):
+        ver = "v2" if v2 and scale in v2["scales"] else "v1"
+        tpl = blk[v2["template"]] if ver == "v2" else blk["B 樣板"]
         text = (tpl.replace("{ANGLE}", ang[g]).replace("{EXPRESSION}", exp[e]).replace("{OUTFIT}", o)
-                .replace("{LIGHTING}", li).replace("{SCENE}", sc))
+                .replace("{EARRINGS}", ea or "").replace("{LIGHTING}", li).replace("{SCENE}", sc))
         items.append({"image_id": f"fb1_{GA[g]}_{EA[e]}_{k:02d}", "tool": cfg["tool"], "scale": scale, "group": g,
-                      "expression": e, "outfit": o, "lighting": li, "scene": sc, "reference": None,
-                      "reference_id": cfg["reference_id"], "input_file": cfg["reference"],
+                      "expression": e, "prompt_version": ver, "outfit": o, "earrings": ea, "lighting": li, "scene": sc,
+                      "reference": None, "reference_id": cfg["reference_id"], "input_file": cfg["reference"],
                       "input_sha256": cfg["reference_sha256"], "text": text})
     out = {"prepared_at": now_iso(), "config": str(CONFIG.relative_to(APP_DIR)), "prompts": cfg["prompts"],
            "prompts_sha256": sha256(APP_DIR / cfg["prompts"]), "items": items}
@@ -98,7 +111,21 @@ def do_plan(cfg, args):
         if [key(i) for i in old["items"]] == [key(i) for i in items]:
             print("plan.json 已存在且相同")
             return
-        sys.exit(f"既有 {od / 'plan.json'} 內容不同；不覆寫，停止")
+        if not args.replan:
+            sys.exit(f"既有 {od / 'plan.json'} 內容不同；不覆寫，停止（確定要改未送出的題目才加 --replan）")
+        sent = {c["image_id"] for c in read_jsonl(od / "calls.jsonl")}
+        oldk, newk = {i["image_id"]: key(i) for i in old["items"]}, {i["image_id"]: key(i) for i in items}
+        bad = sorted(i for i in sent if oldk.get(i) != newk.get(i))
+        if bad:
+            sys.exit(f"--replan：已送過的題目內容會變 {bad}；停止")
+        n = 1
+        while (od / f"plan_v{n}.json").exists():
+            n += 1
+        (od / f"plan_v{n}.json").write_bytes((od / "plan.json").read_bytes())
+        out["replaced"] = {"previous": f"plan_v{n}.json", "changed": sum(oldk.get(i) != v for i, v in newk.items())}
+        write_json(od / "plan.json", out)
+        print(f"plan：舊檔存成 plan_v{n}.json；{out['replaced']['changed']} 題改變（已送過的 {len(sent)} 題不變）")
+        return
     (od / "candidates").mkdir(parents=True, exist_ok=True)
     write_json(od / "plan.json", out)
     from collections import Counter
@@ -226,15 +253,81 @@ def do_score(cfg, args):
     write_json(od / "scores.json", scores)
 
 
+def do_sheet(cfg, args):
+    from PIL import Image, ImageDraw, ImageFont
+    od = run_dir(cfg)
+    plan = read_json(od / "plan.json", None)["items"]
+    ok = {c["image_id"]: c["file"] for c in read_jsonl(od / "calls.jsonl") if c["status"] == "ok"}
+    sc = read_json(od / "scores.json", {"images": {}})["images"]
+    ids = [i["image_id"] for i in plan if i["scale"] == args.scale and i["image_id"] in ok]
+    tiles = [(cfg["reference_id"], cfg["reference"])] + [(i, ok[i]) for i in ids]
+    w, h, cols = 400, 600, 6
+    rows = -(-len(tiles) // cols)
+    dest = od / "compare" / f"{args.scale}.jpg"
+    if dest.exists():
+        sys.exit(f"{dest} 已存在；不覆寫")
+    canvas = Image.new("RGB", (w * cols, (h + 40) * rows), "white")
+    font = ImageFont.truetype("arial.ttf", 22)
+    d = ImageDraw.Draw(canvas)
+    for n, (i, f) in enumerate(tiles):
+        x, y = w * (n % cols), (h + 40) * (n // cols)
+        canvas.paste(Image.open(f).convert("RGB").resize((w, h), Image.LANCZOS), (x, y))
+        s = sc.get(i)
+        d.text((x + 6, y + h + 8), f"{i}  age {s['est_age']}" if s else i, fill="black", font=font)
+    dest.parent.mkdir(exist_ok=True)
+    canvas.save(dest, quality=90)
+    print(f"縮圖總覽（{len(ids)} 張＋G3_03）：{dest}")
+
+
+MANIFEST = ["image_id", "shot_item", "outfit", "group", "model", "reference", "seed", "similarity", "anchor_similarity",
+            "head_yaw", "head_pitch", "est_age", "blur", "face_size", "scene_score", "status", "reject_reason", "created_at",
+            # 階段 B 另加（只記錄）
+            "scale", "prompt_version", "expression", "earrings", "angle_measured", "sim_g3_03",
+            "outfit_leak", "earring_leak", "leak_note", "leak_judged_by"]
+
+
+def do_manifest(cfg, args):
+    import csv
+    od = run_dir(cfg)
+    plan = read_json(od / "plan.json", None)["items"]
+    ok = {c["image_id"]: c for c in read_jsonl(od / "calls.jsonl") if c["status"] == "ok"}
+    sc = read_json(od / "scores.json", {"images": {}})["images"]
+    marks = read_json(od / "leak_marks.json", {"judged_by": "", "marks": {}})
+    rows = []
+    for it in plan:
+        c, s, m = ok.get(it["image_id"]), sc.get(it["image_id"], {}), marks["marks"].get(it["image_id"], {})
+        if not c:
+            continue
+        bb = s.get("bbox")
+        rows.append({"image_id": it["image_id"], "shot_item": f"{it['group']}/{it['expression']}", "outfit": it["outfit"],
+                     "group": it["group"], "model": c["model"], "reference": cfg["reference_id"], "seed": "",
+                     "similarity": s.get("sim_ref1"), "anchor_similarity": "", "head_yaw": s.get("yaw"),
+                     "head_pitch": s.get("pitch"), "est_age": s.get("est_age"), "blur": "",
+                     "face_size": round(max(bb[2] - bb[0], bb[3] - bb[1])) if bb else "", "scene_score": "",
+                     "status": "pending", "reject_reason": "", "created_at": c["started_at"], "scale": it["scale"],
+                     "prompt_version": it.get("prompt_version", "v1"), "expression": it["expression"],
+                     "earrings": it.get("earrings") or "", "angle_measured": s.get("angle_measured"),
+                     "sim_g3_03": s.get("sim_g3_03"), "outfit_leak": m.get("outfit_leak", ""),
+                     "earring_leak": m.get("earring_leak", ""), "leak_note": m.get("note", ""),
+                     "leak_judged_by": marks["judged_by"] if m else ""})
+    with open(od / "manifest.csv", "w", newline="", encoding="utf-8-sig") as f:
+        wr = csv.DictWriter(f, MANIFEST)
+        wr.writeheader()
+        wr.writerows(rows)
+    print(f"manifest.csv：{len(rows)} 列；有目視標記 {sum(1 for r in rows if r['outfit_leak'])} 張 → {od / 'manifest.csv'}")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    modes = {"plan": do_plan, "estimate": do_estimate, "generate": do_generate, "score": do_score}
+    modes = {"plan": do_plan, "estimate": do_estimate, "generate": do_generate, "score": do_score,
+             "sheet": do_sheet, "manifest": do_manifest}
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=list(modes))
     ap.add_argument("--scale", choices=list(SCALES))
+    ap.add_argument("--replan", action="store_true")
     args = ap.parse_args()
-    if args.mode == "generate" and not args.scale:
-        sys.exit("generate 需要 --scale")
+    if args.mode in ("generate", "sheet") and not args.scale:
+        sys.exit(f"{args.mode} 需要 --scale")
     modes[args.mode](cfg_load(), args)
 
 

@@ -42,3 +42,34 @@ review:
   seed: 20261130
   batch_prefix: face_design_b
   confirm_prefix: face_design_b_approve
+
+# v2（Jacky 2026-11-28 看過冒煙）：試點、正式改用「B 樣板 v2」；冒煙 3 張不變（已生成）。
+# 只換服裝、耳環、妝；角度、表情、光線、場景的分配與 v1 相同。髮型、髮色不變（之後另外決定）。
+# 冒煙的米色毛衣、風衣、黑西裝外套偏成熟，參考圖的服裝與耳環有帶過來 → 年輕、休閒上衣，每張不同
+v2:
+  template: B 樣板 v2
+  scales: [pilot, full]
+  shuffle_seed: 20261129
+  outfits:                              # 5 種 × 3 色 = 15（試點 15 張各不相同）；不要風衣、西裝外套、緞面上衣、米色毛衣
+    - a soft pastel pink knit cardigan over a plain white tee
+    - a light gray knit cardigan over a white tank top
+    - a navy knit cardigan over a striped tee
+    - a plain white crew-neck T-shirt
+    - a heather gray relaxed T-shirt
+    - a washed black crew-neck T-shirt
+    - a light gray hoodie
+    - a pale blue hoodie
+    - a sage green zip-up hoodie
+    - an oversized sky-blue knit sweater
+    - a loose sage green crewneck sweater
+    - an oversized soft lilac sweater
+    - a simple light blue cotton button-up shirt
+    - a simple white oxford shirt with the top button open
+    - a simple pale yellow cotton shirt
+  earrings:                             # 一部分不戴；小款式；不要 G3_03 那副（亮鑽小圓吊墜）
+    - no earrings
+    - no earrings
+    - tiny silver stud earrings
+    - small thin gold hoop earrings
+    - tiny pearl stud earrings
+    - small simple gold bar stud earrings
