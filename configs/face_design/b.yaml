@@ -1,0 +1,44 @@
+# 臉部重新設計實驗 階段 B：正典候選（issue #13；Jacky 2026-11-28 核准計畫與決定）
+# 程式：scripts/lumen/face_design_b.py；prompt 全文：experiments/face_design/prompts.md（## 階段 B）
+# CLAUDE.md 例外只限 #13 階段 B（規則 4、14a、§2、10；規則 13 待改；14b 維持對 Ref1，另記對 G3_03 的相似度，只記錄）
+# 外部生成，商用條款確認前只當實驗（11-21 決定）；#8 訓練前要確認 OpenAI 條款
+
+root: experiments/face_design
+run: 20261128_fdB01
+reference: L:\LumenData\characters\luna\reference_derived\canon_src_fd2_G_A_G3_03.png   # 唯一參考圖（唯讀）
+reference_sha256: 88e7c7c86efec961380d4b1d6078ef5ff958b8c2e87224ff27a0977a02160e3e      # 每次送出前比對
+reference_id: fd2_G_A_G3_03
+prompts: experiments/face_design/prompts.md
+tool: gpt                               # a.yaml 的 tools.gpt（gpt-image-2.5-sunburst-2026-09-08，同一固定版本）
+budget_usd: 4.5                         # Jacky 2026-11-28：OpenAI 只儲值 $5，上限 $4.5（只算本 run）
+max_attempts: 2
+estimate_usd: 0.06                      # A2 實測 $0.054；之後改用本 run 實測最大值
+stop_on: [credit_balance_exhausted, insufficient_quota]   # 額度用完：不重試、直接停下回報
+
+groups: [front, three_quarter_left, three_quarter_right, profile_left, profile_right, looking_down]
+expressions: [calm, soft_smile, closed_smile]
+# 拿掉 cream knit sweater（G3_03 本身穿的；Jacky 2026-11-28 同意）
+outfits:
+  - a white linen shirt
+  - a camel cardigan
+  - a plaid button-up shirt
+  - a denim jacket over a striped tee
+  - a lavender knit cardigan
+  - a black blazer with a silk blouse
+  - a beige trench coat
+lighting: [Soft window light, Soft overcast daylight, Warm indoor lighting]
+scenes: [a cafe, a bookstore, a park, a home living room, a city street]
+shuffle_seed: 20261128
+
+# 規則 1：冒煙 3 → 試點 18（含冒煙；6 角度 × 3 表情各 1）→ 正式 72（6 × 3 × 4）
+smoke: [[front, calm], [three_quarter_left, soft_smile], [profile_right, closed_smile]]
+full_per_cell: 4
+
+# 角度歸類（同 configs/canon/v1.yaml）：|pitch| ≥ 15 低頭；|yaw| < 17.5 正面；< 57.5 3/4；其餘側臉；yaw 負 = 畫面左
+angles: {front_max: 17.5, profile_min: 57.5, down_pitch_abs_min: 15}
+measure: {crop_expand: 0.35, crop_min_px: 512, crop_size: 512, age_min: 24}
+
+review:
+  seed: 20261130
+  batch_prefix: face_design_b
+  confirm_prefix: face_design_b_approve

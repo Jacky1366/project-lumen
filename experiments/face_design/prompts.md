@@ -164,3 +164,42 @@ Make her hair more casual: loose, slightly messy natural waves with the highligh
 Keep the same person: same face shape, eyes, nose, lips, expression, clothing, pose, lighting and background.
 Realistic photograph, natural skin texture.
 ```
+
+## 階段 B：正典候選（Jacky 2026-11-28 核准計畫）
+
+程式 `scripts/lumen/face_design_b.py` 讀「### B 樣板」與「### B 角度」「### B 表情」底下的 ```text 區塊（不要改標題與區塊格式）。
+唯一參考圖：`reference_derived\canon_src_fd2_G_A_G3_03.png`（G3_03 原圖的唯讀複製）；階段 B 的產出絕不當參考圖。
+服裝、光線、場景的清單在 `configs/face_design/b.yaml`（依固定種子輪替）。不寫年齡、不寫年輕化字眼；妝以參考圖為準。
+
+### B 樣板
+
+```text
+Using the woman in the reference image as the same person, create a new photo of her.
+{ANGLE}
+{EXPRESSION}
+Keep her identity exactly: same face shape, eyes, eyebrows, nose, lips, full cheeks and jawline,
+same everyday makeup as in the reference, same long wavy brown hair with soft blonde highlights.
+She is wearing {OUTFIT}. {LIGHTING}, {SCENE} in the softly blurred background.
+Head-and-shoulders portrait. Realistic photograph, sharp focus on the face, natural skin texture.
+```
+
+### B 角度
+
+每行「組名: 句子」。
+
+```text
+front: Front-facing, head held level, looking directly at the camera.
+three_quarter_left: Three-quarter view, her face turned about 45 degrees toward the left side of the frame, eyes toward the camera.
+three_quarter_right: Three-quarter view, her face turned about 45 degrees toward the right side of the frame, eyes toward the camera.
+profile_left: Full side profile, head turned 90 degrees to face the left side of the frame, looking straight ahead.
+profile_right: Full side profile, head turned 90 degrees to face the right side of the frame, looking straight ahead.
+looking_down: Head tilted down, looking down at a book in her hands, face still clearly visible.
+```
+
+### B 表情
+
+```text
+calm: Calm, relaxed expression, lips gently closed.
+soft_smile: A soft, slight smile, lips closed.
+closed_smile: A warm, gentle closed-mouth smile.
+```
