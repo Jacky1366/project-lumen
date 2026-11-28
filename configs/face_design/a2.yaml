@@ -18,6 +18,13 @@ sets:
     strengths: [P1, P2]
     sources: [fd2_G_A_G2_02, fd2_G_A_G3_03]   # 後者階段 A「是」、沒有 K
     smoke_sources: [fd2_G_A_G2_02, fd2_G_A_G3_03]
+    # Jacky 2026-11-28 看過：表情變靈動、身份保住，但沒有變年輕
+  M:                                    # 妝髮（M1 只去妝、M2 去妝＋隨性髮型）：年輕化最後一次嘗試，停損規則見 #13（Jacky 2026-11-28）
+    run: 20261128_fd005
+    id_prefix: fd5
+    strengths: [M1, M2]
+    sources: [fd2_G_A_G2_02, fd2_G_A_G3_03]
+    smoke_sources: [fd2_G_A_G2_02, fd2_G_A_G3_03]
 source:                                 # 輸入圖來源：階段 A 審核場
   run: 20261128_fd002
   session: face_design_a_20261128_1122

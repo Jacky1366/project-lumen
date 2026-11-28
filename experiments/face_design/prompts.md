@@ -138,3 +138,26 @@ and a cheeky little smile with lips closed, full of youthful energy.
 Keep the same person: same face shape, eyes, nose, lips, hair and highlights, makeup, clothing, pose, lighting and background.
 Realistic photograph, natural skin texture.
 ```
+
+### M1
+
+只改妝（Jacky 2026-11-28 最後一次嘗試；假設：顯老主因可能是妝髮——濃眉、睫毛、唇膏、整齊的大波浪）：
+
+```text
+Remove her makeup. Bare, natural skin with a light healthy glow, natural soft eyebrows that are not shaped or filled in,
+no eyeliner, no mascara or false lashes, no lipstick, just her natural lip color.
+Keep the same person: same face shape, eyes, nose, lips, expression, hair and highlights, clothing, pose, lighting and background.
+Realistic photograph, natural skin texture.
+```
+
+### M2
+
+改妝＋髮型：
+
+```text
+Remove her makeup. Bare, natural skin with a light healthy glow, natural soft eyebrows that are not shaped or filled in,
+no eyeliner, no mascara or false lashes, no lipstick, just her natural lip color.
+Make her hair more casual: loose, slightly messy natural waves with the highlights, one side tucked behind her ear.
+Keep the same person: same face shape, eyes, nose, lips, expression, clothing, pose, lighting and background.
+Realistic photograph, natural skin texture.
+```

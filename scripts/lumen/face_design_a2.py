@@ -3,6 +3,7 @@
 prompt 組（--set）：
     Y  年輕化 Y1（輕）／Y2（中）；輸入＝階段 A 審核場標「是」的 gpt-image Prompt A 12 張。冒煙後停用（Jacky 2026-11-28）
     P  只改表情 P1／P2（靈動、調皮，不露齒大笑）；輸入 2 張
+    M  妝髮 M1（去妝）／M2（去妝＋隨性髮型）；輸入 2 張；年輕化最後一次嘗試
 工具：只用 gpt-image（a.yaml 的 tools.gpt，同一固定版本），edit 模式，輸入圖就是原圖本身（不掛 Ref1）。
 資料：L:\\LumenData\\experiments\\face_design\\<run>\\（plan.json、candidates\\、calls.jsonl、scores.json、compare\\）。
 
@@ -52,7 +53,7 @@ def all_calls(cfg):
 def read_prompts(cfg, st):
     text = (APP_DIR / cfg["prompts"]).read_text(encoding="utf-8")
     out = {m.group(1): m.group(2).strip()
-           for m in re.finditer(r"^### ([YP]\d)\s*$.*?^```text\n(.*?)^```", text, re.M | re.S)}
+           for m in re.finditer(r"^### ([YPM]\d)\s*$.*?^```text\n(.*?)^```", text, re.M | re.S)}
     if not set(st["strengths"]) <= set(out):
         sys.exit(f"prompts.md 解析失敗：找到 {sorted(out)}")
     return {k: out[k] for k in st["strengths"]}
@@ -203,7 +204,7 @@ def main():
     modes = {"plan": do_plan, "estimate": do_estimate, "generate": do_generate, "score": do_score}
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=list(modes))
-    ap.add_argument("--set", choices=["Y", "P"], required=True)
+    ap.add_argument("--set", choices=["Y", "P", "M"], required=True)
     ap.add_argument("--scale", choices=["smoke", "full"])
     args = ap.parse_args()
     if args.mode == "generate" and not args.scale:
