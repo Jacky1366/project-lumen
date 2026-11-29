@@ -5,6 +5,8 @@
     hair_ha  HA 細調：3 種及肩髮型（HA1～HA3）× 3 個鏡頭（再加側臉右閉嘴笑）= 9 張
     hair_y5  年輕化 Y5：HA1 髮型＋年齡、表情、眉毛與妝、光線一起改，3 個鏡頭（「### Y5 樣板」「### Y5 表情」）；
              總覽圖上排是對照（b.yaml 的 compare：fbha_HA1 的 3 張），下排是 Y5
+    ref_young 新參考圖：以 G3_03 編修成年輕版本，正面 5 張只差年輕化強度（「### R 樣板」「### R 強度」「### R 表情」）；
+             總覽圖一列（layout: row）：G3_03、對照 fbha_HA1_F_C、5 張候選，標上強度（labels）
 參考圖、工具、預算檢查、額度用完停止、量測都沿用 face_design_b.py（b.yaml 的 hair 區塊；和主 run 共用 $4.5）。
 資料：L:\\LumenData\\experiments\\face_design\\<hair.run>\\（plan.json、candidates\\、calls.jsonl、scores.json、
 leak_marks.json、compare\\overview.jpg）。
@@ -93,6 +95,8 @@ def do_sheet(cfg, args):
     by = {(i["hair"], i["group"]): i["image_id"] for i in plan}
     rows = []   # (列標籤, [(image_id, 檔案, 分數)])
     cmp_ = cfg["hair"].get("compare")
+    if cfg["hair"].get("layout") == "row":   # 一列：G3_03、對照、候選（標上強度）
+        return sheet_row(cfg, od, dest, plan, ok, sc)
     if cmp_:   # 對照列：其他 run 的圖（同角度順序）
         cd = fb.run_dir(dict(cfg, run=cmp_["run"]))
         cok = {c["image_id"]: c["file"] for c in read_jsonl(cd / "calls.jsonl") if c["status"] == "ok"}
@@ -121,13 +125,38 @@ def do_sheet(cfg, args):
     print(f"總覽圖：{dest}")
 
 
+def sheet_row(cfg, od, dest, plan, ok, sc):
+    from PIL import Image, ImageDraw, ImageFont
+    h_ = cfg["hair"]
+    cmp_ = h_["compare"]
+    cd = fb.run_dir(dict(cfg, run=cmp_["run"]))
+    cok = {c["image_id"]: c["file"] for c in read_jsonl(cd / "calls.jsonl") if c["status"] == "ok"}
+    csc = read_json(cd / "scores.json", {"images": {}})["images"]
+    cells = [(cfg["reference_id"], "reference", cfg["reference"], None)]
+    cells += [(i, f"control {cmp_['label']}", cok.get(i), csc.get(i)) for i in cmp_["ids"]]
+    cells += [(i["image_id"], h_["labels"][i["hair"]], ok.get(i["image_id"]), sc.get(i["image_id"])) for i in plan]
+    w, h, lab = 400, 600, 70
+    canvas = Image.new("RGB", (w * len(cells), h + lab), "white")
+    font = ImageFont.truetype("arial.ttf", 20)
+    d = ImageDraw.Draw(canvas)
+    for c, (i, tag, f, m) in enumerate(cells):
+        if f:
+            canvas.paste(Image.open(f).convert("RGB").resize((w, h), Image.LANCZOS), (w * c, 0))
+        d.text((w * c + 8, h + 8), f"{i}  [{tag}]", fill="black", font=font)
+        if m:
+            d.text((w * c + 8, h + 36), f"age {m['est_age']}  G3 {m['sim_g3_03']:.2f}", fill="black", font=font)
+    dest.parent.mkdir(exist_ok=True)
+    canvas.save(dest, quality=90)
+    print(f"總覽圖：{dest}")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     modes = {"plan": do_plan, "estimate": fb.do_estimate, "generate": fb.do_generate, "score": fb.do_score,
              "sheet": do_sheet}
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=list(modes))
-    ap.add_argument("--exp", choices=["hair", "hair_ha", "hair_y5"], required=True)
+    ap.add_argument("--exp", choices=["hair", "hair_ha", "hair_y5", "ref_young"], required=True)
     args = ap.parse_args()
     args.scale = "full"
     modes[args.mode](cfg_load(args.exp), args)

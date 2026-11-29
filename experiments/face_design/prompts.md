@@ -304,3 +304,41 @@ Y5: Give her a new hairstyle and do not reuse the hairstyle or the highlights fr
 relaxed: A relaxed, soft, natural expression, not a posed smile.
 natural_smile: A natural, easygoing smile, lips slightly parted, showing a little of her upper teeth.
 ```
+
+## 新參考圖實驗（Jacky 2026-11-28；探索實驗，不進正典、不寫規則）
+
+Y5 的估計年齡沒有變，改從參考圖下手：以 G3_03 編修成同一個人的年輕版本，正面 5 張候選，只差年輕化強度
+（YL1、YL2 輕微；YM1、YM2 中等；YS1 明顯；都只寫 24-year-old，不寫更小的年齡）。髮型 HA1。
+新參考圖要 Jacky 核准才會使用。角度沿用「### B 角度」的 front。對照：G3_03、fbha_HA1_F_C。
+
+### R 樣板
+
+```text
+Using the woman in the reference image as the same person, create a new photo of her.
+{HAIR}
+{ANGLE}
+{EXPRESSION}
+Keep her identity exactly: same face shape, eyes and eye color, nose, lips, full cheeks and jawline, same freckles.
+Give her a new hairstyle and do not reuse the hairstyle or the highlights from the reference image: shoulder-length hair with soft face-framing layers at the sides of her face and no bangs, in a natural solid dark brown color with no highlights.
+Soft, natural, ungroomed eyebrows with visible natural hair texture and a flatter, gentle arch.
+Very light makeup: natural lashes that are not heavy or dramatic, a faint touch of blush, natural lip color that is not pink and not glossy, no contouring.
+She is wearing a light gray knit sweater, with no earrings. Do not reuse the clothing or the earrings from the reference image.
+Soft frontal light, a plain light gray wall in the background.
+Head-and-shoulders portrait, looking straight at the camera at eye level. Realistic photograph, sharp focus on the face, natural skin texture.
+```
+
+### R 強度
+
+```text
+YL1: Make her look slightly younger than in the reference image, a subtle and natural difference; she is a 24-year-old woman.
+YL2: Make her look slightly younger than in the reference image, a subtle and natural difference; she is a 24-year-old woman.
+YM1: Make her look noticeably younger than in the reference image, with fresher, smoother skin and a softer, more youthful face; she is a 24-year-old woman.
+YM2: Make her look noticeably younger than in the reference image, with fresher, smoother skin and a softer, more youthful face; she is a 24-year-old woman.
+YS1: Make her look clearly and distinctly younger than in the reference image, with fresh, youthful skin, softer youthful facial features and a bright, youthful look; she is a 24-year-old woman.
+```
+
+### R 表情
+
+```text
+relaxed: A relaxed, soft, natural expression with relaxed lips and the mouth at rest, not smiling and not a closed-mouth smile.
+```
