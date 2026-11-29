@@ -3,6 +3,8 @@
 只有頭髮是變數。--exp 選 b.yaml 的區塊：
     hair     髮型對照：5 種髮型（H0 對照、HA～HD）× 2 個鏡頭（正面 calm、3/4 左淺笑）= 10 張
     hair_ha  HA 細調：3 種及肩髮型（HA1～HA3）× 3 個鏡頭（再加側臉右閉嘴笑）= 9 張
+    hair_y5  年輕化 Y5：HA1 髮型＋年齡、表情、眉毛與妝、光線一起改，3 個鏡頭（「### Y5 樣板」「### Y5 表情」）；
+             總覽圖上排是對照（b.yaml 的 compare：fbha_HA1 的 3 張），下排是 Y5
 參考圖、工具、預算檢查、額度用完停止、量測都沿用 face_design_b.py（b.yaml 的 hair 區塊；和主 run 共用 $4.5）。
 資料：L:\\LumenData\\experiments\\face_design\\<hair.run>\\（plan.json、candidates\\、calls.jsonl、scores.json、
 leak_marks.json、compare\\overview.jpg）。
@@ -26,6 +28,7 @@ from common import APP_DIR, now_iso, sha256  # noqa: E402
 from m1_common import read_json, read_jsonl, write_json  # noqa: E402
 
 SA = {"front": "F", "three_quarter_left": "TL", "profile_right": "PR"}
+EA = {**fb.EA, "relaxed": "R", "natural_smile": "N"}
 
 
 def cfg_load(exp):
@@ -36,26 +39,31 @@ def cfg_load(exp):
 
 def read_hair(cfg):
     text = (APP_DIR / cfg["prompts"]).read_text(encoding="utf-8")
+    h = cfg["hair"]
+    names = [h.get("template_block", "H 樣板"), h["styles_block"]] + ([h["expressions_block"]] if h.get("expressions_block") else [])
+    pat = "|".join(re.escape(n) for n in names)
     blk = {m.group(1): m.group(2).strip()
-           for m in re.finditer(r"^### (H 樣板|HA? 髮型)\s*$.*?^```text\n(.*?)^```", text, re.M | re.S)}
-    sb = cfg["hair"]["styles_block"]
-    if not {"H 樣板", sb} <= set(blk):
-        sys.exit(f"prompts.md 解析失敗：找到 {sorted(blk)}")
-    styles = dict(ln.split(": ", 1) for ln in blk[sb].splitlines() if ln.strip())
-    if set(styles) != set(cfg["hair"]["styles"]):
+           for m in re.finditer(rf"^### ({pat})\s*$.*?^```text\n(.*?)^```", text, re.M | re.S)}
+    if set(blk) != set(names):
+        sys.exit(f"prompts.md 解析失敗：要 {names}，找到 {sorted(blk)}")
+    lines = lambda s: dict(ln.split(": ", 1) for ln in s.splitlines() if ln.strip())   # noqa: E731
+    styles = lines(blk[h["styles_block"]])
+    if set(styles) != set(h["styles"]):
         sys.exit(f"prompts.md 的髮型代號和 b.yaml 不一致：{sorted(styles)}")
-    return blk["H 樣板"], styles
+    exp = lines(blk[h["expressions_block"]]) if h.get("expressions_block") else None
+    return blk[names[0]], styles, exp
 
 
 def do_plan(cfg, args):
-    tpl, styles = read_hair(cfg)
+    tpl, styles, exp2 = read_hair(cfg)
     _, ang, exp = fb.read_prompts(cfg)
+    exp = exp2 or exp
     od = fb.run_dir(cfg)
     items = []
     for s in cfg["hair"]["styles"]:
         for g, e in cfg["hair"]["shots"]:
             text = tpl.replace("{ANGLE}", ang[g]).replace("{EXPRESSION}", exp[e]).replace("{HAIR}", styles[s])
-            items.append({"image_id": f"{cfg['hair']['id_prefix']}_{s}_{SA[g]}_{fb.EA[e]}", "tool": cfg["tool"], "scale": "full", "hair": s,
+            items.append({"image_id": f"{cfg['hair']['id_prefix']}_{s}_{SA[g]}_{EA[e]}", "tool": cfg["tool"], "scale": "full", "hair": s,
                           "group": g, "expression": e, "reference": None, "reference_id": cfg["reference_id"],
                           "input_file": cfg["reference"], "input_sha256": cfg["reference_sha256"], "text": text})
     out = {"prepared_at": now_iso(), "config": str(fb.CONFIG.relative_to(APP_DIR)), "prompts": cfg["prompts"],
@@ -82,23 +90,30 @@ def do_sheet(cfg, args):
     ok = {c["image_id"]: c["file"] for c in read_jsonl(od / "calls.jsonl") if c["status"] == "ok"}
     sc = read_json(od / "scores.json", {"images": {}})["images"]
     styles, shots = cfg["hair"]["styles"], cfg["hair"]["shots"]
+    by = {(i["hair"], i["group"]): i["image_id"] for i in plan}
+    rows = []   # (列標籤, [(image_id, 檔案, 分數)])
+    cmp_ = cfg["hair"].get("compare")
+    if cmp_:   # 對照列：其他 run 的圖（同角度順序）
+        cd = fb.run_dir(dict(cfg, run=cmp_["run"]))
+        cok = {c["image_id"]: c["file"] for c in read_jsonl(cd / "calls.jsonl") if c["status"] == "ok"}
+        csc = read_json(cd / "scores.json", {"images": {}})["images"]
+        rows.append((cmp_["label"], [(i, cok.get(i), csc.get(i)) for i in cmp_["ids"]]))
+    for s in styles:
+        rows.append((s, [(by[(s, g)], ok.get(by[(s, g)]), sc.get(by[(s, g)])) for g, _e in shots]))
     w, h, lab = 400, 600, 44
-    canvas = Image.new("RGB", (w * (1 + len(shots)), (h + lab) * len(styles)), "white")
+    canvas = Image.new("RGB", (w * (1 + len(shots)), (h + lab) * len(rows)), "white")
     font = ImageFont.truetype("arial.ttf", 22)
     big = ImageFont.truetype("arial.ttf", 30)
     d = ImageDraw.Draw(canvas)
     canvas.paste(Image.open(cfg["reference"]).convert("RGB").resize((w, h), Image.LANCZOS), (0, 0))
     d.text((8, h + 10), f"{cfg['reference_id']} (reference)", fill="black", font=font)
-    by = {(i["hair"], i["group"]): i["image_id"] for i in plan}
-    for r, s in enumerate(styles):
+    for r, (s, cells) in enumerate(rows):
         y = (h + lab) * r
         if r:
             d.text((20, y + h // 2 - 15), s, fill="black", font=big)
-        for c, (g, _e) in enumerate(shots, start=1):
-            i = by[(s, g)]
-            if i in ok:
-                canvas.paste(Image.open(ok[i]).convert("RGB").resize((w, h), Image.LANCZOS), (w * c, y))
-            m = sc.get(i)
+        for c, (i, f, m) in enumerate(cells, start=1):
+            if f:
+                canvas.paste(Image.open(f).convert("RGB").resize((w, h), Image.LANCZOS), (w * c, y))
             txt = f"{s}  {i}" + (f"  age {m['est_age']}  G3 {m['sim_g3_03']:.2f}" if m else "")
             d.text((w * c + 8, y + h + 10), txt, fill="black", font=font)
     dest.parent.mkdir(exist_ok=True)
@@ -112,7 +127,7 @@ def main():
              "sheet": do_sheet}
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=list(modes))
-    ap.add_argument("--exp", choices=["hair", "hair_ha"], required=True)
+    ap.add_argument("--exp", choices=["hair", "hair_ha", "hair_y5"], required=True)
     args = ap.parse_args()
     args.scale = "full"
     modes[args.mode](cfg_load(args.exp), args)

@@ -270,3 +270,37 @@ HA1: Give her a new hairstyle and do not reuse the hairstyle or the highlights f
 HA2: Give her a new hairstyle and do not reuse the hairstyle or the highlights from the reference image: shoulder-length hair with distinct curtain bangs, parted in the middle and swept to both sides, partly showing her eyebrows, in a natural solid dark brown color with no highlights.
 HA3: Give her a new hairstyle and do not reuse the hairstyle or the highlights from the reference image: shoulder-length hair with soft wispy bangs, in a natural solid dark brown color with no highlights.
 ```
+
+## 年輕化 Y5（Jacky 2026-11-28；探索實驗，不進正典、不寫規則）
+
+HA1 髮型定案後，所有年輕化因素一起改（只做一組）：年齡（只寫 24-year-old，不寫 early twenties 或更小的年齡）、表情、眉毛與妝、光線。
+其他固定條件同 HA 細調（淺灰色針織毛衣、不戴耳環、雀斑、素色牆面、身形描述）。角度沿用「### B 角度」。
+因為要改眉毛，身份句拿掉 eyebrows（其餘同「### H 樣板」）。對照：fbha_HA1 的 3 張。
+
+### Y5 樣板
+
+```text
+Using the woman in the reference image as the same person, create a new photo of her as a 24-year-old woman.
+{ANGLE}
+{EXPRESSION}
+Keep her identity exactly: same face shape, eyes, nose, lips, full cheeks and jawline, same freckles.
+{HAIR}
+Soft, natural, ungroomed eyebrows with visible natural hair texture and a flatter, gentle arch.
+Very light makeup: natural lashes that are not heavy or dramatic, lips with just a sheer clear lip balm, a faint touch of blush, no contouring.
+She is wearing a light gray knit sweater, with no earrings. Do not reuse the clothing or the earrings from the reference image.
+Soft frontal light, a bright high-key photo with minimal shadows under the cheeks and at the corners of the mouth, a plain light-colored wall in the background.
+Head-and-shoulders portrait. Realistic photograph, sharp focus on the face, natural skin texture.
+```
+
+### Y5 髮型
+
+```text
+Y5: Give her a new hairstyle and do not reuse the hairstyle or the highlights from the reference image: shoulder-length hair with soft face-framing layers at the sides of her face and no bangs, in a natural solid dark brown color with no highlights.
+```
+
+### Y5 表情
+
+```text
+relaxed: A relaxed, soft, natural expression, not a posed smile.
+natural_smile: A natural, easygoing smile, lips slightly parted, showing a little of her upper teeth.
+```
