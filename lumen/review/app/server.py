@@ -59,11 +59,16 @@ class App:
         task, t = self.task_of(s)
         mode = "pair" if s["kind"] == "pairwise" else "single"
         buttons = t.get("buttons") or [["left", "左", "1"], ["tie", "差不多", "2"], ["right", "右", "3"]]
+        info = {}
+        if t.get("show_info") and mode == "single":   # 正典核准頁：生成器、翻轉圖（粗篩不顯示）
+            with self.lock:
+                info = {r["item_id"]: store.item_info(self.con, r["image_sha"]) for r in items}
         page = (self.page.replace("__CORE__", self.core)
                 .replace("__SID_JSON__", json.dumps(sid)).replace("__SID__", html.escape(sid))
                 .replace("__QUESTION__", html.escape(s["question"] or ""))
                 .replace("__BUILD__", json.dumps(s["page_id"])).replace("__MODE__", json.dumps(mode))
-                .replace("__ITEMS__", json.dumps([{"id": r["item_id"]} for r in items]))
+                .replace("__ITEMS__", json.dumps([{"id": r["item_id"], **({"info": info[r["item_id"]]} if r["item_id"] in info else {})}
+                                                  for r in items], ensure_ascii=False))
                 .replace("__REASONS__", json.dumps(self.cfg["reasons"], ensure_ascii=False))
                 .replace("__BUTTONS__", json.dumps(buttons, ensure_ascii=False)))
         return page.encode("utf-8")

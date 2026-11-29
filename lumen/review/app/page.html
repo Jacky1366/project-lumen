@@ -16,6 +16,8 @@ main{display:flex;flex-direction:column;align-items:center;padding:8px}
 #rs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:900px}
 #rs label{padding:4px 8px;border:1px solid #666;border-radius:4px;cursor:pointer;user-select:none}
 #rs label.on{background:#6a1b9a;border-color:#ce93d8}
+#rs label.pos{border-color:#66bb6a;color:#a5d6a7}#rs label.pos.on{background:#2e7d32;border-color:#a5d6a7;color:#fff}
+#info{font-size:15px;margin:4px;min-height:1em}#info .flip{background:#e65100;color:#fff;padding:2px 8px;border-radius:4px;margin-left:8px}
 kbd{background:#444;padding:0 4px;border-radius:3px;font-size:12px}
 #note{width:420px;margin:8px;font-size:14px}
 .nav{margin:6px}.hint{color:#999;font-size:13px;margin:6px;max-width:900px;text-align:center}
@@ -24,6 +26,7 @@ kbd{background:#444;padding:0 4px;border-radius:3px;font-size:12px}
 <div id="notice"></div>
 <main>
   <div class="q">__QUESTION__　<span id="pos">1</span>／<span class="tot"></span>（已作答 <span id="done">0</span>）</div>
+  <div id="info"></div>
   <div id="imgs" class="imgs"></div>
   <div id="btns" class="btns"></div>
   <div id="rs"></div>
@@ -115,6 +118,8 @@ function render() {
   } else {
     $("imgs").className = "imgs single";
     $("imgs").innerHTML = `<img src="img/${it.id}.png" alt="">`;
+    const inf = it.info;   // 只有正典核准頁有（生成器、翻轉圖）
+    $("info").innerHTML = inf ? `生成器：${inf.generator || "不明"}` + (inf.flip ? `<span class="flip">翻轉圖</span>` : "") : "";
     document.querySelectorAll("#rs label").forEach(l => l.classList.toggle("on", (s.reasons || []).includes(l.dataset.k)));
     $("note").value = s.note_free || "";
   }
@@ -137,7 +142,7 @@ function toggle(k) {
 
 $("btns").innerHTML = BUTTONS.map(([v, t, key]) => `<button data-v="${v}" onclick="pick('${v}')">${t}（${key}）</button>`).join("");
 if (MODE === "pair") { $("rs").style.display = "none"; $("note").style.display = "none"; }
-else $("rs").innerHTML = REASONS.map(r => `<label data-k="${r.k}" onclick="toggle('${r.k}')"><kbd>${r.key.toUpperCase()}</kbd> ${r.t}</label>`).join("");
+else $("rs").innerHTML = REASONS.map(r => `<label data-k="${r.k}" class="${r.positive ? "pos" : ""}" onclick="toggle('${r.k}')"><kbd>${r.key.toUpperCase()}</kbd> ${r.positive ? "＋" : ""}${r.t}</label>`).join("");
 $("hint").textContent = (MODE === "pair" ? "鍵盤：1 左、2 差不多、3 右" : "鍵盤：" + BUTTONS.map(b => b[2] + " " + b[1]).join("、") + "；字母鍵勾選理由")
   + "（標完自動跳下一張）；Backspace 回上一張；← → 移動。存檔是自動的，看最上面的橫幅。";
 $("note").addEventListener("input", () => {

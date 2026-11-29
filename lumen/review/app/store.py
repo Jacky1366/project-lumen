@@ -88,6 +88,18 @@ def anchor_candidates(con, exclude: set[str], min_labels: int) -> dict[str, list
     return out
 
 
+def item_info(con, sha: str | None) -> dict:
+    """正典核准頁的題目資訊：生成器、是否為水平翻轉圖（images.params 的 derived = hflip）。"""
+    r = con.execute("SELECT generator, params FROM images WHERE sha = ?", (sha,)).fetchone() if sha else None
+    if r is None:
+        return {"generator": None, "flip": False}
+    try:
+        params = json.loads(r["params"] or "{}")
+    except (TypeError, ValueError):
+        params = {}
+    return {"generator": r["generator"], "flip": isinstance(params, dict) and params.get("derived") == "hflip"}
+
+
 def any_crop(con, sha: str) -> str | None:
     r = con.execute("SELECT path FROM image_files WHERE image_sha = ? AND role = 'crop' ORDER BY path LIMIT 1",
                     (sha,)).fetchone()

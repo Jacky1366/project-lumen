@@ -1,0 +1,175 @@
+# 臉部重新設計實驗 階段 B：正典候選（issue #13；Jacky 2026-11-28 核准計畫與決定）
+# 程式：scripts/lumen/face_design_b.py；prompt 全文：experiments/face_design/prompts.md（## 階段 B）
+# CLAUDE.md 例外只限 #13 階段 B（規則 4、14a、§2、10；規則 13 待改；14b 維持對 Ref1，另記對 G3_03 的相似度，只記錄）
+# 外部生成，商用條款確認前只當實驗（11-21 決定）；#8 訓練前要確認 OpenAI 條款
+
+root: experiments/face_design
+run: 20261128_fdB01
+shared_budget_runs: [20261128_fdB01h, 20261128_fdB01ha, 20261128_fdB01y5, 20261128_fdB01r, 20261128_fdB02]   # 髮型對照、HA 細調、年輕化 Y5、新參考圖實驗、HA1 試點（Jacky 2026-11-28）算在階段 B 預算內
+reference: L:\LumenData\characters\luna\reference_derived\canon_src_fd2_G_A_G3_03.png   # 唯一參考圖（唯讀）
+reference_sha256: 88e7c7c86efec961380d4b1d6078ef5ff958b8c2e87224ff27a0977a02160e3e      # 每次送出前比對
+reference_id: fd2_G_A_G3_03
+prompts: experiments/face_design/prompts.md
+tool: gpt                               # a.yaml 的 tools.gpt（gpt-image-2.5-sunburst-2026-09-08，同一固定版本）
+budget_usd: 4.5                         # Jacky 2026-11-28：OpenAI 只儲值 $5，上限 $4.5（只算本 run）
+max_attempts: 2
+estimate_usd: 0.06                      # A2 實測 $0.054；之後改用本 run 實測最大值
+stop_on: [credit_balance_exhausted, insufficient_quota]   # 額度用完：不重試、直接停下回報
+
+groups: [front, three_quarter_left, three_quarter_right, profile_left, profile_right, looking_down]
+expressions: [calm, soft_smile, closed_smile]
+# 拿掉 cream knit sweater（G3_03 本身穿的；Jacky 2026-11-28 同意）
+outfits:
+  - a white linen shirt
+  - a camel cardigan
+  - a plaid button-up shirt
+  - a denim jacket over a striped tee
+  - a lavender knit cardigan
+  - a black blazer with a silk blouse
+  - a beige trench coat
+lighting: [Soft window light, Soft overcast daylight, Warm indoor lighting]
+scenes: [a cafe, a bookstore, a park, a home living room, a city street]
+shuffle_seed: 20261128
+
+# 規則 1：冒煙 3 → 試點 18（含冒煙；6 角度 × 3 表情各 1）→ 正式 72（6 × 3 × 4）
+smoke: [[front, calm], [three_quarter_left, soft_smile], [profile_right, closed_smile]]
+full_per_cell: 4
+
+# 角度歸類（同 configs/canon/v1.yaml）：|pitch| ≥ 15 低頭；|yaw| < 17.5 正面；< 57.5 3/4；其餘側臉；yaw 負 = 畫面左
+angles: {front_max: 17.5, profile_min: 57.5, down_pitch_abs_min: 15}
+measure: {crop_expand: 0.35, crop_min_px: 512, crop_size: 512, age_min: 24}
+
+review:
+  seed: 20261130
+  batch_prefix: face_design_b
+  confirm_prefix: face_design_b_approve
+
+# v2（Jacky 2026-11-28 看過冒煙）：試點、正式改用「B 樣板 v2」；冒煙 3 張不變（已生成）。
+# 只換服裝、耳環、妝；角度、表情、光線、場景的分配與 v1 相同。髮型、髮色不變（之後另外決定）。
+# 冒煙的米色毛衣、風衣、黑西裝外套偏成熟，參考圖的服裝與耳環有帶過來 → 年輕、休閒上衣，每張不同
+v2:
+  template: B 樣板 v2
+  scales: [pilot, full]
+  shuffle_seed: 20261129
+  outfits:                              # 5 種 × 3 色 = 15（試點 15 張各不相同）；不要風衣、西裝外套、緞面上衣、米色毛衣
+    - a soft pastel pink knit cardigan over a plain white tee
+    - a light gray knit cardigan over a white tank top
+    - a navy knit cardigan over a striped tee
+    - a plain white crew-neck T-shirt
+    - a heather gray relaxed T-shirt
+    - a washed black crew-neck T-shirt
+    - a light gray hoodie
+    - a pale blue hoodie
+    - a sage green zip-up hoodie
+    - an oversized sky-blue knit sweater
+    - a loose sage green crewneck sweater
+    - an oversized soft lilac sweater
+    - a simple light blue cotton button-up shirt
+    - a simple white oxford shirt with the top button open
+    - a simple pale yellow cotton shirt
+  earrings:                             # 一部分不戴；小款式；不要 G3_03 那副（亮鑽小圓吊墜）
+    - no earrings
+    - no earrings
+    - tiny silver stud earrings
+    - small thin gold hoop earrings
+    - tiny pearl stud earrings
+    - small simple gold bar stud earrings
+
+# 髮型對照實驗（Jacky 2026-11-28；探索實驗，不進正典、不寫規則）：試點的臉穩，但太像 AI 網紅臉，主因是髮型（粗挑染＋大波浪）
+# 只有頭髮是變數；程式 scripts/lumen/face_design_b_hair.py；prompt 在 prompts.md「## 髮型對照實驗」
+hair:
+  run: 20261128_fdB01h
+  shared_budget_runs: [20261128_fdB01, 20261128_fdB01ha, 20261128_fdB01y5, 20261128_fdB01r, 20261128_fdB02]  # 和階段 B 其他 run 共用 $4.5
+  styles: [H0, HA, HB, HC, HD]          # 句子在 prompts.md「### H 髮型」
+  styles_block: H 髮型
+  id_prefix: fbh
+  shots: [[front, calm], [three_quarter_left, soft_smile]]   # 角度、表情句子沿用「### B 角度」「### B 表情」
+
+# HA 細調實驗（Jacky 2026-11-28；探索實驗，不進正典、不寫規則）：髮型對照後選 HA（及肩）方向
+# 3 種及肩髮型（自然單色深棕、無挑染）× 3 角度 = 9 張；其他固定條件同髮型對照實驗（「### H 樣板」）
+hair_ha:
+  run: 20261128_fdB01ha
+  shared_budget_runs: [20261128_fdB01, 20261128_fdB01h, 20261128_fdB01y5, 20261128_fdB01r, 20261128_fdB02]
+  styles: [HA1, HA2, HA3]
+  styles_block: HA 髮型                 # 句子在 prompts.md「### HA 髮型」
+  id_prefix: fbha
+  shots: [[front, calm], [three_quarter_left, soft_smile], [profile_right, closed_smile]]
+
+# 年輕化 Y5（Jacky 2026-11-28；探索實驗，不進正典、不寫規則）：HA1 髮型定案後，所有年輕化因素一起改（只做一組）
+# 年齡（24-year-old）、表情（正面放鬆自然；3/4 與側臉露一點上排牙齒的笑）、眉毛與妝、光線（正面柔光 high-key）
+# 其他固定條件同 HA 細調（淺灰色針織毛衣、不戴耳環、雀斑、素色牆面、身形描述）
+hair_y5:
+  run: 20261128_fdB01y5
+  shared_budget_runs: [20261128_fdB01, 20261128_fdB01h, 20261128_fdB01ha, 20261128_fdB01r, 20261128_fdB02]
+  styles: [Y5]
+  styles_block: Y5 髮型                 # 同 HA1 的句子
+  template_block: Y5 樣板
+  expressions_block: Y5 表情
+  id_prefix: fby5
+  shots: [[front, relaxed], [three_quarter_left, natural_smile], [profile_right, natural_smile]]
+  compare: {run: 20261128_fdB01ha, label: HA1, ids: [fbha_HA1_F_C, fbha_HA1_TL_S, fbha_HA1_PR_M]}
+
+# 新參考圖實驗（Jacky 2026-11-28；探索實驗，不進正典、不寫規則；新參考圖要 Jacky 核准才使用）
+# 以 G3_03 編修成年輕版本，5 張只差年輕化強度（輕微 2、中等 2、明顯 1）；正面放鬆表情、HA1 髮型
+ref_young:
+  run: 20261128_fdB01r
+  shared_budget_runs: [20261128_fdB01, 20261128_fdB01h, 20261128_fdB01ha, 20261128_fdB01y5, 20261128_fdB02]
+  styles: [YL1, YL2, YM1, YM2, YS1]   # 代號＝年輕化強度（prompts.md 的「### R 強度」）
+  styles_block: R 強度
+  template_block: R 樣板
+  expressions_block: R 表情
+  id_prefix: fbr
+  shots: [[front, relaxed]]
+  layout: row                         # 總覽圖一列：G3_03、對照、5 張候選
+  labels: {YL1: light, YL2: light, YM1: medium, YM2: medium, YS1: strong}
+  compare: {run: 20261128_fdB01ha, label: HA1, ids: [fbha_HA1_F_C]}
+
+# HA1 試點（v3；Jacky 2026-11-28）：年輕化停止、HA1 定案；用 G3_03＋HA1 重做試點 15 張（程式 scripts/lumen/face_design_b_p3.py）
+# 分配（角度、表情、服裝、耳環、光線、場景）取自 source_run 的 pilot 題；只換樣板（髮型 HA1）；3/4 右 → 3/4 左
+pilot_ha1:
+  run: 20261128_fdB02
+  source_run: 20261128_fdB01
+  shared_budget_runs: [20261128_fdB01, 20261128_fdB01h, 20261128_fdB01ha, 20261128_fdB01y5, 20261128_fdB01r]
+  template_block: B 樣板 HA1
+  angles_block: HA1 試點角度          # 覆蓋「### B 角度」的 three_quarter_left
+  remap: {three_quarter_right: three_quarter_left}   # 3/4 右不進正式批次（之後用翻轉補）
+  id_prefix: fb3                      # fb3_<角度>_<表情>_01；由 3/4 右改來的編 _02
+  prompt_version: v3_ha1
+  review: {task: yes_no, seed: 20261201, batch_prefix: face_design_b3_pilot}   # 粗篩場（#13 計畫第 5 節；只放本 run 試點 15 張）
+  # 正式批次（Jacky 2026-11-29）：目標正典 20 張；生成 15 張（預留失敗）：正面 7、低頭 5、3/4 左 3
+  # 表情、服裝（v2 清單）、耳環、光線、場景用固定種子輪替（同試點的方式）；角度句子在 prompts.md「### HA1 正式角度」
+  full:
+    angles_block: HA1 正式角度
+    shuffle_seed: 20261129
+    shots:
+      - {shot: front, group: front, n: 7}
+      - {shot: down_eyes_open, group: looking_down, n: 3, objects: [a book, a cup of coffee, a book]}   # 低頭看手上的東西，眼睛睜開、看得到虹膜
+      - {shot: down_eyes_up, group: looking_down, n: 2}       # 頭往下、眼睛往上看鏡頭
+      - {shot: three_quarter_left, group: three_quarter_left, n: 3}   # 寫明下巴、下顎線自然柔和，不要尖下巴、V 臉
+    review: {task: yes_no, seed: 20261202, batch_prefix: face_design_b3_full}
+
+# 正典 v1.0（Jacky 2026-11-29；#13）：18 張，依配額：正面 7、3/4 左 2、3/4 右 2（3/4 左翻轉）、側臉左 2、側臉右 2、低頭 3
+# 不再生成 3/4 左（兩批都偏尖下巴，判斷是模型在這個角度的習慣），剩下的預算保留
+# 排除：試點 3/4 左 TL_S_02、TL_C_01、TL_M_01 與正式 3/4 左 3 張（下巴太尖／網紅臉）；D_C_12（備註 too mature，對老嚴格，備註等同 K）
+# 程式：scripts/lumen/face_design_b_canon.py（依 #5 流程 B 成對比較、C 核准）
+canon_v1:
+  run: 20261128_fdB02
+  quota: {front: 7, three_quarter_left: 2, three_quarter_right: 2, profile_left: 2, profile_right: 2, looking_down: 3}
+  fixed: {three_quarter_left: [fb3_TL_C_02, fb3_TL_M_02]}   # 2 張都用，不比；翻轉補 3/4 右
+  compare:                                                   # 同角度成對比較（組內循環賽）
+    front: [fb3_F_S_01, fb3_F_M_01, fb3_F_S_11, fb3_F_M_11, fb3_F_C_12, fb3_F_M_12, fb3_F_S_12, fb3_F_S_13]
+    looking_down: [fb3_D_C_11, fb3_D_S_11, fb3_D_M_11, fb3_D_S_12]
+    profile: [fb3_PL_C_01, fb3_PL_S_01, fb3_PL_M_01, fb3_PR_S_01]   # 側臉左 3＋右 1 合併比
+  pairs: {task: like, seed: 20261203, batch_prefix: face_design_b3_canon_like}
+  # 決定 0003（Jacky 2026-11-29）：成對比較取消（已作答的保留但不參與選圖）；改用 centroid 離群淘汰＋多樣性挑選
+  select:
+    outlier_margin: 0.05          # 對組內 centroid 的相似度 < 組內中位數 − 0.05 → 離群，不入選（不用對 G3_03 的相似度排名）
+    groups:
+      front: [fb3_F_S_01, fb3_F_M_01, fb3_F_S_11, fb3_F_M_11, fb3_F_C_12, fb3_F_M_12, fb3_F_S_12, fb3_F_S_13]
+      looking_down: [fb3_D_C_11, fb3_D_S_11, fb3_D_M_11, fb3_D_S_12]
+      profile: [fb3_PL_C_01, fb3_PL_S_01, fb3_PL_M_01, fb3_PR_S_01]
+      three_quarter_left: [fb3_TL_C_02, fb3_TL_M_02]   # 照原決定直接入選；只列出相似度
+    normalize_flip: [fb3_PR_S_01] # 算側臉 centroid 前，右側臉在記憶體裡翻成朝左（不存檔）
+    pick: {front: 7, looking_down: 3}
+  approve: {seed: 20261204, batch_prefix: face_design_b3_canon_approve}
+  freeze: {version: v1.0}       # 凍結（Jacky 2026-11-29）：核准頁「是」16 張；不確定＝不核准（TL_M_02 與其翻轉圖排除）

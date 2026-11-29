@@ -1,0 +1,85 @@
+# 正典圖庫 v1.0（issue #5；docs/architecture.md 第 5 節；Jacky 2026-11-24 確認計畫與五項決定）
+# 程式：scripts/lumen/canon.py；執行：scripts/run_canon.ps1。資料：L:\LumenData\experiments\canon_v1\
+
+root: experiments/canon_v1            # 相對於 data_root（L:\LumenData）
+gen_run: 20261124_gen001              # 補生成的 run 資料夾（root 底下）
+
+# ---------------------------------------------------------------- 候選篩選（自動）
+filters:
+  never_old: true                     # 任何一場被標過 old 就排除
+  never_no: true                      # 任何一場被標過「不是」就排除
+  age_min: 24                         # InsightFace 估計年齡（規則 11 的下限，Ref1 的估計年齡）
+  eye_open_min: 0.175                 # 眼睛長寬比（左右平均）；低頭圖（|pitch| ≥ down_pitch_abs_min）與量不到的留給目視
+  down_pitch_abs_min: 15
+  # 臉部大小（Jacky 決定 1）：審核用的臉部裁切（臉框長邊 ×(1 + crop_expand) 的正方形）≥ crop_min_px
+  crop_expand: 0.35
+  crop_min_px: 512
+  # 候選範圍（Jacky 決定 5）：排除後製與外部修圖（generator 不明或 images.edited = 1）；
+  # FLUX.2、Qwen 保留並標示生成器；條件相近時 Klein 優先（generator_priority 小的優先）
+  generators:
+    "FLUX 3 Klein Distilled": 0
+    "FLUX 3 Klein Base": 0
+    "FLUX.2 klein 4B": 1
+    "Qwen-Image-Edit-2511": 1
+
+# 角度分類（同 v0.2 reclassify）：|pitch| ≥ 15 低頭；|yaw| < 17.5 正面；< 57.5 3/4；其餘側臉；yaw 負 = 畫面左
+angles:
+  front_max: 17.5
+  profile_min: 57.5
+
+# 臉部裁切（審核頁顯示用；512 px 正方形）
+crop:
+  size: 512
+  dir: crops                          # root 底下
+
+# ---------------------------------------------------------------- 補生成（Jacky 決定 2、3）
+# v0.2 LoRA ck1750 ＋ Distilled（同 v0.2 評估 v02_D：文字生圖、不掛參考圖、不經 upsampler、832×1216）
+generation:
+  lora_run: 20261115_v02full001
+  checkpoint: 1750
+  lora_strength: 1.0
+  framing: close-up
+  makeup: natural
+  seed_base: 20261124000
+  # 每組張數與 prompt 寫法（angle_class／facing／pose 同 captions.angle_phrase）
+  groups:
+    front:         {n: 60, angle_class: front, facing: null}
+    profile-left:  {n: 60, angle_class: profile, facing: frame-left}
+    profile-right: {n: 60, angle_class: profile, facing: frame-right}
+    looking down:  {n: 40, angle_class: three_quarter, facing: [frame-left, frame-right], pose: looking down}
+  # 表情各 1/3（calm、淺笑、閉嘴笑）
+  expressions:
+    calm: calm expression
+    soft smile: soft smile
+    closed-mouth smile: gentle closed-mouth smile
+  # 保守服裝（皆在 v0 資料集或測試 prompt 用過、不在 forbidden）、訓練場景、柔和光線；依 seed 輪替
+  outfits:
+    - a cream knit sweater
+    - a white linen shirt
+    - a camel cardigan
+    - a plaid button-up shirt
+    - a denim jacket over a striped tee
+    - a lavender knit cardigan
+    - a black blazer with a silk blouse
+    - a beige trench coat
+  scenes: [cafe, bookstore, park, home_living_room, city_street, hotel_lobby]
+  lighting: [window light, overcast, warm indoor]
+  shuffle_seed: 20261124
+  # 規則 1：冒煙 3 → 試點 20（含冒煙；Jacky 看過並同意）→ 正式（其餘 200）
+  smoke: 3
+  pilot: 20
+  smoke_gate: {max_ram_peak_mib: 30720, size: [832, 1216]}
+  # 正式批次（剩下 200）的配額：試點後依 Jacky 事先定好的規則（2026-11-27，#5 留言）。
+  # 試點 20 張「是而且沒標 old」= 2（2～3 張：照樣生成，但側臉名額移一半給正面）；側臉 10 張「是」= 1（不觸發「不放側臉」）。
+  # 側臉名額 120（左 60＋右 60）移 60 給正面 → 總數 正面 120、側左 30、側右 30、低頭 40；扣掉試點各 5 張即下面的正式張數
+  full_alloc_rule: "pilot yes&not-old = 2 (2-3): move half of profile slots to front"
+  full_alloc:
+    front: 115
+    profile-left: 25
+    profile-right: 25
+    looking down: 35
+
+# ---------------------------------------------------------------- 審核場次
+review:
+  screen_seed: 20261124
+  batch_prefix: canon_v1_screen
