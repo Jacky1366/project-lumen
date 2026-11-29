@@ -147,3 +147,17 @@ pilot_ha1:
       - {shot: down_eyes_up, group: looking_down, n: 2}       # 頭往下、眼睛往上看鏡頭
       - {shot: three_quarter_left, group: three_quarter_left, n: 3}   # 寫明下巴、下顎線自然柔和，不要尖下巴、V 臉
     review: {task: yes_no, seed: 20261202, batch_prefix: face_design_b3_full}
+
+# 正典 v1.0（Jacky 2026-11-29；#13）：18 張，依配額：正面 7、3/4 左 2、3/4 右 2（3/4 左翻轉）、側臉左 2、側臉右 2、低頭 3
+# 不再生成 3/4 左（兩批都偏尖下巴，判斷是模型在這個角度的習慣），剩下的預算保留
+# 排除：試點 3/4 左 TL_S_02、TL_C_01、TL_M_01 與正式 3/4 左 3 張（下巴太尖／網紅臉）；D_C_12（備註 too mature，對老嚴格，備註等同 K）
+# 程式：scripts/lumen/face_design_b_canon.py（依 #5 流程 B 成對比較、C 核准）
+canon_v1:
+  run: 20261128_fdB02
+  quota: {front: 7, three_quarter_left: 2, three_quarter_right: 2, profile_left: 2, profile_right: 2, looking_down: 3}
+  fixed: {three_quarter_left: [fb3_TL_C_02, fb3_TL_M_02]}   # 2 張都用，不比；翻轉補 3/4 右
+  compare:                                                   # 同角度成對比較（組內循環賽）
+    front: [fb3_F_S_01, fb3_F_M_01, fb3_F_S_11, fb3_F_M_11, fb3_F_C_12, fb3_F_M_12, fb3_F_S_12, fb3_F_S_13]
+    looking_down: [fb3_D_C_11, fb3_D_S_11, fb3_D_M_11, fb3_D_S_12]
+    profile: [fb3_PL_C_01, fb3_PL_S_01, fb3_PL_M_01, fb3_PR_S_01]   # 側臉左 3＋右 1 合併比
+  pairs: {task: like, seed: 20261203, batch_prefix: face_design_b3_canon_like}
