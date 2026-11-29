@@ -85,4 +85,31 @@
 | 服務 | 用途 | 條款 |
 | --- | --- | --- |
 | Seedream（WaveSpeed）、gpt-image-2（OpenAI）、Nano Banana Pro（Google） | 精修試點（階段 9） | 待查；architecture.md 第 11 節：修過的圖在條款確認前只做實驗，不進正式資料集 |
+| gpt-image（`gpt-image-2.5-sunburst-2026-09-08`，OpenAI） | #13 正典 v1.0、#8 資料集 | OpenAI Services Agreement：Output 歸客戶；不得開發競爭模型——訓練單一角色 LoRA 不屬於（Jacky 2026-11-29 判斷，風險低；見下方「OpenAI Services Agreement」節） |
 | Backblaze B2、RunPod | 備份、雲端 GPU | 服務條款，帳號申請時確認 |
+
+# OpenAI Services Agreement（Business Terms）— Output 所有權與競爭模型限制（2026-11-29，#13／#8）
+
+- 來源：https://openai.com/policies/business-terms/ （頁面標題「OpenAI Services Agreement」；Updated: December 1, 2025；Effective: January 1, 2026）；2026-11-29 讀取
+- 適用：gpt-image（`gpt-image-2.5-sunburst-2026-09-08`，OpenAI API）的輸出圖；正典 v1.0 的 16 張全部來自 gpt-image
+- 以下為摘要（非全文；條文以原頁為準），引號內為原文短句
+
+## 第 4 節 Customer Content
+
+- **4.1 Generally**：客戶可提供 Input、取得 Output。在客戶與 OpenAI 之間、於法律允許範圍內，客戶保有 Input 的權利，並「owns all Output」；OpenAI 把它對 Output 的權利（若有）讓與客戶
+- **4.3 Customer Obligations**：客戶對 Input 負責，並自行負責 Output 的使用與判斷其正確、適當
+- **4.4 Similarity of Output**：Output 不一定獨特，其他使用者可能得到相似內容；為其他使用者生成的內容不算客戶的 Output
+- **4.2 OpenAI Obligations**：OpenAI 只為提供服務、遵守法律、執行政策與防止濫用而使用 Customer Content；除非客戶明確同意，不用來開發或改進服務（這條限制的是 OpenAI，不是授予客戶訓練權）
+
+## 第 3.3 節 Restrictions（e）
+
+- 客戶不得「use Output to develop artificial intelligence models that compete with OpenAI」的產品與服務（「Permitted Exception」除外；其定義在第 17 節 Definitions，本次未讀到全文）
+- 同一清單的其他限制：逆向工程、擷取資料、買賣 API 金鑰、規避速率或用量限制等
+- 條文中沒有找到明文提到「用 Output 訓練模型（train／machine learning）」的其他條款
+
+## 判斷（Jacky，2026-11-29）
+
+- 正典與資料集的 Output 所有權屬於我們（4.1）
+- **訓練單一角色（Luna）的 Identity LoRA 不屬於「開發與 OpenAI 產品和服務競爭的 AI 模型」（3.3(e)），風險低**
+- 4.4：Output 不保證獨特，不主張對相似圖的排他權
+- 結論：#8 訓練前的 OpenAI 條款待辦關閉。條款改版時重新確認（記下讀取日期與 Effective 日期）
