@@ -8,6 +8,7 @@ manifest 都沿用 face_design_b.py。
 
     plan       → plan.json（已存在且內容不同就停止）
     estimate / generate / score / sheet / manifest   同 face_design_b.py（--scale pilot）
+    正式批次（--scale full；Jacky 2026-11-29）：b.yaml pilot_ha1.full，plan 只在後面加題、已有的試點題不變
     import        試點 15 張＋臉部裁切寫進 lumen.db
     build-review  粗篩場（盲測「是不是她」、臉部裁切、10% 重複、不放錨點；只放本 run 的試點，不放舊試點與冒煙）
 
@@ -60,6 +61,7 @@ def do_plan(cfg, args):
                       "earrings": s["earrings"], "lighting": s["lighting"], "scene": s["scene"], "reference": None,
                       "reference_id": cfg["reference_id"], "input_file": cfg["reference"],
                       "input_sha256": cfg["reference_sha256"], "text": text})
+    items += full_items(cfg, p, tpl, ang, exp) if p.get("full") else []
     ids = [i["image_id"] for i in items]
     if len(set(ids)) != len(ids):
         sys.exit(f"image_id 重複：{ids}")
@@ -69,13 +71,56 @@ def do_plan(cfg, args):
     old = read_json(od / "plan.json", None)
     key = lambda i: (i["image_id"], i["text"], i["input_sha256"], i["scale"])   # noqa: E731
     if old:
-        if [key(i) for i in old["items"]] == [key(i) for i in items]:
+        ok, new = [key(i) for i in old["items"]], [key(i) for i in items]
+        if ok == new:
             print("plan.json 已存在且相同")
             return
-        sys.exit(f"既有 {od / 'plan.json'} 內容不同；不覆寫，停止")
+        if new[:len(ok)] != ok:
+            sys.exit(f"既有 {od / 'plan.json'} 內容不同；不覆寫，停止")
+        n = 1   # 只在後面加題（正式批次）：已有的題目完全不變，舊檔存成 plan_v<n>.json
+        while (od / f"plan_v{n}.json").exists():
+            n += 1
+        (od / f"plan_v{n}.json").write_bytes((od / "plan.json").read_bytes())
+        out["appended"] = {"previous": f"plan_v{n}.json", "added": len(new) - len(ok)}
+        write_json(od / "plan.json", out)
+        print(f"plan：舊檔存成 plan_v{n}.json；加 {len(new) - len(ok)} 題（已有的 {len(ok)} 題不變）")
+        return
     (od / "candidates").mkdir(parents=True, exist_ok=True)
     write_json(od / "plan.json", out)
     print(f"plan：{len(items)} 題 → {od / 'plan.json'}")
+
+
+def full_items(cfg, p, tpl, ang, exp):
+    """正式批次（Jacky 2026-11-29）：b.yaml pilot_ha1.full 的 shots（角度句子代號 × 張數），
+    表情、服裝、耳環、光線、場景用固定種子輪替（同試點的 cycler）；角度句子在「### HA1 正式角度」。"""
+    import random
+    f = p["full"]
+    blk = read_blocks(cfg, [f["angles_block"]])[f["angles_block"]]
+    fang = dict(ln.split(": ", 1) for ln in blk.splitlines() if ln.strip())
+    slots = [(sh["shot"], sh["group"], sh.get("objects")) for sh in f["shots"] for _ in range(sh["n"])]
+    rng = random.Random(f["shuffle_seed"])
+    n = len(slots)
+    outs, ears = fb.cycler(rng, cfg["v2"]["outfits"], n), fb.cycler(rng, cfg["v2"]["earrings"], n)
+    lights, scenes = fb.cycler(rng, cfg["lighting"], n), fb.cycler(rng, cfg["scenes"], n)
+    exps = {}
+    for sh in f["shots"]:
+        exps[sh["shot"]] = fb.cycler(rng, cfg["expressions"], sh["n"])
+    used, seen, items = {}, {}, []
+    for (shot, g, objs), o, ea, li, sc in zip(slots, outs, ears, lights, scenes):
+        j = seen.get(shot, 0)
+        seen[shot] = j + 1
+        e = exps[shot][j]
+        obj = objs[j % len(objs)] if objs else None
+        a = fang[shot].replace("{OBJECT}", obj or "")
+        text = (tpl.replace("{ANGLE}", a).replace("{EXPRESSION}", exp[e]).replace("{OUTFIT}", o)
+                .replace("{EARRINGS}", ea).replace("{LIGHTING}", li).replace("{SCENE}", sc))
+        k = used[(g, e)] = used.get((g, e), 10) + 1
+        items.append({"image_id": f"{p['id_prefix']}_{fb.GA[g]}_{fb.EA[e]}_{k:02d}", "tool": cfg["tool"], "scale": "full",
+                      "group": g, "shot": shot, "expression": e, "object": obj, "prompt_version": p["prompt_version"],
+                      "hair": "HA1", "outfit": o, "earrings": ea, "lighting": li, "scene": sc, "reference": None,
+                      "reference_id": cfg["reference_id"], "input_file": cfg["reference"],
+                      "input_sha256": cfg["reference_sha256"], "text": text})
+    return items
 
 
 def main():
@@ -84,9 +129,12 @@ def main():
              "sheet": fb.do_sheet, "manifest": fb.do_manifest, "import": fb.do_import, "build-review": fb.do_build_review}
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=list(modes))
-    ap.add_argument("--scale", choices=["pilot"], default="pilot")
+    ap.add_argument("--scale", choices=["pilot", "full"], default="pilot")
     args = ap.parse_args()
-    modes[args.mode](cfg_load(), args)
+    cfg = cfg_load()
+    if args.scale == "full":
+        cfg["review_run"] = cfg["p3"]["full"]["review"]
+    modes[args.mode](cfg, args)
 
 
 if __name__ == "__main__":

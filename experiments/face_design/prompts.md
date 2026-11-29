@@ -370,3 +370,19 @@ Head-and-shoulders portrait. Realistic photograph, sharp focus on the face, natu
 ```text
 three_quarter_left: Three-quarter view: she turns her head to her own right, so her face points about 45 degrees toward the left side of the frame and her left cheek is turned toward the camera; her eyes look at the camera.
 ```
+
+## HA1 正式批次（Jacky 2026-11-29）
+
+目標正典 20 張；生成 15 張：正面 7、低頭 5、3/4 左 3（run 20261128_fdB02，scale full）。樣板同「### B 樣板 HA1」，表情沿用「### B 表情」，
+服裝、耳環、光線、場景依固定種子輪替（同試點方式）。低頭：試點 3 張都勾「眼神」（眼睛幾乎閉上），改成兩種：
+看手上的東西但眼睛睜開、看得到虹膜（3 張）；頭往下、眼睛往上看鏡頭（2 張），兩種都要 |pitch| ≥ 15。
+3/4 左：試點 3 張被備註「太網紅臉、下巴太尖」（正典核准階段不採用），這次寫明下巴與下顎線維持參考圖的自然柔和線條。
+
+### HA1 正式角度
+
+```text
+front: Front-facing, head held level, looking directly at the camera.
+down_eyes_open: Head tilted down about 20 degrees, looking down at {OBJECT} in her hands; her eyes are open with the irises clearly visible, her eyelids not lowered too far, her face still clearly visible.
+down_eyes_up: Head tilted down about 20 degrees with her chin lowered, while her eyes look up at the camera; her eyes are open with the irises clearly visible.
+three_quarter_left: Three-quarter view: she turns her head to her own right, so her face points about 45 degrees toward the left side of the frame and her left cheek is turned toward the camera; her eyes look at the camera. Keep her chin and jawline soft and natural exactly as in the reference image: not a pointed chin, not a V-shaped face.
+```

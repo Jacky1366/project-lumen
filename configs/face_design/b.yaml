@@ -136,3 +136,14 @@ pilot_ha1:
   id_prefix: fb3                      # fb3_<角度>_<表情>_01；由 3/4 右改來的編 _02
   prompt_version: v3_ha1
   review: {task: yes_no, seed: 20261201, batch_prefix: face_design_b3_pilot}   # 粗篩場（#13 計畫第 5 節；只放本 run 試點 15 張）
+  # 正式批次（Jacky 2026-11-29）：目標正典 20 張；生成 15 張（預留失敗）：正面 7、低頭 5、3/4 左 3
+  # 表情、服裝（v2 清單）、耳環、光線、場景用固定種子輪替（同試點的方式）；角度句子在 prompts.md「### HA1 正式角度」
+  full:
+    angles_block: HA1 正式角度
+    shuffle_seed: 20261129
+    shots:
+      - {shot: front, group: front, n: 7}
+      - {shot: down_eyes_open, group: looking_down, n: 3, objects: [a book, a cup of coffee, a book]}   # 低頭看手上的東西，眼睛睜開、看得到虹膜
+      - {shot: down_eyes_up, group: looking_down, n: 2}       # 頭往下、眼睛往上看鏡頭
+      - {shot: three_quarter_left, group: three_quarter_left, n: 3}   # 寫明下巴、下顎線自然柔和，不要尖下巴、V 臉
+    review: {task: yes_no, seed: 20261202, batch_prefix: face_design_b3_full}
