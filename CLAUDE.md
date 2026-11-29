@@ -23,12 +23,12 @@
 | 項目 | 選擇 |
 |---|---|
 | 主模型 | FLUX 3 Image Klein（Base 訓練用、Distilled 生成用），M1 確認（2026-10-20，見 `docs/m1-results.md` 第 8 節） |
-| 生成參考圖 | Ref1＋Ref2（M1 的 B 組設定：`ReferenceMultiLatent`，擴寫用 Ref1＋Ref2 版）；M1b 比較後確認不加 canonical（2026-10-21，見 `docs/m1b-results.md`）。**朝右的鏡頭**（拍攝清單 facing = frame-right）改用 ref1_flip＋Ref2（順序 ref1_flip、Ref2；擴寫與生成都用），m3a 判定規則三項成立，2026-10-21 確認（見 `docs/m3a-results.md`）。身份相似度仍一律對 Ref1 |
+| 生成參考圖 | Ref1＋Ref2（M1 的 B 組設定：`ReferenceMultiLatent`，擴寫用 Ref1＋Ref2 版）；M1b 比較後確認不加 canonical（2026-10-21，見 `docs/m1b-results.md`）。**朝右的鏡頭**（拍攝清單 facing = frame-right）改用 ref1_flip＋Ref2（順序 ref1_flip、Ref2；擴寫與生成都用），m3a 判定規則三項成立，2026-10-21 確認（見 `docs/m3a-results.md`）。身份相似度仍一律對 Ref1。**例外（只限 #13 階段 B，Jacky 2026-11-28）**：以 G3_03（`reference_derived\canon_src_fd2_G_A_G3_03.png`）為唯一參考圖生成正典候選 |
 | 相似度門檻 | **暫定**（M3 以 v0 盲測資料初步校正、M5 以自舉各角度資料再校正）：正面 0.60、3/4 0.65、側面 0.50（ArcFace 對 Ref1）；M2 起設定在 `luna.yaml` 的 `thresholds.identity`（M1 實驗用 `configs\m1\experiment.yaml`） |
 | 主模型 repo | `black-forest-labs/flux-3-image-klein`（Distilled，生成）、`black-forest-labs/flux-3-image-klein-base`（訓練）、`black-forest-labs/flux-3-image-klein-comfy`（ComfyUI 用） |
 | Prompt upsampler | FLUX 3 Klein 官方要求搭配（9B；`black-forest-labs/flux-3-image-klein-comfy` 內有 int8 版本），與圖片模型依序載入 |
 | M1 比較對象（已移除） | FLUX.2 klein 4B：M1 比較後移除，不再使用，不下載 Base 版（M1 用過的生成版檔案仍在 `L:\LumenData\models`） |
-| 生成引擎 | ComfyUI（原生 Windows），由 Python 腳本透過 API 呼叫 |
+| 生成引擎 | ComfyUI（原生 Windows），由 Python 腳本透過 API 呼叫。**例外（只限 #13 階段 B）**：gpt-image（`gpt-image-2.5-sunburst-2026-09-08`，OpenAI API，固定版本） |
 | 訓練工具 | AI Toolkit（Klein Base）；原生 Windows 失敗則改 WSL2（M0 決定） |
 | 篩選工具 | InsightFace（ArcFace）、CLIP、頭部姿態估計、年齡估計 |
 | 標註格式 | 自然語言描述 |
@@ -120,11 +120,14 @@ L:\LumenData\
 2. **一次只做一個里程碑**，Jacky 驗收後才進下一個；每個里程碑完成時 commit 並打 tag（`m0`、`m1`…）
 3. **不刪除任何生成結果**：淘汰圖移到 `rejected\` 並在 manifest 記錄原因
 4. **參考圖唯讀**：程式不得寫入 `reference\`；任何編輯一律從原圖出發，不拿編輯過的圖再編輯。
-   例外（只有以下兩種）：
+   例外（只有以下三種）：
    - 經 Jacky 確認的 canonical 標準臉可作為參考圖
    - Ref1 的水平翻轉 `ref1_flip.png`：由 `ref1.png` 以程式無損水平翻轉（不做其他編輯），**只用於朝右的鏡頭**；
      存放在 `reference_derived\`（唯讀，`derived.json` 記錄來源與 SHA-256），不寫入 `reference\`
      （2026-10-21 m3a 實驗加入；判定規則三項成立，2026-10-21 Jacky 確認正式採用，見 `docs/m3a-results.md`）
+   - **只限 #13 階段 B**（Jacky 2026-11-28）：G3_03（gpt-image 以 Ref1 編輯生成的 `fd2_G_A_G3_03`）的唯讀位元組複製
+     `canon_src_fd2_G_A_G3_03.png`，存放在 `reference_derived\`（`derived.json` 記錄來源與 SHA-256）；
+     階段 B 每一張都只以它為參考，**階段 B 的產出絕不當參考圖**（避免誤差累積）
    其他任何生成圖（包括 LoRA 生成的圖）或編輯過的圖都不得作為參考圖（見規則 14）
 5. **12GB VRAM**：一次只載入一個大模型；生成、篩選、訓練依序執行，切換前釋放顯存。
    Prompt upsampler 與圖片模型也必須依序載入，不可同時佔用 VRAM。
@@ -135,13 +138,18 @@ L:\LumenData\
 8. **一次只改一個變數**，以分數比較結果
 9. **每張圖可追溯**：寫入 manifest，欄位見第 6 節
 10. **資料來源**：資料集只使用由 Luna 參考圖生成的圖片，或由這些圖片訓練的 Luna LoRA 生成、
-    並通過品質關卡與人工盲測的圖片；不混入任何真實人物照片
+    並通過品質關卡與人工盲測的圖片；不混入任何真實人物照片。
+    例外（只限 #13 階段 B）：以 G3_03 為參考、gpt-image 生成的正典候選（必須標明生成器）
 11. **成年人呈現**：年齡檢查不得低於參考臉的估計年齡，未通過者淘汰
 12. **儲存位置**：所有圖片與生成結果只能存在 `L:\LumenData`，不得寫入 C 槽
-13. **模型一致**：生成資料集的模型與訓練 LoRA 的模型必須相同（同一模型家族的 Distilled／Base），不得混搭
+13. **生成器標示**（Jacky 2026-11-28 修改，原為「模型一致」）：正典與資料集可以來自外部生成器（例如 gpt-image），
+    但每張都必須標明生成器。風險：LoRA 學到外部生成器的畫風——以服裝、光線、場景的多樣性降低，並在 #8 評估確認
 14. **自舉（LoRA 生成圖進資料集）**：
-    a. 任何生成圖（包括 LoRA 生成的）永遠不得作為參考圖；規則 4 不變
-    b. 身份相似度永遠對 Ref1（錨點相似度並列記錄），不得以任何生成圖或其特徵向量作為比較基準，避免越生越偏
+    a. 任何生成圖（包括 LoRA 生成的）永遠不得作為參考圖；規則 4 不變（唯一例外：規則 4 列出的 #13 階段 B 的 G3_03）
+    b. 身份相似度永遠對 Ref1（錨點相似度並列記錄），不得以任何生成圖或其特徵向量作為比較基準，避免越生越偏。
+       #13 階段 B 裡，對 Ref1 和對 G3_03 的相似度都只記錄、不參與判定，是否通過以 Jacky 的粗篩為準；
+       相似度門檻在 #6 用正典重新校正（Jacky 2026-11-28，見 `docs/decisions/0002-stage-b-similarity-record-only.md`；
+       只適用於之後的生成與判定，不回頭改已經跑完的結果）
     c. 每一輪自舉圖入選前都要人工盲測，不能只靠分數
     d. 每一輪記錄估計年齡分布（整體與各角度的最小、最大、平均）；平均比參考臉估計年齡（Ref1 24）高 5 歲以上時，
        報告中標示「年齡偏大」（只標示，不淘汰；淘汰仍依規則 11）
@@ -253,6 +261,7 @@ M3～M8 開工前由 Jacky 補充細節。里程碑於 2026-10-21 依 m3a 結果
 - InsightFace 改用 GPU：目前用 CPU；大量篩選時若成為瓶頸再改 GPU
 - 本機訓練或租雲端：M4（加速測試後依事先定好的門檻決定）
 - 估計年齡偏大：生成圖平均 30～33（參考臉 Ref1 24）；每一輪記錄並標示（規則 14d）
+- OpenAI 條款：#8 訓練前確認 gpt-image 輸出圖是否允許商用與訓練模型（外部生成目前只當實驗，11-21 決定）
 - 授權：品質關卡使用 ArcFace 與 Kommunity License 的相容性、跨模型訓練限制，M1 前決定（原文摘錄見 `docs/license-notes.md`）
 - 參考圖服裝可能被帶入生成圖（例如 M1 試點 A_18 帶入 Ref1 的短版上衣），M3 品質關卡需加入服裝符合指令的檢查
 - 複製偵測改進（M5）：用對齊後臉部裁切圖的畫面相似度（光線、表情、細節）判斷是否複製，
