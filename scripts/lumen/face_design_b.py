@@ -8,7 +8,7 @@
     plan       → plan.json（已存在且內容不同就停止；--replan：已送過的題目必須完全不變，舊檔存成 plan_v<n>.json 後改寫）
                v2（b.yaml）：試點、正式改用「B 樣板 v2」＋ v2 的服裝與耳環；角度、表情、光線、場景分配不變
     sheet      --scale：G3_03＋該規模的圖縮圖總覽 → compare\\<scale>.jpg
-    manifest   plan＋scores＋目視標記 leak_marks.json（服裝、配件是否仍有參考圖滲透；只標記、不淘汰）→ manifest.csv
+    manifest   plan＋scores＋目視標記 leak_marks.json（服裝、配件是否仍有參考圖滲透；HA1 試點另標髮型是否符合；只標記、不淘汰）→ manifest.csv
     estimate   --scale：已花費（本 run）＋到該規模為止還沒完成的題目 × 每張預估，對照上限
     generate   --scale smoke | pilot（含冒煙）| full（全部）；每張最多 max_attempts 次；
                OpenAI 額度用完（stop_on）不重試、直接停止；calls.jsonl 只新增
@@ -289,7 +289,7 @@ MANIFEST = ["image_id", "shot_item", "outfit", "group", "model", "reference", "s
             "head_yaw", "head_pitch", "est_age", "blur", "face_size", "scene_score", "status", "reject_reason", "created_at",
             # 階段 B 另加（只記錄）
             "scale", "prompt_version", "expression", "earrings", "angle_measured", "sim_g3_03",
-            "outfit_leak", "earring_leak", "leak_note", "leak_judged_by"]
+            "outfit_leak", "earring_leak", "hair_mark", "leak_note", "leak_judged_by"]
 
 
 def do_manifest(cfg, args):
@@ -314,7 +314,7 @@ def do_manifest(cfg, args):
                      "prompt_version": it.get("prompt_version", "v1"), "expression": it["expression"],
                      "earrings": it.get("earrings") or "", "angle_measured": s.get("angle_measured"),
                      "sim_g3_03": s.get("sim_g3_03"), "outfit_leak": m.get("outfit_leak", ""),
-                     "earring_leak": m.get("earring_leak", ""), "leak_note": m.get("note", ""),
+                     "earring_leak": m.get("earring_leak", ""), "hair_mark": m.get("hair_mark", ""), "leak_note": m.get("note", ""),
                      "leak_judged_by": marks["judged_by"] if m else ""})
     with open(od / "manifest.csv", "w", newline="", encoding="utf-8-sig") as f:
         wr = csv.DictWriter(f, MANIFEST)

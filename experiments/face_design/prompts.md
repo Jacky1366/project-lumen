@@ -342,3 +342,31 @@ YS1: Make her look clearly and distinctly younger than in the reference image, w
 ```text
 relaxed: A relaxed, soft, natural expression with relaxed lips and the mouth at rest, not smiling and not a closed-mouth smile.
 ```
+
+## HA1 試點（v3；Jacky 2026-11-28）
+
+年輕化停止、HA1 髮型定案後，用 G3_03＋HA1 重做試點 15 張（新 run 20261128_fdB02；舊試點保留在 20261128_fdB01，不進正典）。
+角度、表情、服裝、耳環、光線、場景的分配同原本試點（fdB01 plan.json 的 pilot 15 題），妝、雀斑、身形描述同「### B 樣板 v2」，只把髮型換成 HA1。
+原本 3/4 右的 3 張改成 3/4 左（3/4 右照規則不進正式批次，之後用翻轉補）；3/4 左一律改用下面「### HA1 試點角度」寫清楚頭轉方向的句子（原本 3/4 左的 2 張也用）。
+其他角度與表情沿用「### B 角度」「### B 表情」。程式 `scripts/lumen/face_design_b_p3.py`。
+
+### B 樣板 HA1
+
+```text
+Using the woman in the reference image as the same person, create a new photo of her.
+{ANGLE}
+{EXPRESSION}
+Keep her identity exactly: same face shape, eyes, eyebrows, nose, lips, full cheeks and jawline, same freckles.
+Give her a new hairstyle and do not reuse the hairstyle or the highlights from the reference image: shoulder-length hair with soft face-framing layers at the sides of her face and no bangs, in a natural solid dark brown color with no highlights. A few face-framing strands at the sides are fine, but no bangs.
+Light, fresh everyday makeup: natural feathered brows, no contouring, a soft rosy flush of blush,
+dewy glossy lips, natural lashes that are not heavy or dramatic.
+She is wearing {OUTFIT}, with {EARRINGS}. Do not reuse the clothing or the earrings from the reference image.
+{LIGHTING}, {SCENE} in the softly blurred background.
+Head-and-shoulders portrait. Realistic photograph, sharp focus on the face, natural skin texture.
+```
+
+### HA1 試點角度
+
+```text
+three_quarter_left: Three-quarter view: she turns her head to her own right, so her face points about 45 degrees toward the left side of the frame and her left cheek is turned toward the camera; her eyes look at the camera.
+```
