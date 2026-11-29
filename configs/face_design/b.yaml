@@ -5,7 +5,7 @@
 
 root: experiments/face_design
 run: 20261128_fdB01
-shared_budget_runs: [20261128_fdB01h]   # 髮型對照實驗（Jacky 2026-11-28）算在階段 B 預算內
+shared_budget_runs: [20261128_fdB01h, 20261128_fdB01ha]   # 髮型對照、HA 細調實驗（Jacky 2026-11-28）算在階段 B 預算內
 reference: L:\LumenData\characters\luna\reference_derived\canon_src_fd2_G_A_G3_03.png   # 唯一參考圖（唯讀）
 reference_sha256: 88e7c7c86efec961380d4b1d6078ef5ff958b8c2e87224ff27a0977a02160e3e      # 每次送出前比對
 reference_id: fd2_G_A_G3_03
@@ -79,6 +79,18 @@ v2:
 # 只有頭髮是變數；程式 scripts/lumen/face_design_b_hair.py；prompt 在 prompts.md「## 髮型對照實驗」
 hair:
   run: 20261128_fdB01h
-  shared_budget_runs: [20261128_fdB01]  # 和階段 B 主 run 共用 $4.5
+  shared_budget_runs: [20261128_fdB01, 20261128_fdB01ha]  # 和階段 B 其他 run 共用 $4.5
   styles: [H0, HA, HB, HC, HD]          # 句子在 prompts.md「### H 髮型」
+  styles_block: H 髮型
+  id_prefix: fbh
   shots: [[front, calm], [three_quarter_left, soft_smile]]   # 角度、表情句子沿用「### B 角度」「### B 表情」
+
+# HA 細調實驗（Jacky 2026-11-28；探索實驗，不進正典、不寫規則）：髮型對照後選 HA（及肩）方向
+# 3 種及肩髮型（自然單色深棕、無挑染）× 3 角度 = 9 張；其他固定條件同髮型對照實驗（「### H 樣板」）
+hair_ha:
+  run: 20261128_fdB01ha
+  shared_budget_runs: [20261128_fdB01, 20261128_fdB01h]
+  styles: [HA1, HA2, HA3]
+  styles_block: HA 髮型                 # 句子在 prompts.md「### HA 髮型」
+  id_prefix: fbha
+  shots: [[front, calm], [three_quarter_left, soft_smile], [profile_right, closed_smile]]

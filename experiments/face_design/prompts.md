@@ -255,3 +255,18 @@ HB: Give her a new hairstyle and do not reuse the hairstyle or the highlights fr
 HC: Give her a new hairstyle and do not reuse the hairstyle or the highlights from the reference image: a collarbone-length textured lob with natural slight waves, in a natural solid brown color with no highlights.
 HD: Keep the same hairstyle, length and waves as in the reference image, but change the color to a natural solid chocolate brown with no highlights; do not reuse the blonde highlights from the reference image.
 ```
+
+## HA 細調實驗（Jacky 2026-11-28；探索實驗，不進正典、不寫規則）
+
+髮型對照後選 HA（及肩）方向。樣板沿用「### H 樣板」（其他固定條件同髮型對照實驗）；角度、表情沿用「### B 角度」「### B 表情」。
+3 種及肩髮型，都是自然單色深棕、無挑染，都寫明不沿用參考圖的髮型和挑染。
+
+### HA 髮型
+
+每行「代號: 句子」。
+
+```text
+HA1: Give her a new hairstyle and do not reuse the hairstyle or the highlights from the reference image: shoulder-length hair with soft face-framing layers at the sides of her face and no bangs, in a natural solid dark brown color with no highlights.
+HA2: Give her a new hairstyle and do not reuse the hairstyle or the highlights from the reference image: shoulder-length hair with distinct curtain bangs, parted in the middle and swept to both sides, partly showing her eyebrows, in a natural solid dark brown color with no highlights.
+HA3: Give her a new hairstyle and do not reuse the hairstyle or the highlights from the reference image: shoulder-length hair with soft wispy bangs, in a natural solid dark brown color with no highlights.
+```
