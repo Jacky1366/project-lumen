@@ -172,3 +172,4 @@ canon_v1:
     normalize_flip: [fb3_PR_S_01] # 算側臉 centroid 前，右側臉在記憶體裡翻成朝左（不存檔）
     pick: {front: 7, looking_down: 3}
   approve: {seed: 20261204, batch_prefix: face_design_b3_canon_approve}
+  freeze: {version: v1.0}       # 凍結（Jacky 2026-11-29）：核准頁「是」16 張；不確定＝不核准（TL_M_02 與其翻轉圖排除）

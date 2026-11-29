@@ -295,9 +295,68 @@ def do_build_approve(cfg, args):
         print(f"{sid}：{n} 張（翻轉 {sum(1 for e in entries if e[2])}）；http://{rcfg['host']}:{rcfg['port']}/s/{sid}/")
 
 
+def do_freeze(cfg, args):
+    """凍結正典 v1.0（Jacky 2026-11-29）：核准頁標「是」的圖（不確定＝不核准）→ lumen.db canon 表、
+    docs/canon/v1.0.csv 與 v1.0.sha.txt（進 git）；圖檔設為唯讀。翻轉圖標明來源原圖。"""
+    import csv
+    import os
+    import stat
+    from lumen.db import connect, rel
+    from common import APP_DIR, sha256
+    cv = cfg["cv"]
+    ver = cv["freeze"]["version"]
+    root = Path(load_config()["data_root"])
+    od = fb.run_dir(cfg)
+    plan = plan_items(cfg)
+    calls = {c["image_id"]: c for c in read_jsonl(od / "calls.jsonl") if c["status"] == "ok"}
+    con = connect(load_config()["db_path"])
+    if con.execute("SELECT COUNT(*) FROM canon WHERE version = ?", (ver,)).fetchone()[0]:
+        sys.exit(f"canon 表已有 {ver}；不重寫")
+    sid = con.execute("SELECT id FROM sessions WHERE batch LIKE ? ORDER BY id DESC",
+                      (f"{cv['approve']['batch_prefix']}%",)).fetchone()[0]
+    its = {r["item_id"]: dict(r) for r in con.execute("SELECT * FROM session_items WHERE session_id = ?", (sid,))}
+    labs = {r["blind_id"]: dict(r) for r in con.execute("SELECT * FROM v_labels_current WHERE session_id = ?", (sid,))}
+    rows = []
+    for iid, it in sorted(its.items(), key=lambda x: x[1]["position"]):
+        lab = labs.get(iid) or {}
+        if lab.get("label") != "yes":
+            print(f"不核准（{lab.get('label')}）：{it['source_ref']}")
+            continue
+        parts = it["source_ref"].split(":")
+        g, i, flip = parts[0], parts[1], len(parts) > 2
+        img = con.execute("SELECT path FROM images WHERE sha = ?", (it["image_sha"],)).fetchone()[0]
+        f = root / img
+        rows.append({"version": ver, "image_id": f"{i}_hflip" if flip else i, "angle": g,
+                     "expression": plan[i]["expression"], "flip_of": i if flip else "",
+                     "source_pixel_sha": calls[i]["pixel_sha"] if flip else "", "pixel_sha": it["image_sha"],
+                     "file_sha256": sha256(f), "path": img, "generator": cfg["a"]["tools"][calls[i]["tool"]]["generator"],
+                     "reference": cfg["reference_id"], "approved_at": lab["labeled_at"], "approve_session": sid,
+                     "note": lab.get("note") or "", "reasons": ",".join(json.loads(lab.get("reasons") or "[]"))})
+    fd.snapshot_db("face_design_b_canon_freeze")
+    now = now_iso()
+    for r in rows:
+        con.execute("INSERT INTO canon (version, image_sha, angle, expression, approved_at, imported_at) VALUES (?, ?, ?, ?, ?, ?)",
+                    (ver, r["pixel_sha"], r["angle"], r["expression"], r["approved_at"], now))
+    con.commit()
+    out = APP_DIR / "docs" / "canon"
+    out.mkdir(parents=True, exist_ok=True)
+    with open(out / f"{ver}.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    (out / f"{ver}.sha.txt").write_text("".join(f"{r['file_sha256']}  {r['path']}\n" for r in rows), encoding="utf-8")
+    for r in rows:   # 唯讀
+        p = root / r["path"]
+        os.chmod(p, stat.S_IREAD)
+    from collections import Counter
+    print(f"{ver}：{len(rows)} 張 → canon 表、{out / (ver + '.csv')}、{out / (ver + '.sha.txt')}；圖檔已設唯讀")
+    print("角度：", dict(Counter(r["angle"] for r in rows)), "表情：", dict(Counter(r["expression"] for r in rows)))
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    modes = {"build-pairs": do_build_pairs, "rank": do_rank, "select": do_select, "build-approve": do_build_approve}
+    modes = {"build-pairs": do_build_pairs, "rank": do_rank, "select": do_select, "build-approve": do_build_approve,
+             "freeze": do_freeze}
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=list(modes))
     args = ap.parse_args()
