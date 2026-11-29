@@ -135,3 +135,4 @@ pilot_ha1:
   remap: {three_quarter_right: three_quarter_left}   # 3/4 右不進正式批次（之後用翻轉補）
   id_prefix: fb3                      # fb3_<角度>_<表情>_01；由 3/4 右改來的編 _02
   prompt_version: v3_ha1
+  review: {task: yes_no, seed: 20261201, batch_prefix: face_design_b3_pilot}   # 粗篩場（#13 計畫第 5 節；只放本 run 試點 15 張）

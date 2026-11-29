@@ -8,6 +8,8 @@ manifest 都沿用 face_design_b.py。
 
     plan       → plan.json（已存在且內容不同就停止）
     estimate / generate / score / sheet / manifest   同 face_design_b.py（--scale pilot）
+    import        試點 15 張＋臉部裁切寫進 lumen.db
+    build-review  粗篩場（盲測「是不是她」、臉部裁切、10% 重複、不放錨點；只放本 run 的試點，不放舊試點與冒煙）
 
 用法：C:\\Lumen\\envs\\qc\\Scripts\\python.exe -X utf8 scripts\\lumen\\face_design_b_p3.py generate --scale pilot
 """
@@ -25,7 +27,7 @@ from m1_common import read_json, write_json  # noqa: E402
 def cfg_load():
     cfg = fb.cfg_load()
     p = cfg["pilot_ha1"]
-    return dict(cfg, run=p["run"], shared_budget_runs=p["shared_budget_runs"], p3=p)
+    return dict(cfg, run=p["run"], shared_budget_runs=p["shared_budget_runs"], p3=p, review_run=p["review"])
 
 
 def read_blocks(cfg, names):
@@ -79,7 +81,7 @@ def do_plan(cfg, args):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     modes = {"plan": do_plan, "estimate": fb.do_estimate, "generate": fb.do_generate, "score": fb.do_score,
-             "sheet": fb.do_sheet, "manifest": fb.do_manifest}
+             "sheet": fb.do_sheet, "manifest": fb.do_manifest, "import": fb.do_import, "build-review": fb.do_build_review}
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=list(modes))
     ap.add_argument("--scale", choices=["pilot"], default="pilot")

@@ -323,6 +323,96 @@ def do_manifest(cfg, args):
     print(f"manifest.csv：{len(rows)} 列；有目視標記 {sum(1 for r in rows if r['outfit_leak'])} 張 → {od / 'manifest.csv'}")
 
 
+def do_import(cfg, args):
+    """本 run 指定規模的圖＋臉部裁切寫進 lumen.db（同 face_design.py 的 import；外部生成、只當實驗）。"""
+    from lumen.db import connect, rel
+    root = Path(load_config()["data_root"])
+    con = connect(load_config()["db_path"])
+    od = run_dir(cfg)
+    plan = {i["image_id"]: i for i in read_json(od / "plan.json", None)["items"]}
+    calls = {c["image_id"]: c for c in read_jsonl(od / "calls.jsonl") if c["status"] == "ok"
+             and plan[c["image_id"]]["scale"] == args.scale}
+    sc = read_json(od / "scores.json", {"images": {}})["images"]
+    miss = [k for k in calls if k not in sc]
+    if miss:
+        sys.exit(f"{miss} 還沒量測（先 score）")
+    have = {r[0] for r in con.execute("SELECT sha FROM images")}
+    have_files = {r[0] for r in con.execute("SELECT path FROM image_files")}
+    todo = [k for k in calls if calls[k]["pixel_sha"] not in have]
+    crop_todo = [k for k in calls if sc[k]["bbox"] and sc[k]["crop_ok"]
+                 and rel(od / "crops" / f"{k}.png", root) not in have_files]
+    print(f"匯入：{len(calls)} 張，資料庫還沒有 {len(todo)} 張；要做的臉部裁切 {len(crop_todo)} 張", flush=True)
+    if not todo and not crop_todo:
+        return
+    fd.snapshot_db("face_design_b_import")
+    now = now_iso()
+    for k in todo:
+        c, p, s = calls[k], plan[k], sc[k]
+        t = cfg["a"]["tools"][c["tool"]]
+        params = {"experiment": "#13 face_design stage B", "external_generated": True, "commercial": "experiment_only",
+                  "tool": t["name"], "model": c["model"], "reference": cfg["reference_id"], "image_id": k,
+                  "scale": p["scale"], "prompt_version": p.get("prompt_version"), "hair": p.get("hair"),
+                  "group": p["group"], "expression": p["expression"], "outfit": p["outfit"], "earrings": p.get("earrings"),
+                  "lighting": p["lighting"], "scene": p["scene"], "cost_usd": c.get("cost_usd"),
+                  "request_id": c.get("request_id") or c.get("response_id")}
+        path = rel(c["file"], root)
+        con.execute("""INSERT OR IGNORE INTO images (sha, width, height, path, generator, lora, checkpoint, prompt, seed, params,
+                       source_run, edited, provenance, imported_at) VALUES (?, ?, ?, ?, ?, NULL, NULL, ?, NULL, ?, ?, 0, ?, ?)""",
+                    (c["pixel_sha"], c["width"], c["height"], path, t["generator"], p["text"],
+                     json.dumps(params, ensure_ascii=False), rel(od, root), rel(od / "calls.jsonl", root), now))
+        con.execute("""INSERT OR IGNORE INTO image_files (path, image_sha, role, size, link, imported_at)
+                       VALUES (?, ?, 'original', ?, 'pixels', ?)""", (path, c["pixel_sha"], Path(c["file"]).stat().st_size, now))
+        bb = s["bbox"]
+        ms = [("est_age", None, s["est_age"]), ("head_yaw", None, s["yaw"]), ("head_pitch", None, s["pitch"]),
+              ("face_bbox_long", None, max(bb[2] - bb[0], bb[3] - bb[1]) if bb else None),
+              ("similarity", "ref1.png", s["sim_ref1"]), ("similarity", cfg["reference_id"], s["sim_g3_03"])]
+        for metric, ref, v in ms:
+            if v is not None:
+                con.execute("""INSERT OR IGNORE INTO measurements (image_sha, metric, value, tool, tool_version, reference, source,
+                               measured_at, imported_at) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?)""",
+                            (c["pixel_sha"], metric, v, fd.SCORE_TOOL, ref, rel(od / "scores.json", root), now, now))
+    for k in crop_todo:
+        dest = od / "crops" / f"{k}.png"
+        if not dest.exists():
+            fd.make_crop(cfg, calls[k]["file"], sc[k]["bbox"], dest)
+        con.execute("""INSERT OR IGNORE INTO image_files (path, image_sha, role, size, link, imported_at)
+                       VALUES (?, ?, 'crop', ?, 'face_design_b.py', ?)""", (rel(dest, root), calls[k]["pixel_sha"], dest.stat().st_size, now))
+    con.commit()
+    print(f"已匯入 {len(todo)} 張、臉部裁切 {len(crop_todo)} 張")
+
+
+def do_build_review(cfg, args):
+    """粗篩場（#13 計畫第 5 節）：問「是不是她」、臉部裁切、隨機、10% 重複、不放錨點；只放本 run 指定規模的圖。"""
+    from lumen.db import connect, init_schema, rel
+    from lumen.review.__main__ import review_config
+    from lumen.review.app import store
+    rcfg = review_config()
+    root = Path(load_config()["data_root"])
+    od = run_dir(cfg)
+    rv = cfg.get("review_run") or cfg["review"]
+    con = connect(load_config()["db_path"])
+    prefix = rv["batch_prefix"]
+    if con.execute("SELECT COUNT(*) FROM sessions WHERE batch LIKE ?", (f"{prefix}%",)).fetchone()[0]:
+        sys.exit(f"已有 {prefix} 場次；不重建")
+    plan = {i["image_id"]: i for i in read_json(od / "plan.json", None)["items"]}
+    base = []
+    for c in read_jsonl(od / "calls.jsonl"):
+        if c["status"] != "ok" or plan[c["image_id"]]["scale"] != args.scale:
+            continue
+        crop = od / "crops" / f"{c['image_id']}.png"
+        if not crop.exists():
+            print(f"{c['image_id']}：沒有臉部裁切，不放進粗篩場")
+            continue
+        base.append({"image_sha": c["pixel_sha"], "crop": rel(crop, root), "source_ref": c["image_id"]})
+    fd.snapshot_db("face_design_b_review")
+    init_schema(con)
+    batch = f"{prefix}_{time.strftime('%Y%m%d_%H%M')}"
+    sids = store.build_batch(con, rcfg, rv.get("task", "yes_no"), base, batch, rv["seed"], anchors=False)
+    for sid in sids:
+        n = con.execute("SELECT COUNT(*), SUM(is_repeat) FROM session_items WHERE session_id = ?", (sid,)).fetchone()
+        print(f"{sid}：{n[0]} 題（正式 {n[0] - n[1]}、重複 {n[1]}）；http://{rcfg['host']}:{rcfg['port']}/s/{sid}/")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     modes = {"plan": do_plan, "estimate": do_estimate, "generate": do_generate, "score": do_score,
