@@ -161,3 +161,14 @@ canon_v1:
     looking_down: [fb3_D_C_11, fb3_D_S_11, fb3_D_M_11, fb3_D_S_12]
     profile: [fb3_PL_C_01, fb3_PL_S_01, fb3_PL_M_01, fb3_PR_S_01]   # 側臉左 3＋右 1 合併比
   pairs: {task: like, seed: 20261203, batch_prefix: face_design_b3_canon_like}
+  # 決定 0003（Jacky 2026-11-29）：成對比較取消（已作答的保留但不參與選圖）；改用 centroid 離群淘汰＋多樣性挑選
+  select:
+    outlier_margin: 0.05          # 對組內 centroid 的相似度 < 組內中位數 − 0.05 → 離群，不入選（不用對 G3_03 的相似度排名）
+    groups:
+      front: [fb3_F_S_01, fb3_F_M_01, fb3_F_S_11, fb3_F_M_11, fb3_F_C_12, fb3_F_M_12, fb3_F_S_12, fb3_F_S_13]
+      looking_down: [fb3_D_C_11, fb3_D_S_11, fb3_D_M_11, fb3_D_S_12]
+      profile: [fb3_PL_C_01, fb3_PL_S_01, fb3_PL_M_01, fb3_PR_S_01]
+      three_quarter_left: [fb3_TL_C_02, fb3_TL_M_02]   # 照原決定直接入選；只列出相似度
+    normalize_flip: [fb3_PR_S_01] # 算側臉 centroid 前，右側臉在記憶體裡翻成朝左（不存檔）
+    pick: {front: 7, looking_down: 3}
+  approve: {seed: 20261204, batch_prefix: face_design_b3_canon_approve}

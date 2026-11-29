@@ -4,8 +4,14 @@
 
     build-pairs   同角度成對比較「哪張比較像她」：組內兩兩各比一次（循環賽）、左右平衡、隨機順序、10% 重複對、不放錨點
                   → lumen.db（寫入前備份）；臉部裁切
-之後（比完）：
     rank          Bradley-Terry 排名（只用正式題的目前標記；差不多算各半）→ canon_rank.json
+                  （決定 0003：成對比較取消、不參與選圖；本模式保留但不使用）
+
+決定 0003（Jacky 2026-11-29）的選圖方式：
+    select        （CPU）InsightFace 特徵 → 各角度組 centroid 相似度、離群（< 組內中位數 − outlier_margin）→
+                  多樣性挑選（表情都有、服裝／光線／場景分散、不重複組合）→ 翻轉圖（只做水平翻轉）→ canon_select.json
+                  側臉組：右側臉先在記憶體裡水平翻轉成朝左再算 centroid（左右臉的特徵才可比）
+    build-approve 核准頁（canon_approve：整張圖縮到長邊 768、顯示生成器與「翻轉圖」）；翻轉圖寫進 lumen.db（images＋edits）
 """
 import argparse
 import itertools
@@ -132,9 +138,166 @@ def do_rank(cfg, args):
     print(json.dumps(out, ensure_ascii=False, indent=1))
 
 
+ATTRS = ("expression", "outfit", "lighting", "scene")
+
+
+def plan_items(cfg):
+    from m1_common import read_json
+    return {i["image_id"]: i for i in read_json(fb.run_dir(cfg) / "plan.json", None)["items"]}
+
+
+def embeddings(cfg, ids, flip_ids=()):
+    import numpy as np
+    from common import load
+    from scoring import FaceScorer, main_face, read_image
+    char, pipe = load("luna")
+    sc = FaceScorer(char, pipe)
+    files = {c["image_id"]: c["file"] for c in read_jsonl(fb.run_dir(cfg) / "calls.jsonl") if c["status"] == "ok"}
+    out = {}
+    for i in ids:
+        img = read_image(files[i])
+        if i in flip_ids:
+            img = np.ascontiguousarray(img[:, ::-1])
+        out[i] = main_face(sc.app.get(img)).normed_embedding
+    return out
+
+
+def diversity(sel, plan):
+    """越大越分散：(表情種類數, 服裝＋光線＋場景的不同值數 − 3 × 完全相同組合數)。"""
+    rows = [tuple(plan[i][a] for a in ATTRS) for i in sel]
+    return (len({r[0] for r in rows}), len({r[1] for r in rows}) + len({r[2] for r in rows}) + len({r[3] for r in rows})
+            - 3 * (len(rows) - len(set(rows))))
+
+
+def do_select(cfg, args):
+    import numpy as np
+    cv = cfg["cv"]
+    sl = cv["select"]
+    plan = plan_items(cfg)
+    groups = sl["groups"]
+    flip_dir = set(sl.get("normalize_flip", []))
+    emb = embeddings(cfg, [i for ids in groups.values() for i in ids], flip_dir)
+    out = {"decided": "docs/decisions/0003-canon-select-centroid-diversity.md", "selected_at": now_iso(),
+           "outlier_margin": sl["outlier_margin"], "groups": {}}
+    keep, simof = {}, {}
+    for g, ids in groups.items():
+        c = np.mean([emb[i] for i in ids], axis=0)
+        c = c / np.linalg.norm(c)
+        sims = {i: round(float(emb[i] @ c), 4) for i in ids}
+        simof.update(sims)
+        med = float(np.median(list(sims.values())))
+        rows = [{"image_id": i, "sim_centroid": sims[i], "outlier": sims[i] < med - sl["outlier_margin"],
+                 **{a: plan[i][a] for a in ATTRS}, "shot": plan[i].get("shot"),
+                 "direction_normalized": i in flip_dir} for i in ids]
+        out["groups"][g] = {"median": round(med, 4), "candidates": rows}
+        keep[g] = [r["image_id"] for r in rows if not r["outlier"]]
+    pick = {}
+    for g, n in sl["pick"].items():   # 窮舉；同分取 centroid 相似度總和高的
+        best = max(itertools.combinations(keep[g], min(n, len(keep[g]))),
+                   key=lambda S: (diversity(S, plan), sum(simof[i] for i in S)))
+        pick[g] = {"selected": list(best),
+                   "backup_order": sorted((i for i in keep[g] if i not in best), key=lambda i: -simof[i])}
+    # 側臉：左 2 張原圖；右＝右側臉原圖＋1 張左側臉翻轉（優先用沒選進左邊的那張），以表情分散為準
+    lefts = [i for i in keep["profile"] if plan[i]["group"] == "profile_left"]
+    rights = [i for i in keep["profile"] if plan[i]["group"] == "profile_right"]
+    best = None
+    for L in itertools.combinations(lefts, 2):
+        for fl in [i for i in lefts if i not in L] or list(L):
+            R = rights + [fl]
+            key = (diversity(L, plan)[0] + diversity(R, plan)[0], diversity(list(L) + R, plan))
+            if best is None or key > best[0]:
+                best = (key, list(L), fl)
+    _, L, fl = best
+    flips = [fl]
+    # 右側臉不足配額（例如右側臉原圖離群）：再翻轉已選進左邊的圖補（同一張圖的鏡像，標 also_used_as_left），挑讓右邊表情最分散的
+    while len(rights) + len(flips) < cv["quota"]["profile_right"]:
+        more = [i for i in L if i not in flips]
+        if not more:
+            break
+        flips.append(max(more, key=lambda i: (diversity(rights + flips + [i], plan), simof[i])))
+    pick.pop("profile", None)
+    pick["profile_left"] = {"selected": L, "backup_order": [i for i in lefts if i not in L and i not in flips]}
+    pick["profile_right"] = {"selected": rights, "flips": flips, "backup_order": [],
+                             "also_used_as_left": [i for i in flips if i in L]}
+    pick["three_quarter_left"] = {"selected": cv["fixed"]["three_quarter_left"], "backup_order": []}
+    pick["three_quarter_right"] = {"selected": [], "flips": list(cv["fixed"]["three_quarter_left"]), "backup_order": []}
+    out["pick"] = pick
+    out["total"] = sum(len(v["selected"]) + len(v.get("flips", [])) for v in pick.values())
+    write_json(fb.run_dir(cfg) / "canon_select.json", out)
+    print(json.dumps(out, ensure_ascii=False, indent=1))
+
+
+def do_build_approve(cfg, args):
+    from PIL import Image
+    from lumen.db import connect, init_schema, pixel_sha, rel
+    from lumen.review.__main__ import review_config
+    from lumen.review.app import store
+    from m1_common import read_json
+    rcfg = review_config()
+    root = Path(load_config()["data_root"])
+    cv = cfg["cv"]
+    od = fb.run_dir(cfg)
+    sel = read_json(od / "canon_select.json", None) or sys.exit("先 select")
+    calls = {c["image_id"]: c for c in read_jsonl(od / "calls.jsonl") if c["status"] == "ok"}
+    con = connect(load_config()["db_path"])
+    prefix = cv["approve"]["batch_prefix"]
+    if con.execute("SELECT COUNT(*) FROM sessions WHERE batch LIKE ?", (f"{prefix}%",)).fetchone()[0]:
+        sys.exit(f"已有 {prefix} 場次；不重建")
+    order = ["front", "three_quarter_left", "three_quarter_right", "profile_left", "profile_right", "looking_down"]
+    entries = []   # (角度, image_id, 是否翻轉)
+    for g in order:
+        entries += [(g, i, False) for i in sel["pick"][g]["selected"]]
+        entries += [(g, i, True) for i in sel["pick"][g].get("flips", [])]
+    fd.snapshot_db("face_design_b_canon_approve")
+    init_schema(con)
+    now = now_iso()
+    pv = od / "canon_v1" / "preview"
+    pv.mkdir(parents=True, exist_ok=True)
+    base = []
+    for g, i, flip in entries:
+        c = calls[i]
+        if flip:   # 只做水平翻轉（無損），原尺寸 PNG；寫進 images（derived = hflip）與 edits
+            fp = od / "canon_v1" / "flips" / f"{i}_hflip.png"
+            fp.parent.mkdir(parents=True, exist_ok=True)
+            if not fp.exists():
+                with open(c["file"], "rb") as fh:
+                    Image.open(fh).transpose(Image.FLIP_LEFT_RIGHT).save(fp)
+            psha, w, h = pixel_sha(fp)
+            params = {"derived": "hflip", "source_sha": c["pixel_sha"], "source_image_id": i, "canon_group": g,
+                      "experiment": "#13 face_design stage B canon v1.0", "external_generated": True}
+            con.execute("""INSERT OR IGNORE INTO images (sha, width, height, path, generator, lora, checkpoint, prompt, seed,
+                           params, source_run, edited, provenance, imported_at) VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, NULL,
+                           ?, ?, 1, ?, ?)""", (psha, w, h, rel(fp, root), cfg["a"]["tools"][c["tool"]]["generator"],
+                                                json.dumps(params, ensure_ascii=False), rel(od, root), "face_design_b_canon.py", now))
+            con.execute("""INSERT OR IGNORE INTO image_files (path, image_sha, role, size, link, imported_at)
+                           VALUES (?, ?, 'derived', ?, 'pixels', ?)""", (rel(fp, root), psha, fp.stat().st_size, now))
+            con.execute("""INSERT OR IGNORE INTO edits (source_sha, edited_sha, tool, tool_version, instruction, status, source,
+                           created_at, imported_at) VALUES (?, ?, 'PIL', NULL, 'horizontal flip (lossless)', 'done',
+                           'face_design_b_canon.py', ?, ?)""", (c["pixel_sha"], psha, now, now))
+            src, sha_, ref = fp, psha, f"{g}:{i}:hflip"
+        else:
+            src, sha_, ref = Path(c["file"]), c["pixel_sha"], f"{g}:{i}"
+        dest = pv / f"{i}{'_hflip' if flip else ''}.jpg"
+        if not dest.exists():
+            with open(src, "rb") as fh:
+                im = Image.open(fh).convert("RGB")
+                im.thumbnail((768, 768), Image.LANCZOS)
+                im.save(dest, quality=92)
+        con.execute("""INSERT OR IGNORE INTO image_files (path, image_sha, role, size, link, imported_at)
+                       VALUES (?, ?, 'derived', ?, 'preview768', ?)""", (rel(dest, root), sha_, dest.stat().st_size, now))
+        base.append({"image_sha": sha_, "crop": rel(dest, root), "source_ref": ref})
+    con.commit()
+    batch = f"{prefix}_{time.strftime('%Y%m%d_%H%M')}"
+    sids = store.build_batch(con, rcfg, "canon_approve", base, batch, cv["approve"]["seed"], anchors=False,
+                             repeats=False, shuffle=False)
+    for sid in sids:
+        n = con.execute("SELECT COUNT(*) FROM session_items WHERE session_id = ?", (sid,)).fetchone()[0]
+        print(f"{sid}：{n} 張（翻轉 {sum(1 for e in entries if e[2])}）；http://{rcfg['host']}:{rcfg['port']}/s/{sid}/")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    modes = {"build-pairs": do_build_pairs, "rank": do_rank}
+    modes = {"build-pairs": do_build_pairs, "rank": do_rank, "select": do_select, "build-approve": do_build_approve}
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=list(modes))
     args = ap.parse_args()
