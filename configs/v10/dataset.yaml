@@ -1,0 +1,95 @@
+# #8 v1.0 資料集：60 張 gpt-image（以正典 v1.0 為參考，同角度優先）（Jacky 2026-11-29；#8 計畫與決定留言）
+# 程式：scripts\lumen\v10_dataset.py。生成前 commit；清單與分配跑完不改
+experiment_root: L:\LumenData\experiments\v10_dataset
+run: 20261129_g01
+tool: gpt                                  # configs\face_design\a.yaml 的 tools.gpt（gpt-image-2.5-sunburst-2026-09-08，edits，1024×1536、high、png）
+budget_usd: 4.5                            # 本 run 單獨計（不算 #13 階段 B）
+estimate_usd: 0.06                         # 之後改用本 run 實測最大值
+max_attempts: 2                            # 只在錯誤時重送；不因結果不好重試
+stop_on: [credit_balance_exhausted, insufficient_quota]   # 額度用完：不重試、直接停下回報
+plan_seed: 20261210
+
+# 角度組：張數、參考正典（依序輪流）、表情張數、腰上張數（其餘頭肩）
+groups:
+  front:               {n: 14, refs: [fb3_F_M_01, fb3_F_S_11, fb3_F_M_11, fb3_F_C_12, fb3_F_M_12, fb3_F_S_12, fb3_F_S_13],
+                        expressions: {calm: 4, soft_smile: 5, closed_smile: 5}, waist_up: 6}
+  three_quarter_left:  {n: 10, refs: [fb3_TL_C_02], expressions: {calm: 3, soft_smile: 4, closed_smile: 3}, waist_up: 3}
+  three_quarter_right: {n: 10, refs: [fb3_TL_C_02_hflip], expressions: {calm: 3, soft_smile: 3, closed_smile: 4}, waist_up: 3}
+  profile_left:        {n: 8, refs: [fb3_PL_C_01, fb3_PL_S_01], expressions: {calm: 2, soft_smile: 3, closed_smile: 3}, waist_up: 0}
+  profile_right:       {n: 8, refs: [fb3_PL_M_01_hflip, fb3_PL_S_01_hflip], expressions: {calm: 2, soft_smile: 3, closed_smile: 3}, waist_up: 0}
+  looking_down:        {n: 10, refs: [fb3_D_C_11, fb3_D_S_11, fb3_D_M_11], expressions: {calm: 2, soft_smile: 4, closed_smile: 4},
+                        waist_up: 0, eyes_open: 6, eyes_up: 4}
+# 規則 1：冒煙 3（正面、3/4 右、側臉右各 1）→ 試點 12（每組 2）→ 正式 45（其餘）
+smoke: [front, three_quarter_right, profile_right]
+pilot_per_group: 2
+# 3/4 右若量到 3/4 左：用審核通過的 3/4 左新圖水平翻轉補，標 flip_of，不重試 prompt（Jacky 2026-11-29）
+
+# 新清單（不和 bench_v1、正典重疊；Jacky 2026-11-29 確認，依人設卡「舒適溫暖的日常穿搭、暖色低飽和、慢步調」檢查後調整）
+outfits:
+  - a denim button-up shirt
+  - an oatmeal-and-white striped long-sleeve top
+  - a mustard corduroy overshirt
+  - a soft olive knit cardigan over a white tee
+  - a soft coral knit top
+  - a light beige linen blouse
+  - a navy-and-white Breton striped tee
+  - a dusty rose knit polo
+  - a forest green ribbed knit top
+  - a gray waffle-knit henley
+  - a brown-and-cream gingham shirt
+  - a terracotta cotton blouse
+  - a baby blue V-neck sweater
+  - a white cotton blouse with a rounded collar
+  - a plum knit sweater
+earrings: [no earrings, no earrings, tiny silver stud earrings, small thin gold hoop earrings, tiny pearl stud earrings]   # 同階段 B
+indoor:
+  scenes: [a library, a bakery, a home kitchen, a record store, a ceramics studio]
+  lighting: [Soft afternoon light, Warm evening light, Soft diffuse daylight]
+outdoor:
+  scenes: [a garden, a riverside walkway, a quiet courtyard with potted plants, a lakeside path, a greenhouse]
+  lighting: [Dappled sunlight, Soft late-afternoon shade, Warm evening light]
+objects: [a notebook, a sketchbook, a teacup, a small potted plant, a film camera, a letter]   # 低頭看手上的東西（不用書、咖啡）
+
+template: |-
+  Using the woman in the reference image as the same person, create a new photo of her.
+  {ANGLE}
+  {EXPRESSION}
+  Keep her identity exactly: same face shape, eyes, eyebrows, nose, lips, full cheeks and jawline, same freckles.
+  Keep her hairstyle from the reference image: shoulder-length hair with soft face-framing layers at the sides of her face and no bangs, in a natural solid dark brown color with no highlights.
+  Light, fresh everyday makeup: natural feathered brows, no contouring, a soft rosy flush of blush,
+  dewy glossy lips, natural lashes that are not heavy or dramatic.
+  She is wearing {OUTFIT}, with {EARRINGS}. Do not reuse the clothing, the earrings or any objects from the reference image.
+  {LIGHTING}, {SCENE} in the softly blurred background.
+  {FRAMING} Realistic photograph, sharp focus on the face, natural skin texture.
+framing: {head: Head-and-shoulders portrait., waist: Waist-up portrait.}
+# 角度句：正面、低頭同「HA1 正式角度」；3/4 左同「HA1 正式角度」（柔和下巴）；3/4 右為其鏡像；側臉同「B 角度」
+angles:
+  front: Front-facing, head held level, looking directly at the camera.
+  three_quarter_left: >-
+    Three-quarter view: she turns her head to her own right, so her face points about 45 degrees toward the left side of the frame
+    and her left cheek is turned toward the camera; her eyes look at the camera. Keep her chin and jawline soft and natural
+    exactly as in the reference image: not a pointed chin, not a V-shaped face.
+  three_quarter_right: >-
+    Three-quarter view: she turns her head to her own left, so her face points about 45 degrees toward the right side of the frame
+    and her right cheek is turned toward the camera; her eyes look at the camera. Keep her chin and jawline soft and natural
+    exactly as in the reference image: not a pointed chin, not a V-shaped face.
+  profile_left: Full side profile, head turned 90 degrees to face the left side of the frame, looking straight ahead.
+  profile_right: Full side profile, head turned 90 degrees to face the right side of the frame, looking straight ahead.
+  down_eyes_open: >-
+    Head tilted down about 20 degrees, looking down at {OBJECT} in her hands; her eyes are open with the irises clearly visible,
+    her eyelids not lowered too far, her face still clearly visible.
+  down_eyes_up: >-
+    Head tilted down about 20 degrees with her chin lowered, while her eyes look up at the camera; her eyes are open with the
+    irises clearly visible.
+expressions:   # 同「B 表情」
+  calm: Calm, relaxed expression, lips gently closed.
+  soft_smile: A soft, slight smile, lips closed.
+  closed_smile: A warm, gentle closed-mouth smile.
+
+# 量測（只記錄）與入選（Jacky 審核）
+review: {task: bench_yes_no_canon_v1, batch_prefix: v10_dataset_g01, seed: 20261211}
+select: {label: "yes", no_old: true, no_reasons: [makeup, outfit, gaze, closed_eyes, unclear, blur], age_min: 24, single_face: true}
+
+# 訓練與評估（Jacky 2026-11-29，生成評估圖前 commit）：參數同 v0.2；訓練 3000 步、每 250 步存檔；
+# 評估固定用 ck2750（和 v0.2 ck1750 相同 epoch 數），bench_v1、rules_v1 不改
+training: {base: v02, steps: 3000, save_every: 250, eval_checkpoint: 2750}
