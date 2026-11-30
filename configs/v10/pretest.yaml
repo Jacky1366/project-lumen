@@ -1,0 +1,53 @@
+# #8 前置測試：本機工具能不能做 v1.0 訓練圖（Jacky 2026-11-29；#8 決定留言）
+# 工具：Qwen-Image-Edit-2511（本機 ComfyUI，int8），不掛多角度 LoRA；參考圖 = 同角度的正典 v1.0（不掛 Ref1、不用 v0.2 LoRA）
+# scripts\lumen\v10_pretest.py，由 scripts\run_v10_pretest.ps1 以獨立程序執行。生成前 commit，跑完不改
+experiment_root: L:\LumenData\experiments\v10_pretest
+run: 20261129_qe01
+generator: Qwen-Image-Edit-2511（本機 ComfyUI，int8_convrot，Lightning 8 步）
+
+# 模型與取樣：同 m5_angle（configs\m5_angle\experiment.yaml，本機官方範本），只拿掉多角度 LoRA
+models:
+  unet: qwen_image_edit_2511_int8_convrot.safetensors
+  clip: qwen_2.5_vl_7b_fp8_scaled.safetensors
+  clip_type: qwen_image
+  vae: qwen_image_vae.safetensors
+  loras:
+    - {name: qwen\Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors, strength: 1.0}
+sampling: {steps: 8, cfg: 1.0, sampler: euler, scheduler: simple, denoise: 1.0, shift: 3.1, cfg_norm: 1.0,
+           ref_method: index_timestep_zero, negative: ""}
+
+# 編輯指令：只改服裝、場景、光線、表情；臉、髮型、頭的角度與姿勢不變
+template: >-
+  Change her outfit to {outfit}, and change the background so she is {scene}, with {lighting}.
+  Change her expression to {expression}. Keep her face, facial features, identity, hairstyle, hair color,
+  head angle and pose exactly the same. Photorealistic photo, natural skin texture.
+expression_words: {calm: a calm relaxed expression, soft_smile: a slight smile, closed_smile: a gentle closed-mouth smile}
+
+# 6 張（難角度）；服裝、場景、光線不和 bench_v1 重疊（configs\bench\bench_v1_spec.yaml）
+# 參考圖 = 同角度正典（翻轉圖照用，紀錄 flip_of）；seed = seed_base + 序號
+seed_base: 2026112900
+items:
+  - {id: qe_TL_S_01, angle: three_quarter_left, ref: fb3_TL_C_02, expression: soft_smile,
+     outfit: a denim button-up shirt, scene: in a library, lighting: soft afternoon light}
+  - {id: qe_TR_M_01, angle: three_quarter_right, ref: fb3_TL_C_02_hflip, expression: closed_smile,
+     outfit: a red-and-white striped long-sleeve top, scene: in a garden, lighting: bright diffuse daylight}
+  - {id: qe_PL_C_01, angle: profile_left, ref: fb3_PL_C_01, expression: calm,
+     outfit: a mustard corduroy overshirt, scene: in a bakery, lighting: warm evening light}
+  - {id: qe_PR_S_01, angle: profile_right, ref: fb3_PL_S_01_hflip, expression: soft_smile,
+     outfit: an olive utility jacket over a white tee, scene: on a riverside walkway, lighting: cool shade light}
+  - {id: qe_D_M_01, angle: looking_down, ref: fb3_D_C_11, expression: closed_smile,
+     outfit: a soft coral knit top, scene: in a kitchen at home, lighting: soft afternoon light}
+  - {id: qe_D_C_02, angle: looking_down, ref: fb3_D_S_11, expression: calm,
+     outfit: a light beige linen blouse, scene: in a university courtyard, lighting: bright diffuse daylight}
+
+timeout_seconds: 1800
+preflight: {min_free_vram_mib: 9500, min_free_ram_mib: 18432}
+preflight_retry: {wait_seconds: 600, retries: 1}   # 不足：等 10 分鐘再查 1 次，仍不足就停止（Jacky 2026-11-29）
+
+# 量測（只記錄）：實測角度、估計年齡、對正典（同角度最近、全部平均）、對參考正典（看是否幾乎照抄）
+# 審核：A 場同款頁面（configs\review.yaml 的 bench_yes_no_canon_v1：上方正典正面、盲化、臉部裁切、K 與理由照舊）
+review: {task: bench_yes_no_canon_v1, batch_prefix: v10_pretest_qe01, seed: 20261207}
+
+# 事先定好的判定（Jacky 2026-11-29）：「是且沒有 K」≥ 4/6 → 60 張訓練圖改用本機工具（Qwen-Image-Edit-2511）；
+# < 4 → gpt-image（方案 C）。分母 6 張；沒有臉部裁切、沒作答、不確定都算不是
+decision: {min_yes_no_k: 4, of: 6, pass: local_qwen, fail: gpt_image_plan_c}
