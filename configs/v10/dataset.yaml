@@ -101,3 +101,28 @@ select: {label: "yes", no_old: true, no_reasons: [makeup, outfit, gaze, closed_e
 # 訓練與評估（Jacky 2026-11-29，生成評估圖前 commit）：參數同 v0.2；訓練 3000 步、每 250 步存檔；
 # 評估固定用 ck2750（和 v0.2 ck1750 相同 epoch 數），bench_v1、rules_v1 不改
 training: {base: v02, steps: 3000, save_every: 250, eval_checkpoint: 2750}
+
+# 資料集凍結（v10_dataset.py freeze；Jacky 2026-11-29）：正典 v1.0 16 張＋入選的新圖 → docs\datasets\v1.0.csv、v1.0.sha256
+# 入選：各批次的審核場（冒煙用重標場）正式題，符合 select；3/4 右不足時用入選的 3/4 左水平翻轉補（標 flip_of）
+freeze:
+  version: v1.0
+  sessions: {smoke: v10_dataset_g01_smoke_relabel, pilot: v10_dataset_g01_pilot, full: v10_dataset_g01_full}   # batch 前綴
+  canon_plan: L:\LumenData\experiments\face_design\20261128_fdB02\plan.json
+  canon_framing: head            # 正典都是頭肩（B 樣板 HA1）
+# 標註：v0.2 標註格式（同 bench_v1 題目的寫法）；角度：新圖用實測、正典用正典表；不寫頭髮、耳環、道具
+caption:
+  template: "a photo of {trigger}, a woman {expression}, {angle}, {framing}, wearing {outfit}, natural makeup, {scene}, {lighting}"
+  expression_words: {calm: with a calm expression, soft_smile: with a slight smile, closed_smile: with a closed-mouth smile}
+  angle_words: {front: facing the camera, three_quarter_left: in three-quarter view facing left,
+                three_quarter_right: in three-quarter view facing right, profile_left: in side profile facing left,
+                profile_right: in side profile facing right, looking_down: "looking down, facing the camera"}
+  framing_words: {head: close-up, waist: half-body shot}
+  scene_words: {a library: in a library, a bakery: in a bakery, a home kitchen: in a kitchen at home, a record store: in a record store,
+                a ceramics studio: in a ceramics studio, a garden: in a garden, a riverside walkway: on a riverside walkway,
+                a quiet courtyard with potted plants: in a quiet courtyard with potted plants, a lakeside path: on a lakeside path,
+                a greenhouse: in a greenhouse, a cafe: in a cafe, a bookstore: in a bookstore, a park: in a park,
+                a home living room: in a living room at home, a city street: on a city street}
+  lighting_words: {Soft afternoon light: soft afternoon light, Warm evening light: warm evening light,
+                   Soft diffuse daylight: soft diffuse daylight, Dappled sunlight: dappled sunlight,
+                   Soft late-afternoon shade: soft late-afternoon shade, Soft window light: window light,
+                   Soft overcast daylight: overcast light, Warm indoor lighting: warm indoor light}

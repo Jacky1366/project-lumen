@@ -7,6 +7,7 @@
                   超過預算、額度用完就停止（不重試）
     score         （qc）實測角度、估計年齡、對正典（同角度最近、全部平均）、對參考正典（照抄檢查）、對 Ref1（舊標準）；只記錄
     import        （qc）圖、量測、臉部裁切寫進 lumen.db（先備份）
+    freeze        （qc）正典 v1.0＋審核入選的新圖 → docs/datasets/v1.0.csv（含標註）、v1.0.sha256
     build-review  （qc）--scale [--tag relabel]：「是不是她（上方為正典）」、臉部裁切、隨機、10% 重複、不放舊錨點題
 
 用法：
@@ -381,16 +382,122 @@ def do_build_review(cfg, args):
         print(f"{sid}：{n[0]} 題（正式 {n[0] - n[1]}、重複 {n[1]}）；http://{rcfg['host']}:{rcfg['port']}/s/{sid}/")
 
 
+def do_freeze(cfg, args):
+    """資料集凍結：正典 v1.0 16 張＋各批次審核入選的新圖 → docs/datasets/<version>.csv、<version>.sha256（已存在就停止）。"""
+    import csv as csvm
+    from captions import check_caption
+    from common import load
+    from lumen.db import connect, load_config, rel
+    char, _ = load("luna")
+    fz, cp, sel = cfg["freeze"], cfg["caption"], cfg["select"]
+    out_dir = APP_DIR / "docs" / "datasets"
+    out_csv, out_sha = out_dir / f"{fz['version']}.csv", out_dir / f"{fz['version']}.sha256"
+    if out_csv.exists() or out_sha.exists():
+        sys.exit(f"{out_csv.name} 已存在（凍結後不改）")
+    rd = run_dir(cfg)
+    root = Path(load_config()["data_root"])
+    con = connect(load_config()["db_path"])
+    plan = {i["image_id"]: i for i in bench.rj(rd / "plan.json")["items"]}
+    calls = {c["image_id"]: c for c in calls_of(rd) if c["status"] == "ok"}
+    sc = bench.rj(rd / "scores.json")["images"]
+
+    def caption(expr, angle, framing, outfit, scene, light):
+        t = cp["template"].format(trigger=char["trigger_word"], expression=cp["expression_words"][expr],
+                                  angle=cp["angle_words"][angle], framing=cp["framing_words"][framing], outfit=outfit,
+                                  scene=cp["scene_words"][scene], lighting=cp["lighting_words"][light])
+        bad = check_caption(t, char)
+        if bad:
+            sys.exit(f"標註檢查未通過：{t}：{bad}")
+        return t
+
+    rows = []
+    cplan = {i["image_id"]: i for i in bench.rj(fz["canon_plan"])["items"]}
+    for cid, c in v10_pretest.canon_rows().items():
+        f = root / c["path"]
+        if sha256(f) != c["file_sha256"]:
+            sys.exit(f"正典 {cid} 的 SHA-256 不符；停止")
+        pi = cplan[c["flip_of"] or cid]
+        rows.append({"image_id": cid, "source": "canon", "angle": c["angle"], "expression": c["expression"],
+                     "framing": fz["canon_framing"], "outfit": pi["outfit"], "scene": pi["scene"], "lighting": pi["lighting"],
+                     "flip_of": c["flip_of"], "reference": c["reference"], "generator": c["generator"], "pixel_sha": c["pixel_sha"],
+                     "file_sha256": c["file_sha256"], "path": c["path"], "est_age": "", "review_session": c["approve_session"]})
+    review = {}
+    for scale, prefix in fz["sessions"].items():
+        sids = [r[0] for r in con.execute("SELECT id FROM sessions WHERE batch LIKE ?", (f"{prefix}_2%",))]
+        if len(sids) != 1:
+            sys.exit(f"{prefix}：場次數 {len(sids)}（要剛好 1 場）")
+        for src, label, old, reasons in con.execute(
+                """SELECT i.source_ref, l.label, l.old, l.reasons FROM session_items i
+                   LEFT JOIN v_labels_current l ON l.session_id = i.session_id AND l.blind_id = i.item_id
+                   WHERE i.session_id = ? AND i.is_repeat = 0""", (sids[0],)):
+            if plan[src]["scale"] != scale:
+                sys.exit(f"{src} 不屬於 {scale}")
+            review[src] = {"session": sids[0], "label": label, "old": bool(old), "reasons": json.loads(reasons or "[]")}
+    picked, dropped = [], {}
+    for k in sorted(plan):
+        r, s_ = review.get(k), sc.get(k)
+        why = []
+        if not r or r["label"] is None:
+            why.append("沒有審核")
+        else:
+            if r["label"] != sel["label"]:
+                why.append(f"審核 {r['label']}")
+            if sel["no_old"] and r["old"]:
+                why.append("K")
+            hit = sorted(set(r["reasons"]) & set(sel["no_reasons"]))
+            if hit:
+                why.append(f"理由 {hit}")
+        if not s_ or s_["est_age"] is None or s_["est_age"] < sel["age_min"]:
+            why.append("年齡")
+        if sel["single_face"] and (not s_ or s_["n_faces"] != 1):
+            why.append("臉數")
+        if why:
+            dropped[k] = why
+            continue
+        picked.append(k)
+    want = cfg["groups"]["three_quarter_right"]["n"]
+    n_tr = sum(sc[k]["angle_measured"] == "three_quarter_right" for k in picked)
+    if n_tr < want:
+        sys.exit(f"3/4 右入選 {n_tr} < {want}：要用 3/4 左翻轉補（Jacky 決定），這部分尚未實作；停止回報")
+    for k in picked:
+        p_, c_, s_ = plan[k], calls[k], sc[k]
+        rows.append({"image_id": k, "source": "gpt-image", "angle": s_["angle_measured"], "expression": p_["expression"],
+                     "framing": p_["framing"], "outfit": p_["outfit"], "scene": p_["scene"], "lighting": p_["lighting"],
+                     "flip_of": "", "reference": p_["ref"], "generator": c_["generator"], "pixel_sha": c_["pixel_sha"],
+                     "file_sha256": sha256(c_["file"]), "path": rel(c_["file"], root), "est_age": s_["est_age"],
+                     "review_session": review[k]["session"]})
+        if rows[-1]["file_sha256"] != c_["file_sha256"]:
+            sys.exit(f"{k} 檔案 SHA-256 和生成時不同；停止")
+    for r in rows:
+        r["caption"] = caption(r["expression"], r["angle"], r["framing"], r["outfit"], r["scene"], r["lighting"])
+    cols = ["version", "image_id", "source", "angle", "expression", "framing", "outfit", "scene", "lighting", "flip_of", "reference",
+            "generator", "pixel_sha", "file_sha256", "path", "est_age", "review_session", "caption"]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with open(out_csv, "w", encoding="utf-8", newline="") as f:
+        w = csvm.DictWriter(f, fieldnames=cols, lineterminator="\n")
+        w.writeheader()
+        for r in rows:
+            w.writerow({"version": fz["version"], **r})
+    out_sha.write_text("".join(f"{r['file_sha256']}  {r['path']}\n" for r in rows), encoding="utf-8", newline="\n")
+    bench.wj(rd / "freeze.json", {"frozen_at": now_iso(), "version": fz["version"], "n": len(rows), "picked": picked,
+                                  "dropped": dropped, "csv": str(out_csv), "csv_sha256": bench.file_sha(out_csv)})
+    from collections import Counter
+    print(f"凍結 {fz['version']}：{len(rows)} 張（正典 {sum(r['source'] == 'canon' for r in rows)}、新圖 {len(picked)}）；"
+          f"不入選 {dropped}")
+    for k in ("angle", "expression", "framing", "lighting"):
+        print(k, dict(Counter(r[k] for r in rows)))
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["plan", "estimate", "generate", "score", "import", "build-review"])
+    ap.add_argument("mode", choices=["plan", "estimate", "generate", "score", "import", "build-review", "freeze"])
     ap.add_argument("--scale", choices=list(SCALES), default="smoke")
     ap.add_argument("--tag", help="build-review：場次名稱後綴（同一批圖另建一場，例如 relabel）")
     ap.add_argument("--replan", action="store_true", help="plan：依新設定重排（只保留已送出的冒煙題）")
     args = ap.parse_args()
     cfg = load_cfg()
     {"plan": do_plan, "estimate": do_estimate, "generate": do_generate, "score": do_score, "import": do_import,
-     "build-review": do_build_review}[args.mode](cfg, args)
+     "build-review": do_build_review, "freeze": do_freeze}[args.mode](cfg, args)
 
 
 if __name__ == "__main__":
