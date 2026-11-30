@@ -200,6 +200,24 @@ training:
     save_every: 250
     max_step_saves_to_keep: 8
     dataset_subset: null
+  v10:                         # v1.0 LoRA（#8，Jacky 2026-11-29）：內容同 v02，只改 steps（資料集 v1.0 75 張；評估固定 ck3250＝v0.2 ck1750 的 epoch 數）
+    rank: 32
+    alpha: 32
+    steps: 3500
+    resolution: 768
+    batch_size: 1
+    lr: 0.0001
+    optimizer: adamw8bit
+    qtype: convrot8
+    caption_dropout_rate: 0.05
+    gradient_checkpointing: true
+    cache_text_embeddings: true
+    cache_latents_to_disk: true
+    low_vram: true
+    save_dtype: bf16
+    save_every: 250
+    max_step_saves_to_keep: 8
+    dataset_subset: null
   # 試點佇列（scripts\lumen\pilot_queue.py；Jacky 2026-10-23，docs/m5-infra-plan.md 第 4 節）
   # 佇列設定在 configs\pilots\<佇列>.yaml：每個試點只比基準多改一項，全部和同一個基準比較
   pilot_queue:

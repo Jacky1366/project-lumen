@@ -188,6 +188,8 @@ lighting_by_scene:
   park:             [golden hour, overcast]
 
 outfit_rules:
+  # forbidden 只適用於生成 prompt（拍攝計畫、測試 prompt），不適用於訓練資料：正典 v1.0 有 5 張穿 hoodie，
+  # 保留在資料集 v1.0、標註照實寫 hoodie（讓 LoRA 學成服裝、不綁定身份；Jacky 2026-11-29，#8）
   forbidden: [hat, hood, sunglasses, mask, turtleneck, scarf]
   avoid_reference_outfits: [white ribbed crop top, black bra]
 

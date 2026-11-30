@@ -98,9 +98,10 @@ expressions:   # 同「B 表情」
 review: {task: bench_yes_no_canon_v1, batch_prefix: v10_dataset_g01, seed: 20261211}
 select: {label: "yes", no_old: true, no_reasons: [makeup, outfit, gaze, closed_eyes, unclear, blur], age_min: 24, single_face: true}
 
-# 訓練與評估（Jacky 2026-11-29，生成評估圖前 commit）：參數同 v0.2；訓練 3000 步、每 250 步存檔；
-# 評估固定用 ck2750（和 v0.2 ck1750 相同 epoch 數），bench_v1、rules_v1 不改
-training: {base: v02, steps: 3000, save_every: 250, eval_checkpoint: 2750}
+# 訓練與評估（Jacky 2026-11-29，生成評估圖前 commit）：參數同 v0.2；每 250 步存檔；bench_v1、rules_v1 不改
+# 原本（估資料集約 64 張）訓練 3000 步、評估 ck2750；凍結後 75 張 → 依「epoch 與 v0.2 ck1750 相同」換算
+# 41 張 1750 步 = 42.7 epoch → 75 × 42.7 = 3201 → ck3250；訓練 3500 步（Jacky 2026-11-29）。pipeline.yaml 的 training.v10
+training: {base: v02, scale: v10, steps: 3500, save_every: 250, eval_checkpoint: 3250}
 
 # 資料集凍結（v10_dataset.py freeze；Jacky 2026-11-29）：正典 v1.0 16 張＋入選的新圖 → docs\datasets\v1.0.csv、v1.0.sha256
 # 入選：各批次的審核場（冒煙用重標場）正式題，符合 select；3/4 右不足時用入選的 3/4 左水平翻轉補（標 flip_of）

@@ -13,6 +13,7 @@ bench_v1.yaml（凍結的 108 題）＋ bench_v1.sha256、rules_v1.yaml（判定
                    舊標準（對 Ref1）另欄 → scores.json
     import         （qc）圖、量測（reference = canon:v1.0）、臉部裁切寫進 lumen.db（先備份資料庫）
     build-review   （qc）--session A：「是不是她」（頁面上方固定放正典正面）、臉部裁切、隨機、10% 重複、不放舊錨點
+                   --session B／C --model v10 --base v02：同題同 seed 的成對比較（B 哪張比較像她、C 哪張比較老），左右平衡、10% 重複
     status         題數、已生成、已量測、已匯入
 
 輸出：L:\\LumenData\\characters\\luna\\runs\\<run>\\eval\\bench_v1\\（img\\、crops\\、generation.jsonl、scores.json）
@@ -433,8 +434,8 @@ def do_build_review(cfg, args):
     from lumen.db import connect, init_schema, load_config, rel
     from lumen.review.__main__ import review_config
     from lumen.review.app import store
-    if args.session != "A":
-        sys.exit("目前只實作 A 場（B、C 場要有兩個版本，#8 的 v1.0 生成後再建）")
+    if args.session in ("B", "C"):
+        return build_pairs(cfg, args)
     _, pipe = load("luna")
     rcfg = review_config()
     d = load_questions(cfg)
@@ -474,6 +475,68 @@ def do_build_review(cfg, args):
         print(f"{sid}：{n[0]} 題（正式 {n[0] - n[1]}、重複 {n[1]}）；http://{rcfg['host']}:{rcfg['port']}/s/{sid}/")
 
 
+def pair_base(d, scale, new, old, seed):
+    """同題同 seed 的新版 vs 對照版：兩邊都要有臉部裁切；左右用固定種子洗牌後一半新版在左（左右平衡）。
+    回傳 (base, 缺裁切的題)。source_ref = <題>|L=<模型>|R=<模型>。"""
+    import random
+    qs = [q for q in selected(d, scale)]
+    rng = random.Random(seed)
+    sides = [True] * (len(qs) // 2) + [False] * (len(qs) - len(qs) // 2)
+    rng.shuffle(sides)
+    base, miss = [], []
+    for q, new_left in zip(qs, sides):
+        a, b = new["crops"].get(q["id"]), old["crops"].get(q["id"])
+        if not a or not b:
+            miss.append(q["id"])
+            continue
+        L, R = (new, old) if new_left else (old, new)
+        base.append({"left_sha": L["sha"][q["id"]], "right_sha": R["sha"][q["id"]], "left_crop": L["crops"][q["id"]],
+                     "right_crop": R["crops"][q["id"]], "source_ref": f"{q['id']}|L={L['name']}|R={R['name']}"})
+    return base, miss
+
+
+def build_pairs(cfg, args):
+    """B 場「哪張比較像她」、C 場「哪張比較老」：--model（新版）vs --base（對照版，預設 v02）；不放正典、10% 重複。"""
+    import face_design as fd
+    from lumen.db import connect, init_schema, load_config, rel
+    from lumen.review.__main__ import review_config
+    from lumen.review.app import store
+    _, pipe = load("luna")
+    rcfg = review_config()
+    d = load_questions(cfg)
+    rv = cfg["review"][args.session]
+    root = Path(load_config()["data_root"])
+    con = connect(load_config()["db_path"])
+    have_files = {r[0] for r in con.execute("SELECT path FROM image_files WHERE role = 'crop'")}
+    side = {}
+    for name in (args.model, args.base):
+        mi = model_info(cfg, pipe, name)
+        sc = rj(mi["out"] / "scores.json", {"images": {}})["images"]
+        crops, shas = {}, {}
+        for q in selected(d, args.scale):
+            k = image_id(q, mi)
+            c = mi["out"] / "crops" / f"{k}.png"
+            if k in sc and c.exists() and rel(c, root) in have_files:
+                crops[q["id"]], shas[q["id"]] = rel(c, root), sc[k]["pixel_sha"]
+        side[name] = {"name": name, "crops": crops, "sha": shas}
+    prefix = f"{rv['batch_prefix']}_{args.model}_vs_{args.base}_{args.scale}"
+    if con.execute("SELECT COUNT(*) FROM sessions WHERE batch LIKE ?", (f"{prefix}_2%",)).fetchone()[0]:
+        sys.exit(f"已有 {prefix} 場次；不重建")
+    seed = cfg["review"]["seed"] + (1 if args.session == "B" else 2)
+    base, miss = pair_base(d, args.scale, side[args.model], side[args.base], seed)
+    if miss:
+        print(f"任一邊沒有臉部裁切、不放進成對比較：{miss}")
+    fd.snapshot_db(f"bench_review_{args.session}_{args.model}")
+    init_schema(con)
+    batch = f"{prefix}_{time.strftime('%Y%m%d_%H%M')}"
+    sids = store.build_batch(con, rcfg, rv["task"], base, batch, seed, anchors=False)
+    for sid in sids:
+        n = con.execute("SELECT COUNT(*), SUM(is_repeat) FROM session_items WHERE session_id = ?", (sid,)).fetchone()
+        left_new = sum(1 for b in base if f"|L={args.model}|" in b["source_ref"])
+        print(f"{sid}：{n[0]} 題（正式 {n[0] - n[1]}、重複 {n[1]}；新版在左 {left_new}／{len(base)}）；"
+              f"http://{rcfg['host']}:{rcfg['port']}/s/{sid}/")
+
+
 def do_status(cfg, args):
     _, pipe = load("luna")
     d = load_questions(cfg)
@@ -491,7 +554,8 @@ def main():
     ap.add_argument("mode", choices=["build", "verify", "generate", "score", "import", "build-review", "status"])
     ap.add_argument("--model", default="v02")
     ap.add_argument("--scale", choices=["smoke", "full"], default="smoke")
-    ap.add_argument("--session", default="A")
+    ap.add_argument("--session", default="A", choices=["A", "B", "C"])
+    ap.add_argument("--base", default="v02", help="B、C 場的對照版")
     args = ap.parse_args()
     cfg = cfg_load()
     {"build": do_build, "verify": do_verify, "generate": do_generate, "score": do_score, "import": do_import,

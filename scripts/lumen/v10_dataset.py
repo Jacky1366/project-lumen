@@ -488,16 +488,64 @@ def do_freeze(cfg, args):
         print(k, dict(Counter(r[k] for r in rows)))
 
 
+def do_assemble(cfg, args):
+    """凍結的資料集 v1.0（docs/datasets/v1.0.csv）→ 新的 luna run 的 dataset/（圖＋標註，比對 SHA-256）、manifest、
+    設定檔快照與 Git commit；state.json 標記 stage0～4（訓練用 s5_train.py，scale = training.scale）。"""
+    import csv as csvm
+    import shutil
+    from common import load, mark_done, run_dir as luna_run_dir, snapshot, write_manifest
+    from lumen.db import load_config
+    char, pipe = load("luna")
+    fz, tr = cfg["freeze"], cfg["training"]
+    lrd = luna_run_dir(pipe, "luna", args.run)
+    if list((lrd / "dataset").glob("*")):
+        sys.exit(f"{lrd / 'dataset'} 不是空的；停止")
+    out_csv = APP_DIR / "docs" / "datasets" / f"{fz['version']}.csv"
+    want = {}
+    for line in (APP_DIR / "docs" / "datasets" / f"{fz['version']}.sha256").read_text(encoding="utf-8").splitlines():
+        h, p = line.split("  ", 1)
+        want[p] = h
+    rows = list(csvm.DictReader(open(out_csv, encoding="utf-8")))
+    if len(rows) != len(want):
+        sys.exit("清單與 SHA 檔張數不同；停止")
+    root = Path(load_config()["data_root"])
+    snapshot(lrd, "luna")
+    man = []
+    for r in rows:
+        src = root / r["path"]
+        if want.get(r["path"]) != r["file_sha256"] or sha256(src) != r["file_sha256"]:
+            sys.exit(f"{r['image_id']}：SHA-256 與凍結清單不同；停止")
+        dst = lrd / "dataset" / f"{r['image_id']}.png"
+        shutil.copyfile(src, dst)
+        if sha256(dst) != r["file_sha256"]:
+            sys.exit(f"{r['image_id']} 複本 SHA-256 不符；停止")
+        (lrd / "dataset" / f"{r['image_id']}.txt").write_text(r["caption"], encoding="utf-8")
+        man.append({"image_id": r["image_id"], "shot_item": r["image_id"], "outfit": r["outfit"], "group": r["angle"],
+                    "model": r["generator"], "reference": r["reference"] + (f"（翻轉自 {r['flip_of']}）" if r["flip_of"] else ""),
+                    "seed": "", "similarity": "", "anchor_similarity": "", "head_yaw": "", "head_pitch": "",
+                    "est_age": r["est_age"], "blur": "", "face_size": "", "scene_score": "", "status": "selected",
+                    "reject_reason": "", "created_at": now_iso()})
+    write_manifest(lrd, man)
+    note = f"v1.0：資料集 {fz['version']}（docs/datasets/{fz['version']}.csv，{len(rows)} 張）"
+    for stg in ("stage0", "stage1", "stage2", "stage3"):
+        mark_done(lrd, stg, {"note": note, "at": now_iso()})
+    mark_done(lrd, "stage4", {"note": note + "；標註 = 清單的 caption 欄", "n": len(rows), "csv": str(out_csv),
+                              "csv_sha256": bench.file_sha(out_csv), "training_scale": tr["scale"],
+                              "eval_checkpoint": tr["eval_checkpoint"]})
+    print(f"資料集：{lrd / 'dataset'}（{len(rows)} 張）；訓練 scale {tr['scale']}（{pipe['training'][tr['scale']]['steps']} 步）")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["plan", "estimate", "generate", "score", "import", "build-review", "freeze"])
+    ap.add_argument("mode", choices=["plan", "estimate", "generate", "score", "import", "build-review", "freeze", "assemble"])
     ap.add_argument("--scale", choices=list(SCALES), default="smoke")
+    ap.add_argument("--run", help="assemble：新的 luna run 名稱")
     ap.add_argument("--tag", help="build-review：場次名稱後綴（同一批圖另建一場，例如 relabel）")
     ap.add_argument("--replan", action="store_true", help="plan：依新設定重排（只保留已送出的冒煙題）")
     args = ap.parse_args()
     cfg = load_cfg()
     {"plan": do_plan, "estimate": do_estimate, "generate": do_generate, "score": do_score, "import": do_import,
-     "build-review": do_build_review, "freeze": do_freeze}[args.mode](cfg, args)
+     "build-review": do_build_review, "freeze": do_freeze, "assemble": do_assemble}[args.mode](cfg, args)
 
 
 if __name__ == "__main__":

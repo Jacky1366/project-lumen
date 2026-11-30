@@ -177,3 +177,21 @@ def test_scoreboard_mean_ci_and_cells():
     cell = sb.ci_cell(rate(7, 40), True)
     assert cell.startswith("18%") and "(7/40)" in cell
     assert sb.ci_cell(None) == "—"
+
+
+def test_pair_base_balanced_and_skips_missing():
+    import sys
+    sys.path.insert(0, str(REPO / "scripts" / "lumen"))
+    import bench as bp
+    d = {"questions": build_questions(SPEC, "lnaxv"), "smoke": []}
+    ids = [q["id"] for q in d["questions"]]
+    new = {"name": "v10", "crops": {i: f"n/{i}.png" for i in ids}, "sha": {i: "n" + i for i in ids}}
+    old = {"name": "v02", "crops": {i: f"o/{i}.png" for i in ids if i != "b007"}, "sha": {i: "o" + i for i in ids}}
+    base, miss = bp.pair_base(d, "full", new, old, 1)
+    assert miss == ["b007"] and len(base) == 107
+    left_new = [b for b in base if "|L=v10|" in b["source_ref"]]
+    assert abs(len(left_new) - len(base) / 2) <= 1
+    for b in base:
+        q = b["source_ref"].split("|")[0]
+        assert {b["left_crop"], b["right_crop"]} == {f"n/{q}.png", f"o/{q}.png"}
+    assert bp.pair_base(d, "full", new, old, 1) == (base, miss)

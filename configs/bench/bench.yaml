@@ -11,6 +11,11 @@ models:
     run: 20261115_v02full001
     checkpoint: 1750
     lora_strength: 1.0
+  v10:                          # #8 v1.0（資料集 v1.0 75 張；評估固定 ck3250，configs/v10/dataset.yaml training）
+    label: v1.0 ck3250
+    run: 20261129_v10full001
+    checkpoint: 3250
+    lora_strength: 1.0
 
 # 量測（同 #13 階段 B：configs\face_design\b.yaml 的 angles、measure）
 angles: {front_max: 17.5, profile_min: 57.5, down_pitch_abs_min: 15}   # |pitch| ≥ 15 低頭；|yaw| < 17.5 正面；< 57.5 3/4；yaw 負 = 畫面左
