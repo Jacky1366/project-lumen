@@ -34,6 +34,10 @@ tasks:
                   show_info: true}
   # 臉部重新設計實驗（#13，Jacky 2026-11-28）：不顯示 Ref1、工具與 prompt（盲測），不放錨點（問題不同）
   face_design:   {page: single, question: 這是不是 Jacky 心中的 Luna？, buttons: [["yes", 是, "1"], ["no", 不是, "2"], ["unsure", 不確定, "3"]]}
+  # bench_v1 A 場（#6，Jacky 2026-11-29）：頁面上方固定放一張正典正面圖（臉已定案，判斷對象就是正典）；不放舊錨點題
+  # ref.path 相對 data_root；問題文字和 yes_no 不同（task_of 依問題找任務；舊錨點題只取「是不是她」場次）
+  bench_yes_no_canon_v1: {page: single, question: 是不是她（上方為正典）, buttons: [["yes", 是, "1"], ["no", 不是, "2"], ["unsure", 不確定, "3"]],
+                          ref: {path: experiments/face_design/20261128_fdB02/crops/fb3_F_C_12.png, label: 正典 v1.0 正面（fb3_F_C_12，固定）}}
   like:          {page: pair, question: 哪張比較像她}
   old:           {page: pair, question: 哪張比較老}
   retouch:       {page: pair, question: 原圖 vs 修正版：哪張比較好}

@@ -18,6 +18,9 @@ main{display:flex;flex-direction:column;align-items:center;padding:8px}
 #rs label.on{background:#6a1b9a;border-color:#ce93d8}
 #rs label.pos{border-color:#66bb6a;color:#a5d6a7}#rs label.pos.on{background:#2e7d32;border-color:#a5d6a7;color:#fff}
 #info{font-size:15px;margin:4px;min-height:1em}#info .flip{background:#e65100;color:#fff;padding:2px 8px;border-radius:4px;margin-left:8px}
+#ref{display:flex;flex-direction:column;align-items:center;margin:2px 0 8px;padding:4px;border:2px solid #2e7d32;border-radius:6px}
+#ref img{max-height:24vh;max-width:40vw}#ref .rl{font-size:13px;color:#a5d6a7}
+#ref ~ .imgs img{max-height:46vh}
 kbd{background:#444;padding:0 4px;border-radius:3px;font-size:12px}
 #note{width:420px;margin:8px;font-size:14px}
 .nav{margin:6px}.hint{color:#999;font-size:13px;margin:6px;max-width:900px;text-align:center}
@@ -27,6 +30,7 @@ kbd{background:#444;padding:0 4px;border-radius:3px;font-size:12px}
 <main>
   <div class="q">__QUESTION__　<span id="pos">1</span>／<span class="tot"></span>（已作答 <span id="done">0</span>）</div>
   <div id="info"></div>
+  __REF__
   <div id="imgs" class="imgs"></div>
   <div id="btns" class="btns"></div>
   <div id="rs"></div>

@@ -3,3 +3,5 @@
 *.py text eol=lf
 *.patch -text
 .githooks/* text eol=lf
+configs/bench/bench_v*.yaml text eol=lf
+configs/bench/bench_v*.sha256 text eol=lf
