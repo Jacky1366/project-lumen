@@ -216,7 +216,10 @@ training:
     low_vram: true
     save_dtype: bf16
     save_every: 250
-    max_step_saves_to_keep: 8
+    # max_step_saves_to_keep 必須 ≥ steps ÷ save_every（Jacky 2026-11-30，#8）：AI Toolkit 只保留最近 N 個 checkpoint，
+    # 較早的會自己刪除。v10 第一次訓練沿用 v02 的 8，ck250～ck1250 被刪（v02 2000 步 ÷ 250 = 8，剛好不超過）。
+    # 之後新增的訓練設定照此規則填；判定結束後依資料保留規則只留選中與最後一個 checkpoint
+    max_step_saves_to_keep: 14
     dataset_subset: null
   # 試點佇列（scripts\lumen\pilot_queue.py；Jacky 2026-10-23，docs/m5-infra-plan.md 第 4 節）
   # 佇列設定在 configs\pilots\<佇列>.yaml：每個試點只比基準多改一項，全部和同一個基準比較
