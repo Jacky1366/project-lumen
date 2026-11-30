@@ -23,12 +23,12 @@
 | 項目 | 選擇 |
 |---|---|
 | 主模型 | FLUX 3 Image Klein（Base 訓練用、Distilled 生成用），M1 確認（2026-10-20，見 `docs/m1-results.md` 第 8 節） |
-| 生成參考圖 | Ref1＋Ref2（M1 的 B 組設定：`ReferenceMultiLatent`，擴寫用 Ref1＋Ref2 版）；M1b 比較後確認不加 canonical（2026-10-21，見 `docs/m1b-results.md`）。**朝右的鏡頭**（拍攝清單 facing = frame-right）改用 ref1_flip＋Ref2（順序 ref1_flip、Ref2；擴寫與生成都用），m3a 判定規則三項成立，2026-10-21 確認（見 `docs/m3a-results.md`）。身份相似度仍一律對 Ref1。**例外（只限 #13 階段 B，Jacky 2026-11-28）**：以 G3_03（`reference_derived\canon_src_fd2_G_A_G3_03.png`）為唯一參考圖生成正典候選 |
+| 生成參考圖 | Ref1＋Ref2（M1 的 B 組設定：`ReferenceMultiLatent`，擴寫用 Ref1＋Ref2 版）；M1b 比較後確認不加 canonical（2026-10-21，見 `docs/m1b-results.md`）。**朝右的鏡頭**（拍攝清單 facing = frame-right）改用 ref1_flip＋Ref2（順序 ref1_flip、Ref2；擴寫與生成都用），m3a 判定規則三項成立，2026-10-21 確認（見 `docs/m3a-results.md`）。身份相似度仍一律對 Ref1。**例外（只限 #13 階段 B，Jacky 2026-11-28）**：以 G3_03（`reference_derived\canon_src_fd2_G_A_G3_03.png`）為唯一參考圖生成正典候選。**v1.0 資料集（#8，Jacky 2026-11-29）**：以正典 v1.0 為參考圖（同角度優先；翻轉的正典標明 `flip_of`），gpt-image 生成；不掛 Ref1、不用 LoRA |
 | 相似度門檻 | **舊標準（對 Ref1，只作紀錄）**：正面 0.60、3/4 0.65、側面 0.50（ArcFace 對 Ref1）。**對正典的門檻在 #6 用正典 v1.0 重新校正**，校正前只記錄、不判定；M2 起設定在 `luna.yaml` 的 `thresholds.identity`（M1 實驗用 `configs\m1\experiment.yaml`） |
 | 主模型 repo | `black-forest-labs/flux-3-image-klein`（Distilled，生成）、`black-forest-labs/flux-3-image-klein-base`（訓練）、`black-forest-labs/flux-3-image-klein-comfy`（ComfyUI 用） |
 | Prompt upsampler | FLUX 3 Klein 官方要求搭配（9B；`black-forest-labs/flux-3-image-klein-comfy` 內有 int8 版本），與圖片模型依序載入 |
 | M1 比較對象（已移除） | FLUX.2 klein 4B：M1 比較後移除，不再使用，不下載 Base 版（M1 用過的生成版檔案仍在 `L:\LumenData\models`） |
-| 生成引擎 | ComfyUI（原生 Windows），由 Python 腳本透過 API 呼叫。**例外（只限 #13 階段 B）**：gpt-image（`gpt-image-2.5-sunburst-2026-09-08`，OpenAI API，固定版本） |
+| 生成引擎 | ComfyUI（原生 Windows），由 Python 腳本透過 API 呼叫（評估、LoRA 生成）。**例外**：gpt-image（`gpt-image-2.5-sunburst-2026-09-08`，OpenAI API，固定版本），只限 #13 階段 B 的正典候選、#8 的 v1.0 資料集（Jacky 2026-11-29；前置測試見 `docs/v10-pretest-results.md`） |
 | 訓練工具 | AI Toolkit（Klein Base）；原生 Windows 失敗則改 WSL2（M0 決定） |
 | 篩選工具 | InsightFace（ArcFace）、CLIP、頭部姿態估計、年齡估計 |
 | 標註格式 | 自然語言描述 |
@@ -142,6 +142,7 @@ L:\LumenData\
 9. **每張圖可追溯**：寫入 manifest，欄位見第 6 節
 10. **資料來源**：資料集只使用正典圖、以正典為參考生成的圖片，或由這些圖片訓練的 Luna LoRA 生成、
     並通過品質關卡與人工審核的圖片；不混入任何真實人物照片。
+    v1.0 資料集＝正典 v1.0 ＋ gpt-image 以正典為參考生成、並經 Jacky 審核（是、沒 K、沒正典理由）的圖（#8，Jacky 2026-11-29）
     正典與資料集可以來自外部生成器（例如 gpt-image），每張都必須標明生成器（規則 13）
 11. **成年人呈現**：估計年齡不得低於 **24**（固定絕對下限，不和參考臉連動；Jacky 2026-11-29），未通過者淘汰。
     原意是防止看起來未成年；參考臉改成正典（平均估計 31.0）後，不得用正典的年齡當下限
@@ -166,7 +167,7 @@ L:\LumenData\
 |---|---|---|
 | 0 | 參考臉準備 | 由 Ref1＋Ref2 生成正面、淡妝、均勻光線的標準臉（canonical）→ **人工檢查點 1** |
 | 1 | 拍攝計畫 | 角度 × 場景 × 光線 × 構圖 × 表情，依 A/B/C/D 配額產生拍攝清單 |
-| 2 | 資料集生成 | 依拍攝清單產生候選圖。v0：以參考圖編輯（朝右用 ref1_flip＋Ref2，其他用 Ref1＋Ref2），每次從原圖出發；自舉：以前一版 LoRA 只靠觸發詞、不掛參考圖（可替換工具） |
+| 2 | 資料集生成 | 依拍攝清單產生候選圖。v0：以參考圖編輯（朝右用 ref1_flip＋Ref2，其他用 Ref1＋Ref2），每次從原圖出發；自舉：以前一版 LoRA 只靠觸發詞、不掛參考圖（可替換工具）；v1.0：gpt-image 以正典為參考（第 2 節） |
 | 3 | 品質關卡 | 相似度（對 Ref1）、角度、場景、年齡、畫質、重複檢查；配額未滿的組回到階段 2 補圖；自舉圖另須人工盲測（規則 14c） |
 | 4 | 標註 | 入選圖的自然語言描述＋觸發詞 |
 | 5 | 訓練 | AI Toolkit 訓練 Identity LoRA（Klein Base；可替換工具） |
