@@ -1,4 +1,4 @@
-﻿# 評估基準（scripts\lumen\bench.py，#6）的獨立程序執行器：啟動 ComfyUI → 生成 → 關閉 → CPU 量測 → 匯入 lumen.db
+﻿# 評估基準（scripts\lumen\bench.py，#6）的獨立程序執行器：啟動 ComfyUI → 生成 → 關閉 → CPU 量測 → 匯入 lumen.db → 計分板
 # 用法（以 Start-Process 啟動，log 寫到該 run 的 logs\）：
 #   Start-Process powershell -ArgumentList '-ExecutionPolicy','Bypass','-File','C:\Lumen\app\scripts\run_bench.ps1','-Model','v02','-Scale','smoke' `
 #     -RedirectStandardOutput <run>\logs\bench_v02_smoke.out.log -RedirectStandardError <run>\logs\bench_v02_smoke.err.log -WindowStyle Hidden
@@ -23,4 +23,7 @@ if ($rc) { Write-Output "生成失敗（$rc），停止"; exit $rc }
 & C:\Lumen\envs\qc\Scripts\python.exe -X utf8 $stage score --model $Model --scale $Scale
 if ($LASTEXITCODE) { Write-Output "量測失敗（$LASTEXITCODE），停止"; exit $LASTEXITCODE }
 & C:\Lumen\envs\qc\Scripts\python.exe -X utf8 $stage import --model $Model --scale $Scale
+if ($LASTEXITCODE) { Write-Output "匯入失敗（$LASTEXITCODE），停止"; exit $LASTEXITCODE }
+# 每輪自動報告：計分板（L:\LumenData\analysis\scoreboard\）
+& C:\Lumen\envs\qc\Scripts\python.exe -X utf8 scripts\lumen\scoreboard.py build
 exit $LASTEXITCODE

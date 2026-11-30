@@ -24,8 +24,8 @@ canon_version: v1.0
 canon_reference: canon:v1.0
 score_tool: InsightFace buffalo_l（CPU）
 
-# 生成前檢查不足時：等 5 分鐘再查，最多 3 次（同 pilot_queue）
-preflight_retry: {wait_seconds: 300, retries: 3}
+# 生成前檢查不足時：等 10 分鐘再查 1 次，仍不足就停止（Jacky 2026-11-29）
+preflight_retry: {wait_seconds: 600, retries: 1}
 
 # 審核（Jacky 2026-11-29）
 review:

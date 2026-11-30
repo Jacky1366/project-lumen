@@ -161,3 +161,19 @@ def test_bench_a_task_shows_fixed_canon_ref(tmp_path):
         assert 'src="ref.png"' not in page and "__REF__" not in page
         with pytest.raises(urllib.error.HTTPError):
             urllib.request.urlopen(run.base + "/s/sy/ref.png")
+
+
+# ---------------------------------------------------------------- 計分板
+
+def test_scoreboard_mean_ci_and_cells():
+    import sys
+    sys.path.insert(0, str(REPO / "scripts" / "lumen"))
+    import scoreboard as sb
+    m = sb.mean_ci([1.0, 2.0, 3.0, None])
+    assert m["n"] == 3 and m["mean"] == 2.0 and m["ci_low"] < 2.0 < m["ci_high"]
+    assert sb.mean_ci([]) == {"n": 0, "mean": None, "ci_low": None, "ci_high": None}
+    assert sb.mean_ci([0.5])["ci_low"] is None
+    from lumen.bench.rules import rate
+    cell = sb.ci_cell(rate(7, 40), True)
+    assert cell.startswith("18%") and "(7/40)" in cell
+    assert sb.ci_cell(None) == "—"

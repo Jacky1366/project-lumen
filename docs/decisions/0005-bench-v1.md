@@ -35,3 +35,6 @@
 - A 場的正典正面圖：`fb3_F_C_12`（正面唯一的 calm）的臉部裁切；任務 `bench_yes_no_canon_v1`（`configs/review.yaml`）
 - A 場不放舊的錨點題（Ref1 時代標過的圖）；10% 重複
 - R3 分母：108 題正式題；沒有臉部裁切的題算「不是」
+- 計分板：`scripts/lumen/scoreboard.py`（recompute：v0.1、v0.2 的 80 張評估圖依正典重算，只量測、不重新審核；
+  build：`L:\LumenData\analysis\scoreboard\scoreboard.html`、`scoreboard.json`）；`scripts/run_bench.ps1` 每輪跑完自動重建
+- 資源檢查不足：等 10 分鐘再查 1 次，仍不足就停止（Jacky 2026-11-29；`configs/bench/bench.yaml` 的 preflight_retry）
