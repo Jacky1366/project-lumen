@@ -11,13 +11,19 @@ plan_seed: 20261210
 
 # 角度組：張數、參考正典（依序輪流）、表情張數、腰上張數（其餘頭肩）
 groups:
-  front:               {n: 14, refs: [fb3_F_M_01, fb3_F_S_11, fb3_F_M_11, fb3_F_C_12, fb3_F_M_12, fb3_F_S_12, fb3_F_S_13],
-                        expressions: {calm: 4, soft_smile: 5, closed_smile: 5}, waist_up: 6}
-  three_quarter_left:  {n: 10, refs: [fb3_TL_C_02], expressions: {calm: 3, soft_smile: 4, closed_smile: 3}, waist_up: 3}
-  three_quarter_right: {n: 10, refs: [fb3_TL_C_02_hflip], expressions: {calm: 3, soft_smile: 3, closed_smile: 4}, waist_up: 3}
-  profile_left:        {n: 8, refs: [fb3_PL_C_01, fb3_PL_S_01], expressions: {calm: 2, soft_smile: 3, closed_smile: 3}, waist_up: 0}
-  profile_right:       {n: 8, refs: [fb3_PL_M_01_hflip, fb3_PL_S_01_hflip], expressions: {calm: 2, soft_smile: 3, closed_smile: 3}, waist_up: 0}
-  looking_down:        {n: 10, refs: [fb3_D_C_11, fb3_D_S_11, fb3_D_M_11], expressions: {calm: 2, soft_smile: 4, closed_smile: 4},
+# v2（Jacky 2026-11-29，冒煙後、試點前；最後一次為年齡調整，prompt 不加任何年齡字眼）：
+#   表情 calm 24、淺笑 18、閉嘴笑 18（教訓 28：calm 最不顯老）；正面參考圖依正典估計年齡排序，較年輕的多用
+#   （fdB02 scores.json：F_M_11 30、F_M_12 31、F_M_01／F_C_12／F_S_12 32、F_S_11／F_S_13 34；同齡依正典清單順序）
+#   ref_uses：每張參考正典的使用次數（依序輪流，用完為止）；其他角度選擇少，照原計畫
+#   v1 的分配（calm 16、淺笑 22、閉嘴笑 22；正面 7 張各 2 次；光線隨機）保留在 plan_v1.json；冒煙 3 張原樣保留
+groups:
+  front:               {n: 14, ref_uses: {fb3_F_M_11: 3, fb3_F_M_12: 3, fb3_F_M_01: 3, fb3_F_C_12: 2, fb3_F_S_12: 1, fb3_F_S_11: 1, fb3_F_S_13: 1},
+                        expressions: {calm: 6, soft_smile: 4, closed_smile: 4}, waist_up: 6}
+  three_quarter_left:  {n: 10, ref_uses: {fb3_TL_C_02: 10}, expressions: {calm: 4, soft_smile: 3, closed_smile: 3}, waist_up: 3}
+  three_quarter_right: {n: 10, ref_uses: {fb3_TL_C_02_hflip: 10}, expressions: {calm: 4, soft_smile: 3, closed_smile: 3}, waist_up: 3}
+  profile_left:        {n: 8, ref_uses: {fb3_PL_C_01: 4, fb3_PL_S_01: 4}, expressions: {calm: 3, soft_smile: 3, closed_smile: 2}, waist_up: 0}
+  profile_right:       {n: 8, ref_uses: {fb3_PL_M_01_hflip: 4, fb3_PL_S_01_hflip: 4}, expressions: {calm: 3, soft_smile: 2, closed_smile: 3}, waist_up: 0}
+  looking_down:        {n: 10, ref_uses: {fb3_D_C_11: 4, fb3_D_S_11: 3, fb3_D_M_11: 3}, expressions: {calm: 4, soft_smile: 3, closed_smile: 3},
                         waist_up: 0, eyes_open: 6, eyes_up: 4}
 # 規則 1：冒煙 3（正面、3/4 右、側臉右各 1）→ 試點 12（每組 2）→ 正式 45（其餘）
 smoke: [front, three_quarter_right, profile_right]
@@ -45,9 +51,11 @@ earrings: [no earrings, no earrings, tiny silver stud earrings, small thin gold 
 indoor:
   scenes: [a library, a bakery, a home kitchen, a record store, a ceramics studio]
   lighting: [Soft afternoon light, Warm evening light, Soft diffuse daylight]
+  lighting_quota: {Soft afternoon light: 12, Soft diffuse daylight: 12, Warm evening light: 6}   # v2：5 種光線各 12（暖色傍晚光室內外合計 12）
 outdoor:
   scenes: [a garden, a riverside walkway, a quiet courtyard with potted plants, a lakeside path, a greenhouse]
   lighting: [Dappled sunlight, Soft late-afternoon shade, Warm evening light]
+  lighting_quota: {Dappled sunlight: 12, Soft late-afternoon shade: 12, Warm evening light: 6}
 objects: [a notebook, a sketchbook, a teacup, a small potted plant, a film camera, a letter]   # 低頭看手上的東西（不用書、咖啡）
 
 template: |-

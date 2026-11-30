@@ -46,49 +46,82 @@ def run_dir(cfg):
     return d
 
 
-def make_plan(cfg):
-    """純函式：同一份設定永遠產生同一份 60 題。"""
+def make_plan(cfg, fixed=None):
+    """純函式：同一份設定（與同一組固定題）永遠產生同一份 60 題。
+    fixed：已生成的題（v1 的冒煙 3 張），原樣放在該組第 1 張；表情、景框、室內外、光線、參考圖次數都從配額裡扣掉。
+    光線依 lighting_quota 分配（室內、戶外各自洗牌）；參考圖依 ref_uses 的次數輪流。"""
     rng = random.Random(cfg["plan_seed"])
+    fixed = list(fixed or [])
     outfits = list(cfg["outfits"])
     rng.shuffle(outfits)
-    sides = {k: {"scenes": list(cfg[k]["scenes"]), "lighting": list(cfg[k]["lighting"])} for k in ("indoor", "outdoor")}
-    for v in sides.values():
+    sides = {k: {"scenes": list(cfg[k]["scenes"])} for k in ("indoor", "outdoor")}
+    for k, v in sides.items():
         rng.shuffle(v["scenes"])
+        q = dict(cfg[k]["lighting_quota"])
+        for f in fixed:
+            if f["place"] == k:
+                q[f["lighting"]] -= 1
+        v["lights"] = [l_ for l_, n in q.items() for _ in range(n)]
+        rng.shuffle(v["lights"])
     cur = {"outfit": 0, "indoor": 0, "outdoor": 0, "earring": 0, "object": 0}
-    used, items = set(), []
+    used = {(f["outfit"], f["scene"], f["lighting"]) for f in fixed}
+    items = []
     for g, gc in cfg["groups"].items():
-        exprs = [e for e, k in gc["expressions"].items() for _ in range(k)]
-        frames = ["waist"] * gc["waist_up"] + ["head"] * (gc["n"] - gc["waist_up"])
-        places = ["indoor", "outdoor"] * (gc["n"] // 2) + (["indoor"] if gc["n"] % 2 else [])
+        fg = [f for f in fixed if f["group"] == g]
+        n = gc["n"] - len(fg)
+        ex = dict(gc["expressions"])
+        refs = dict(gc["ref_uses"])
+        nw = gc["waist_up"]
+        half = gc["n"] // 2
+        pl = {"indoor": gc["n"] - half, "outdoor": half}
+        for f in fg:
+            ex[f["expression"]] -= 1
+            refs[f["ref"]] -= 1
+            nw -= f["framing"] == "waist"
+            pl[f["place"]] -= 1
+        exprs = [e for e, k in ex.items() for _ in range(k)]
+        frames = ["waist"] * nw + ["head"] * (n - nw)
+        places = ["indoor"] * pl["indoor"] + ["outdoor"] * pl["outdoor"]
+        ref_list, left = [], dict(refs)          # 輪流：每輪每張參考正典各用 1 次，用完的跳過
+        while any(left.values()):
+            for r in refs:
+                if left[r] > 0:
+                    ref_list.append(r)
+                    left[r] -= 1
         modes = ["down_eyes_open"] * gc.get("eyes_open", 0) + ["down_eyes_up"] * gc.get("eyes_up", 0)
         for xs in (exprs, frames, places, modes):
             rng.shuffle(xs)
-        if len(exprs) != gc["n"] or len(frames) != gc["n"] or (modes and len(modes) != gc["n"]):
+        if not (len(exprs) == len(frames) == len(places) == len(ref_list) == n) or (modes and len(modes) != gc["n"]):
             raise ValueError(f"{g}：張數不一致")
-        nth = {e: 0 for e in ECODE}
-        for i in range(gc["n"]):
+        if min(list(ex.values()) + list(refs.values()) + list(pl.values()) + [nw]) < 0:
+            raise ValueError(f"{g}：固定題超過配額")
+        items += fg
+        nth = {e: sum(f["expression"] == e for f in fg) for e in ECODE}
+        for i in range(n):
             e, place = exprs[i], places[i]
-            outfit = outfits[cur["outfit"] % len(outfits)]
-            cur["outfit"] += 1
             side = sides[place]
             scene = side["scenes"][cur[place] % len(side["scenes"])]
             cur[place] += 1
-            for _ in range(50):
-                light = rng.choice(side["lighting"])
-                if (outfit, scene, light) not in used:
+            for _ in range(len(outfits)):
+                outfit = outfits[cur["outfit"] % len(outfits)]
+                cur["outfit"] += 1
+                light = next((l_ for l_ in side["lights"] if (outfit, scene, l_) not in used), None)
+                if light:
                     break
             else:
                 raise ValueError(f"{g}：組合重複")
+            side["lights"].remove(light)
             used.add((outfit, scene, light))
             nth[e] += 1
-            it = {"image_id": f"v1_{CODE[g]}_{ECODE[e]}_{nth[e]:02d}", "group": g, "ref": gc["refs"][i % len(gc["refs"])],
+            k = len(fg) + i
+            it = {"image_id": f"v1_{CODE[g]}_{ECODE[e]}_{nth[e]:02d}", "group": g, "ref": ref_list[i],
                   "expression": e, "framing": frames[i], "place": place, "outfit": outfit, "scene": scene, "lighting": light,
-                  "earrings": cfg["earrings"][cur["earring"] % len(cfg["earrings"])], "order": i}
+                  "earrings": cfg["earrings"][cur["earring"] % len(cfg["earrings"])], "order": k}
             cur["earring"] += 1
-            angle = cfg["angles"][g] if g != "looking_down" else cfg["angles"][modes[i]]
+            angle = cfg["angles"][g] if g != "looking_down" else cfg["angles"][modes[k]]
             if g == "looking_down":
-                it["down_mode"] = modes[i]
-                if modes[i] == "down_eyes_open":
+                it["down_mode"] = modes[k]
+                if modes[k] == "down_eyes_open":
                     it["object"] = cfg["objects"][cur["object"] % len(cfg["objects"])]
                     cur["object"] += 1
                     angle = angle.replace("{OBJECT}", it["object"])
@@ -97,14 +130,14 @@ def make_plan(cfg):
                           .replace("{EARRINGS}", it["earrings"]).replace("{LIGHTING}", light).replace("{SCENE}", scene)
                           .replace("{FRAMING}", cfg["framing"][frames[i]]))
             items.append(it)
-    # 規模：冒煙組的第 1 張 = smoke；其後每組 pilot_per_group 張 = pilot；其餘 full
+    # 規模：固定題（冒煙）= smoke；其後每組 pilot_per_group 張 = pilot；其餘 full
     for g in cfg["groups"]:
         gi = [it for it in items if it["group"] == g]
-        k = 0
-        if g in cfg["smoke"]:
+        rest = [it for it in gi if it.get("scale") != "smoke"]
+        if not fixed and g in cfg["smoke"]:
             gi[0]["scale"] = "smoke"
-            k = 1
-        for j, it in enumerate(gi[k:]):
+            rest = gi[1:]
+        for j, it in enumerate(rest):
             it["scale"] = "pilot" if j < cfg["pilot_per_group"] else "full"
     return items
 
@@ -112,9 +145,23 @@ def make_plan(cfg):
 def do_plan(cfg, args):
     rd = run_dir(cfg)
     p = rd / "plan.json"
+    fixed = None
     if p.exists():
-        sys.exit(f"{p} 已存在（不重排）")
-    items = make_plan(cfg)
+        # 重排（v2）：只在只有冒煙送出過時允許；已送出的題原樣保留，舊計畫另存 plan_v1.json（不覆寫）
+        old = bench.rj(p)
+        sent = {c["image_id"] for c in calls_of(rd)}
+        oldi = {i["image_id"]: i for i in old["items"]}
+        if not args.replan:
+            sys.exit(f"{p} 已存在（要依新設定重排請加 --replan；已送出的題原樣保留）")
+        if any(oldi[k]["scale"] != "smoke" for k in sent):
+            sys.exit("已有冒煙以外的題送出過；不重排")
+        v1 = rd / "plan_v1.json"
+        if v1.exists():
+            sys.exit(f"{v1} 已存在；不覆寫")
+        v1.write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
+        fixed = [{k: v for k, v in oldi[k].items() if k not in ("input_file", "ref_sha256", "ref_flip_of", "reference")}
+                 for k in sorted(sent)]
+    items = make_plan(cfg, fixed)
     canon = v10_pretest.canon_rows()
     from lumen.db import load_config
     root = Path(load_config()["data_root"])
@@ -338,6 +385,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["plan", "estimate", "generate", "score", "import", "build-review"])
     ap.add_argument("--scale", choices=list(SCALES), default="smoke")
+    ap.add_argument("--replan", action="store_true", help="plan：依新設定重排（只保留已送出的冒煙題）")
     args = ap.parse_args()
     cfg = load_cfg()
     {"plan": do_plan, "estimate": do_estimate, "generate": do_generate, "score": do_score, "import": do_import,
