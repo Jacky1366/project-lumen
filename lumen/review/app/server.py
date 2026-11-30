@@ -6,6 +6,7 @@
   GET  /s/<場次>/            審核頁
   GET  /s/<場次>/state       伺服器上目前有效的標記（開頁時與瀏覽器暫存合併）
   GET  /s/<場次>/img/<題>.png（成對：<題>_L.png、<題>_R.png）
+  GET  /s/<場次>/ref.png     任務設定的固定參考圖（review.yaml 的 ref；例如 bench A 場的正典正面）
   POST /s/<場次>/save        存檔：{build_id, results}；建頁 ID 不同 → 409；格式不對 → 400
   POST /s/<場次>/event       頁面事件（restore：暫存補存筆數）
 """
@@ -70,8 +71,24 @@ class App:
                 .replace("__ITEMS__", json.dumps([{"id": r["item_id"], **({"info": info[r["item_id"]]} if r["item_id"] in info else {})}
                                                   for r in items], ensure_ascii=False))
                 .replace("__REASONS__", json.dumps(self.cfg["reasons"], ensure_ascii=False))
-                .replace("__BUTTONS__", json.dumps(buttons, ensure_ascii=False)))
+                .replace("__BUTTONS__", json.dumps(buttons, ensure_ascii=False))
+                .replace("__REF__", self.ref_html(t) if mode == "single" else ""))
         return page.encode("utf-8")
+
+    @staticmethod
+    def ref_html(t):
+        """固定的參考圖（bench A 場：正典正面）；任務沒有 ref 時不顯示。"""
+        ref = t.get("ref")
+        if not ref:
+            return ""
+        return (f'<div id="ref"><img src="ref.png" alt="正典"><div class="rl">{html.escape(ref.get("label") or "")}</div></div>')
+
+    def ref_path(self, sid):
+        with self.lock:
+            s = store.session_row(self.con, sid)
+        _, t = self.task_of(s)
+        ref = t.get("ref")
+        return self.data_root / ref["path"] if ref else None
 
     def image_path(self, sid, name):
         stem = name[:-4] if name.endswith(".png") else name
@@ -141,6 +158,11 @@ def make_handler(app: App):
                         with app.lock:
                             st = store.page_state(app.con, sid)
                         return self._json(200, {"results": st})
+                    if parts[2] == "ref.png" and len(parts) == 3:
+                        p = app.ref_path(sid)
+                        if p is None or not p.exists():
+                            return self._send(404, b"no ref")
+                        return self._send(200, p.read_bytes(), "image/png")
                     if parts[2] == "img" and len(parts) == 4:
                         p = app.image_path(sid, parts[3])
                         if p is None or not p.exists():

@@ -1,0 +1,64 @@
+# bench_v1 題目規格（#6；Jacky 2026-11-29 確認：每格 6 題、共 108 題）
+# scripts\lumen\bench.py build 依本檔產生 configs\bench\bench_v1.yaml（題目全文、seed、格子）與 bench_v1.sha256；
+# 產生後凍結：bench.py 的其他模式都先比對 SHA-256，不符就停止。之後要改題目只能另開 bench_v2，不改 v1。
+version: bench_v1
+canon: v1.0
+build_seed: 20261201          # 輪替（服裝、場景、光線、景框）的亂數種子
+seed_base: 2026120100         # 每題固定 1 個生成 seed：seed_base + 題號（1～108）
+
+# 格子：正典的 6 個角度 × 3 種表情（名稱同 docs\canon\v1.0.csv）
+angles: [front, three_quarter_left, three_quarter_right, profile_left, profile_right, looking_down]
+expressions: [calm, soft_smile, closed_smile]
+per_cell: 6
+
+# 文字：v0.2 資料集的標註格式（configs\v02_dataset\plan.yaml caption）：
+#   a photo of lnaxv, a woman {表情}, {角度}, {景框}, wearing {服裝}, natural makeup, {場景}, {光線}
+# 只用觸發詞，不寫固定特徵（頭髮等）、不掛參考圖
+template: "a photo of {trigger}, a woman {expression}, {angle}, {framing}, wearing {outfit}, natural makeup, {scene}, {lighting}"
+expression_words:             # 同 v0.2 標註（calm、淺笑、閉嘴笑）
+  calm: with a calm expression
+  soft_smile: with a slight smile
+  closed_smile: with a closed-mouth smile
+angle_words:                  # 同 v0.2 標註（facing left = 畫面左）；低頭另寫 facing the camera
+  front: facing the camera
+  three_quarter_left: in three-quarter view facing left
+  three_quarter_right: in three-quarter view facing right
+  profile_left: in side profile facing left
+  profile_right: in side profile facing right
+  looking_down: looking down, facing the camera
+framing: {close-up: 4, half-body shot: 2}   # 每格的景框張數
+
+# 服裝：#13 年輕休閒清單（configs\face_design\b.yaml 的 v2.outfits）去掉 hoodie（luna.yaml outfit_rules.forbidden 有 hood）
+# 12 種依洗牌後的順序循環，每格 6 種不重複，每種共用 9 次
+outfits:
+  - a soft pastel pink knit cardigan over a plain white tee
+  - a light gray knit cardigan over a white tank top
+  - a navy knit cardigan over a striped tee
+  - a plain white crew-neck T-shirt
+  - a heather gray relaxed T-shirt
+  - a washed black crew-neck T-shirt
+  - an oversized sky-blue knit sweater
+  - a loose sage green crewneck sweater
+  - an oversized soft lilac sweater
+  - a simple light blue cotton button-up shirt
+  - a simple white oxford shirt with the top button open
+  - a simple pale yellow cotton shirt
+# 場景與光線：每格室內 3 題、戶外 3 題；室內場景配室內光線、戶外配戶外光線；每格 6 個場景、6 種光線都不重複
+indoor:
+  scenes: [in a cafe, in a bookstore, in a living room at home, in an art gallery, in a train station]
+  lighting: [window light, warm indoor light, soft lamp light]
+outdoor:
+  scenes: [in a park, on a city street, on a rooftop terrace, in a flower market, on a beach]
+  lighting: [golden hour light, overcast light, soft morning light]
+
+# 不用正典上出現過的（服裝、場景、光線）組合（避免照抄）：正典 16 張的組合由 fdB02 plan.json 讀出，
+# 場景與光線依下表對應到本檔的文字後比對；撞到就用同一個亂數重排該格的光線，最多 50 次
+canon_plan: L:\LumenData\experiments\face_design\20261128_fdB02\plan.json
+canon_csv: docs/canon/v1.0.csv
+canon_scene_map: {a cafe: in a cafe, a bookstore: in a bookstore, a park: in a park, a home living room: in a living room at home,
+                  a city street: on a city street}
+canon_lighting_map: {Soft window light: window light, Soft overcast daylight: overcast light, Warm indoor lighting: warm indoor light}
+
+# 冒煙（規則 1）：6 題，每個角度 1 題、表情輪替（取該格第 1 題）；計入正式的 108 題（同題同 seed，不重做）
+smoke: [[front, calm], [three_quarter_left, soft_smile], [three_quarter_right, closed_smile],
+        [profile_left, calm], [profile_right, soft_smile], [looking_down, closed_smile]]

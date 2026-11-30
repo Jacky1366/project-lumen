@@ -1,0 +1,39 @@
+# bench_v1 判定規則（#6；Jacky 2026-11-29 決定，見 docs\decisions\0005-bench-v1.md）
+# #8 的 v1.0 LoRA 用：生成前 commit，跑完不改。套用：lumen\bench\rules.py judge
+status: fixed
+decided: "2026-11-29"
+ci: {method: wilson, level: 0.95}
+bootstrap: {unit: prompt, n: 2000, seed: 20261206}   # 交叉檢查（只報告）
+ties: exclude                  # 平手不計入比例，另外報告
+repeats: consistency_only      # 重複題只算一致率
+
+rules:
+  R1:                          # 更像：B 場新版被選「比較像」的比例，95% 信賴區間下緣 > 50%
+    session: B
+    stat: new_win_rate
+    test: ci_low_gt
+    value: 0.50
+  R2:                          # 不更老：C 場新版被選「比較老」的比例，95% 信賴區間下緣 ≤ 50%
+    session: C
+    stat: new_win_rate
+    test: ci_low_le
+    value: 0.50
+  R3_all:                      # 是她：A 場新版「是」且沒標 K（old）的比例 ≥ 50%（點估計；分母＝108 題正式題，沒有臉部裁切算不是）
+    session: A
+    stat: yes_no_k_rate
+    test: point_ge
+    value: 0.50
+  R3_front:                    # 同上，只算正面 18 題
+    session: A
+    stat: yes_no_k_rate
+    angle: front
+    test: point_ge
+    value: 0.50
+success: [R1, R2, R3_all, R3_front]   # 全部成立才算成功；任一不成立 = 失敗，報告列出哪一條
+report_only:
+  - per_angle_yes_no_k          # 各角度「是且沒 K」比例＋95% 信賴區間（只報告）
+  - per_expression_yes_no_k
+  - hard_gates                  # 估計年齡 ≥ 24、臉框 ≥ 380 px、單臉
+  - repeat_consistency          # < 70% 標「雜訊過高」（判定仍照規則）
+  - angle_hit_rate
+noise_flag_below: 0.70
