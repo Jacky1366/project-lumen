@@ -7,7 +7,7 @@
                   超過預算、額度用完就停止（不重試）
     score         （qc）實測角度、估計年齡、對正典（同角度最近、全部平均）、對參考正典（照抄檢查）、對 Ref1（舊標準）；只記錄
     import        （qc）圖、量測、臉部裁切寫進 lumen.db（先備份）
-    build-review  （qc）--scale：「是不是她（上方為正典）」、臉部裁切、隨機、10% 重複、不放舊錨點題
+    build-review  （qc）--scale [--tag relabel]：「是不是她（上方為正典）」、臉部裁切、隨機、10% 重複、不放舊錨點題
 
 用法：
     C:\\Lumen\\envs\\qc\\Scripts\\python.exe -X utf8 scripts\\lumen\\v10_dataset.py generate --scale smoke
@@ -357,8 +357,8 @@ def do_build_review(cfg, args):
     rd = run_dir(cfg)
     root = Path(load_config()["data_root"])
     con = connect(load_config()["db_path"])
-    prefix = f"{rv['batch_prefix']}_{args.scale}"
-    if con.execute("SELECT COUNT(*) FROM sessions WHERE batch LIKE ?", (f"{prefix}%",)).fetchone()[0]:
+    prefix = f"{rv['batch_prefix']}_{args.scale}" + (f"_{args.tag}" if args.tag else "")   # --tag：同一批圖另建一場（例如重標）
+    if con.execute("SELECT COUNT(*) FROM sessions WHERE batch LIKE ?", (f"{prefix}_2%",)).fetchone()[0]:
         sys.exit(f"已有 {prefix} 場次；不重建")
     sc = bench.rj(rd / "scores.json", {"images": {}})["images"]
     base, no_crop = [], []
@@ -385,6 +385,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["plan", "estimate", "generate", "score", "import", "build-review"])
     ap.add_argument("--scale", choices=list(SCALES), default="smoke")
+    ap.add_argument("--tag", help="build-review：場次名稱後綴（同一批圖另建一場，例如 relabel）")
     ap.add_argument("--replan", action="store_true", help="plan：依新設定重排（只保留已送出的冒煙題）")
     args = ap.parse_args()
     cfg = load_cfg()
